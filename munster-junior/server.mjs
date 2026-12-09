@@ -4,9 +4,11 @@ import {fileURLToPath} from 'node:url';
 import {parse} from './data.mjs';
 import {getDivision} from './divisions.mjs';
 import {parseTeamsheet} from './teamsheets.mjs';
+import {createSeniorLoader} from './senior.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 export function createAppServer({fetchImpl=fetch,snapshotRoot=root}={}){
 const caches=new Map(),requests=new Map();
+const loadSenior=createSeniorLoader(fetchImpl);
 async function load(division='1'){
  const competition=getDivision(division);
  let cache=caches.get(division);
@@ -53,6 +55,7 @@ return createServer(async(req,res)=>{
  const path=url.pathname;
  const division=url.searchParams.get('division')??'1';
  try{
+  if(path==='/api/senior'){const data=await loadSenior();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(data));}
   if(path==='/api/league'||path==='/api/teamsheet'){
    try{getDivision(division);}catch{res.writeHead(400);return res.end('Invalid division');}
   }
@@ -62,7 +65,7 @@ return createServer(async(req,res)=>{
    const sheet=await loadSheet(id,division);res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(sheet));
   }
   if(path==='/api/league'){const data=await load(division);res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(data));}
-  const files={'/icons/munster-share.png':'icons/munster-share.png','/':'hub.html','/hub.html':'hub.html','/hub.js':'hub.js','/domestic':'index.html','/index.html':'index.html','/app.js':'app.js','/pwa.js':'pwa.js','/style.css':'style.css','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icons/icon-192.png':'icons/icon-192.png','/icons/icon-512.png':'icons/icon-512.png','/icons/icon-maskable-512.png':'icons/icon-maskable-512.png','/icons/apple-touch-icon.png':'icons/apple-touch-icon.png'};
+  const files={'/icons/munster-share.png':'icons/munster-share.png','/':'hub.html','/hub.html':'hub.html','/hub.js':'hub.js','/senior.js':'senior.js','/domestic':'index.html','/index.html':'index.html','/app.js':'app.js','/pwa.js':'pwa.js','/style.css':'style.css','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icons/icon-192.png':'icons/icon-192.png','/icons/icon-512.png':'icons/icon-512.png','/icons/icon-maskable-512.png':'icons/icon-maskable-512.png','/icons/apple-touch-icon.png':'icons/apple-touch-icon.png'};
   if(!files[path]){res.writeHead(404);return res.end('Not found');}
   const type=path.endsWith('.png')?'image/png':path.endsWith('.webmanifest')?'application/manifest+json':path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html';
   let content=await readFile(root+'public/'+files[path]);

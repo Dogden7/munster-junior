@@ -1,0 +1,8 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {parseCalendar,parseNews,createSeniorLoader} from './senior.mjs';
+const ics=['BEGIN:VCALENDAR','BEGIN:VEVENT','SUMMARY:Munster v Cardiff','DTSTART;TZID=Europe/Dublin:20270416T193000','LOCATION:Thomond Park','END:VEVENT','BEGIN:VEVENT','SUMMARY:Munster v Glasgow','DTSTART:20270420T190000Z','STATUS:CANCELLED','END:VEVENT','END:VCALENDAR'].join('\r\n');
+const rss='<rss><channel><item><title><![CDATA[Team news &amp; update]]></title><link>https://www.munsterrugby.ie/story/</link><pubDate>Wed, 09 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>';
+test('fixture parsing honours DST and cancellation',()=>{const r=parseCalendar(ics,'urc');assert.equal(r.length,1);assert.equal(r[0].date,'2027-04-16T18:30:00.000Z');assert.equal(r[0].venue,'Thomond Park');assert.equal(r[0].timeKnown,true);assert.throws(()=>parseCalendar('<html/>','urc'))});
+test('news parses safe official links only',()=>{assert.equal(parseNews(rss)[0].title,'Team news & update');assert.throws(()=>parseNews(rss.replace('https://www.munsterrugby.ie','https://evil.example')))});
+test('sources fail independently and labelled published fallback',async()=>{const get=createSeniorLoader(async url=>{if(url.endsWith('/feed'))return new Response(rss);if(url.includes('europe'))throw Error('offline');return new Response(ics)});const result=await get();assert.equal(result.urc.status,'source');assert.equal(result.news.status,'source');assert.equal(result.europe.status,'published-schedule');assert.equal(result.europe.items.length,3);assert.equal(result.europe.items[0].timeKnown,false)});
