@@ -9,7 +9,24 @@ test('calendar route returns a native calendar event on a single GET',async t=>{
  const saved=await(await fetch(url+'/match.ics?'+new URLSearchParams({...fixture,start:'2026-12-12'}))).text();assert.match(saved,/DTSTART;VALUE=DATE:20261212/);assert.match(saved,/DTEND;VALUE=DATE:20261213/);assert.match(saved,/kick-off TBC/);
  const escaped=await(await fetch(url+'/match.ics?'+new URLSearchParams({...fixture,title:'Munster\r\nATTENDEE:example@example.com'}))).text();assert.doesNotMatch(escaped,/\r\nATTENDEE:/);
  assert.equal((await fetch(url+'/match.ics?'+new URLSearchParams({...fixture,start:'invalid'}))).status,400);
- const client=await(await fetch(url+'/senior.js?v=21')).text();assert.doesNotThrow(()=>new vm.Script(client));assert.match(client,/a\.href='\/match\.ics\?/);assert.doesNotMatch(client,/function addEvent\(/);
+ const client=await(await fetch(url+'/senior.js?v=21')).text();assert.doesNotThrow(()=>new vm.Script(client));assert.match(client,/opponentCrest\(f\)/);assert.doesNotMatch(client,/function eventButton\(/);
 });
 
 test('senior season data and new UI routes are available',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const data=await(await fetch(url+'/api/senior-season')).json();assert.equal(data.schedule.length,12);assert.equal(data.table.length,16);assert.equal(data.results.length,7);assert.equal(data.squad.length,42);const html=await(await fetch(url+'/')).text();assert.match(html,/id="urc-table"/);assert.match(html,/id="result-list"/);assert.match(html,/id="squad-list"/);const js=await(await fetch(url+'/season.js?v=22')).text();assert.doesNotThrow(()=>new vm.Script(js));});
+
+test('senior fixture and table crests resolve to the correct team assets',async t=>{
+ const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;
+ const script=await(await fetch(url+'/crests.js?v=23')).text(),ctx={window:{}};vm.runInNewContext(script,ctx);const c=ctx.window.MunsterCrests;
+ const season=await(await fetch(url+'/api/senior-season')).json();
+ for(const f of [...season.schedule,...season.results]){const opponent=c.opponent(f);assert.ok(opponent.id,f.title);assert.notEqual(opponent.name,'Munster');assert.match(c.imageUrl(opponent),/^https:\/\/eu-cdn\.rugbypass\.com\/images\/team-images\/logos\/png\/\d+\.png\?v=\d+$/)}
+ for(const row of season.table)assert.ok(c.resolve(row.team)?.id,row.team);
+ assert.equal(c.opponent({title:'Bristol Bears v Munster'}).id,102);
+ assert.equal(c.opponent({title:'Union Bordeaux Bègles v Munster'}).id,202);
+ assert.equal(c.opponent({title:'Munster Rugby vs Gloucester Rugby'}).id,104);
+ assert.equal(c.opponent({title:'Munster v Unknown Club'}).initials,'UC');
+ assert.equal(c.opponent({home:'Munster',away:'DHL Stormers'}).id,413);
+ assert.equal(c.resolve('Leinster Rugby').id,309);
+ const html=await(await fetch(url+'/')).text();assert.match(html,/crests\.js\?v=23/);assert.doesNotMatch(html,/use Add to calendar directly on the fixture card/);
+ const senior=await(await fetch(url+'/senior.js?v=23')).text();assert.doesNotThrow(()=>new vm.Script(senior));assert.doesNotMatch(senior,/eventButton/);
+ const seasonJS=await(await fetch(url+'/season.js?v=23')).text();assert.doesNotThrow(()=>new vm.Script(seasonJS));
+});
