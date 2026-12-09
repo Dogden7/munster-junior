@@ -5,6 +5,7 @@ import {parse} from './data.mjs';
 import {getDivision} from './divisions.mjs';
 import {parseTeamsheet} from './teamsheets.mjs';
 import {createSeniorLoader} from './senior.mjs';
+import {calendarEvent} from './calendar.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 export function createAppServer({fetchImpl=fetch,snapshotRoot=root}={}){
 const caches=new Map(),requests=new Map();
@@ -55,6 +56,11 @@ return createServer(async(req,res)=>{
  const path=url.pathname;
  const division=url.searchParams.get('division')??'1';
  try{
+  if(path==='/match.ics'){
+   if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}
+   let event;try{event=calendarEvent(url.searchParams);}catch{res.writeHead(400,{'Content-Type':'text/plain; charset=utf-8'});return res.end('Invalid calendar event details');}
+   res.writeHead(200,{'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="munster-match.ics"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(event);
+  }
   if(path==='/api/senior'){const data=await loadSenior();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(data));}
   if(path==='/api/league'||path==='/api/teamsheet'){
    try{getDivision(division);}catch{res.writeHead(400);return res.end('Invalid division');}
