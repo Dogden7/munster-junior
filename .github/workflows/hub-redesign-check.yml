@@ -14,3 +14,6 @@ jobs:
           node-version: '24'
       - run: npm run build
       - run: npm test
+      - run: npm install --prefix munster-junior --no-save --no-package-lock playwright@1.58.2
+      - run: npx --prefix munster-junior playwright install --with-deps chromium
+      - run: node munster-junior/browser-smoke.mjs
