@@ -73,7 +73,8 @@ async function fetchSheet(id){
 function render(){
  if(!data){$('#content').innerHTML='<p class="empty">Loading '+esc(divisions[division].label)+'…</p>';return;}
  if(tab==='table'){
-  $('#content').innerHTML='<h2>The standings</h2><div class="table-wrap"><table><thead><tr>'+['#','Club','P','W','D','L','BP','Pts'].map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+data.table.map(r=>'<tr class="'+(r.team===club?'favorite':'')+'"><td>'+esc(r.position)+'</td><td>'+clubName(r.team)+'</td>'+[r.played,r.won,r.drawn,r.lost,r.bonus,r.points].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';return;
+  const groups=[...new Set(data.table.map(r=>r.group||''))];
+  $('#content').innerHTML=groups.map(group=>'<h2>'+esc(group||'The standings')+'</h2><div class="table-wrap"><table><thead><tr>'+['#','Club','P','W','D','L','BP','Pts'].map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+data.table.filter(r=>(r.group||'')===group).map(r=>'<tr class="'+(r.team===club?'favorite':'')+'"><td>'+esc(r.position)+'</td><td>'+clubName(r.team)+'</td>'+[r.played,r.won,r.drawn,r.lost,r.bonus,r.points].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>').join('');return;
  }
  const items=data.matches.filter(m=>m.type===tab&&(!club||m.home===club||m.away===club)).sort((a,b)=>(Date.parse(a.date)-Date.parse(b.date))*(tab==='results'?-1:1));
  let date='';
