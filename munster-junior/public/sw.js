@@ -1,6 +1,6 @@
-const CACHE='munster-junior-v17';
+const CACHE='munster-junior-v18-hub';
 const BASE=new URL('./',self.location.href);
-const SHELL=['./','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'].map(p=>new URL(p,BASE).href);
+const SHELL=['./','./domestic','./hub.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'].map(p=>new URL(p,BASE).href);
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)));});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('munster-junior-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();})());});
 self.addEventListener('fetch',event=>{
@@ -25,7 +25,7 @@ self.addEventListener('fetch',event=>{
   })());return;
  }
  if(event.request.mode==='navigate'&&url.pathname.startsWith(BASE.pathname)){
-  event.respondWith((async()=>{try{const response=await fetch(event.request);if(!response.ok)throw Error();const cache=await caches.open(CACHE);await cache.put(BASE.href,response.clone());return response;}catch{return await caches.match(BASE.href)||new Response('Offline. Reconnect to load the app.',{status:503});}})());return;
+  event.respondWith((async()=>{try{const response=await fetch(event.request);if(!response.ok)throw Error();const cache=await caches.open(CACHE);await cache.put(url.href,response.clone());return response;}catch{return await caches.match(url.href)||new Response('Offline. Reconnect to load the app.',{status:503});}})());return;
  }
  if(SHELL.includes(url.href))event.respondWith(caches.match(event.request).then(saved=>saved||fetch(event.request)));
 });
