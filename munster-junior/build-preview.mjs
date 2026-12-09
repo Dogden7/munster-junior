@@ -6,7 +6,7 @@ let html=await read('page-template.html');
 const css=await read('public/style.css');
 const js=await read('public/app.js');
 const pwa=await read('public/pwa.js');
-const snapshots=Object.fromEntries(await Promise.all(Object.entries(DIVISIONS).map(async([id,config])=>[id,JSON.parse(await read(config.snapshot))])));
+const snapshots=Object.fromEntries(await Promise.all(Object.entries(DIVISIONS).map(async([id,config])=>[id,await read(config.snapshot).then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return null;throw e;})])));
 const logos={...JSON.parse(await read('club-logos.json')),...JSON.parse(await read('club-logos-south.json'))};
 const safe=s=>s.replace(/<\/script/gi,'<\\/script');
 html=html.replace('<link rel="stylesheet" href="/style.css">','<style>'+css+'</style>');
