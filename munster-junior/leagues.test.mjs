@@ -58,3 +58,5 @@ test('API caches and saved fallback stay separate; team sheets use the selected 
 });
 
 test('expanded adult competition sources are unique and parser isolates each',()=>{assert.equal(Object.keys(DIVISIONS).length,12);assert.equal(new Set(Object.values(DIVISIONS).map(d=>d.source)).size,12);for(const id of Object.keys(DIVISIONS)){const data=parse(page(id,'987'),id);assert.equal(data.division,id);assert.equal(data.source,DIVISIONS[id].source);assert.equal(data.matches[0].fixtureId,'987')}});
+
+test('conference tables retain separate positions rather than fake overall rankings',()=>{const html=page('senior-clubs-1','456').replace('League Table '+DIVISIONS['senior-clubs-1'].name,'Division 1 - Southern Conference')+'<h3>Division 1 - Northern Conference</h3><table><tr><td data-title="Team">North Club</td><td data-title="Pts">4</td></tr></table>';const result=parse(html,'senior-clubs-1');assert.equal(result.table.length,2);assert.deepEqual(result.table.map(x=>x.position),[1,1]);assert.deepEqual(result.table.map(x=>x.group),['Division 1 - Southern Conference','Division 1 - Northern Conference'])});
