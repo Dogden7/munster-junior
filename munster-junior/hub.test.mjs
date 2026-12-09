@@ -38,7 +38,9 @@ test('hybrid redesign retains all route targets, controls and versioned assets',
  for(const page of ['home','matches','clubs','teams','news','more'])assert.ok(html.includes('data-page="'+page+'"'),page);
  assert.equal((html.match(/data-nav=/g)||[]).length,5);
  assert.match(html,/data-open-comp="urc"/);assert.match(html,/data-open-comp="europe"/);assert.match(html,/data-open-comp="women"/);
- assert.match(html,/hub\.js\?v=24/);assert.match(html,/senior\.js\?v=24/);assert.match(html,/href="\/domestic"/);
- for(const path of ['/hub.js?v=24','/senior.js?v=24','/sw.js']){const source=await(await fetch(url+path)).text();assert.doesNotThrow(()=>new vm.Script(source));}
+ assert.match(html,/hub\.js\?v=25/);assert.match(html,/senior\.js\?v=24/);assert.match(html,/href="\/domestic"/);
+ for(const path of ['/hub.js?v=25','/senior.js?v=24','/sw.js']){const source=await(await fetch(url+path)).text();assert.doesNotThrow(()=>new vm.Script(source));}
  const domestic=await(await fetch(url+'/domestic')).text();assert.match(domestic,/MJ_DIVISIONS/);
 });
+
+ test('Classic Munster is the default, with optional dark theme and updated offline shell',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const html=await(await fetch(url+'/')).text();assert.match(html,/:root\{color-scheme:light;--red:#b5102c/);assert.match(html,/--paper:#f5f5f5;--surface:#ffffff/);assert.match(html,/:root\[data-theme=dark\]/);assert.match(html,/<option value="light">Classic Munster<\/option>/);const script=await(await fetch(url+'/hub.js?v=25')).text();assert.match(script,/read\('hub-theme-v2','light'\)/);const sw=await(await fetch(url+'/sw.js')).text();assert.match(sw,/munster-junior-v25-hub/);assert.match(sw,/hub\.js\?v=25/);});
