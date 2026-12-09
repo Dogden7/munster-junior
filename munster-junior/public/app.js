@@ -10,7 +10,8 @@ function savedData(id){
  return value?.source===divisions[id].source?value:window.MJ_SNAPSHOTS?.[id]||null;
 }
 function savedClub(){return saved(storageKey('club'),division==='1'?saved('mj-club',''):'');}
-let data=savedData(division),tab='results',club=savedClub(),busy=false,refreshVersion=0;
+const initialTab=location.hash.slice(1);
+let data=savedData(division),tab=['results','fixtures','table'].includes(initialTab)?initialTab:'results',club=savedClub(),busy=false,refreshVersion=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short=s=>s.replace(/ RFC 1st XV$/,'');
 function clubName(name){
@@ -124,7 +125,7 @@ $('#division').onchange=e=>{
  data=savedData(division);club=savedClub();sheetData=saved(storageKey('teamsheets'),{});openSheets.clear();
  busy=false;showDivision();refresh();
 };
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();});
+document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.tab===tab));b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();};});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 setInterval(()=>{if(!document.hidden)refresh();},300000);
 showDivision();
