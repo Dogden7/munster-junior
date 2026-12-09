@@ -56,3 +56,5 @@ test('API caches and saved fallback stay separate; team sheets use the selected 
  const invalidFallback=await start();
  assert.equal((await fetch(invalidFallback+'/api/league?division=south-junior-2')).status,503);
 });
+
+test('expanded adult competition sources are unique and parser isolates each',()=>{assert.equal(Object.keys(DIVISIONS).length,12);assert.equal(new Set(Object.values(DIVISIONS).map(d=>d.source)).size,12);for(const id of Object.keys(DIVISIONS)){const data=parse(page(id,'987'),id);assert.equal(data.division,id);assert.equal(data.source,DIVISIONS[id].source);assert.equal(data.matches[0].fixtureId,'987')}});
