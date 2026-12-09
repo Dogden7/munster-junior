@@ -15,7 +15,7 @@ export function parse(html,division='1'){
  const table=[];
  for(const row of (tableBlock||'').matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)){
   const a=Object.fromEntries([...row[1].matchAll(/<td\b[^>]*data-title="([^"]+)"[^>]*>([\s\S]*?)<\/td>/g)].map(x=>[x[1],clean(x[2])]));
-  if(a.Team)table.push({position:table.length+1,team:a.Team,played:a.Pld,won:a.W,drawn:a.D,lost:a.L,bonus:a.BP??'—',points:a.Pts});
+  if(a.Team)table.push({position:table.length+1,team:a.Team,played:a.Pld,won:a.W,drawn:a.D,lost:a.L,bonus:a.BP??(a['BP T']!==undefined&&a['BP L']!==undefined&&Number.isFinite(Number(a['BP T']))&&Number.isFinite(Number(a['BP L']))?String(Number(a['BP T'])+Number(a['BP L'])):'—'),points:a.Pts});
  }
  if(!matches.length||!table.length)throw new Error('SportLoMo page format changed or league data is unavailable');
  return {division,matches:[...new Map(matches.map(x=>[x.id,x])).values()],table,source:competition.source,season:'2026–2027',checkedAt:new Date().toISOString()};
