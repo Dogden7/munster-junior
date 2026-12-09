@@ -30,3 +30,15 @@ test('senior fixture and table crests resolve to the correct team assets',async 
  const senior=await(await fetch(url+'/senior.js?v=23')).text();assert.doesNotThrow(()=>new vm.Script(senior));assert.doesNotMatch(senior,/eventButton/);
  const seasonJS=await(await fetch(url+'/season.js?v=23')).text();assert.doesNotThrow(()=>new vm.Script(seasonJS));
 });
+
+test('hybrid redesign retains all route targets, controls and versioned assets',async t=>{
+ const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;
+ const html=await(await fetch(url+'/')).text();
+ for(const id of ['next-match','myclub','home-news','urc-home','recent','fixtures','result-list','urc-table','squad-list','club','division','theme-choice','news-feed','calendar','checklist'])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const page of ['home','matches','clubs','teams','news','more'])assert.ok(html.includes('data-page="'+page+'"'),page);
+ assert.equal((html.match(/data-nav=/g)||[]).length,5);
+ assert.match(html,/data-open-comp="urc"/);assert.match(html,/data-open-comp="europe"/);assert.match(html,/data-open-comp="women"/);
+ assert.match(html,/hub\.js\?v=24/);assert.match(html,/senior\.js\?v=24/);assert.match(html,/href="\/domestic"/);
+ for(const path of ['/hub.js?v=24','/senior.js?v=24','/sw.js']){const source=await(await fetch(url+path)).text();assert.doesNotThrow(()=>new vm.Script(source));}
+ const domestic=await(await fetch(url+'/domestic')).text();assert.match(domestic,/MJ_DIVISIONS/);
+});
