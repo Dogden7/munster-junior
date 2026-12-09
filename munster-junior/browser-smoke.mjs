@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {chromium,devices} from 'playwright';
+import {createAppServer} from './server.mjs';
+import {snapshot} from './senior-snapshot.mjs';
+import {DIVISIONS} from './divisions.mjs';
+const server=createAppServer({fetchImpl:async()=>{throw Error('Use deterministic browser fixtures')}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const url='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({headless:true});
+try{
+ const ctx=await browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium',serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(String(e)));
+ await page.route('https://**',r=>r.abort());
+ await page.route('**/api/senior',r=>r.fulfill({json:{urc:{items:snapshot.schedule,status:'published-schedule',checkedAt:snapshot.asOf},europe:{items:[{title:'Bristol Bears v Munster',date:'2099-12-12T20:00:00Z',venue:'Ashton Gate',competition:'europe',timeKnown:true}],status:'source',checkedAt:new Date().toISOString()},news:{items:[],status:'unavailable'}}}));
+ await page.route('**/api/league?division=*',r=>{const d=new URL(r.request().url()).searchParams.get('division');return r.fulfill({json:{division:d,source:DIVISIONS[d].source,checkedAt:new Date().toISOString(),table:[{position:1,team:'Test RFC 1st XV',played:1,won:1,drawn:0,lost:0,points:5}],matches:[{id:'m1',date:'12 Dec 2099',time:'14:30',home:'Test RFC 1st XV',away:'Visitors RFC',venue:'Test Park',type:'fixtures'}]}})});
+ await page.goto(url);await page.locator('#next-match .match-hero').waitFor();
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+ await page.locator('#next-match .match-actions a').first().click();await page.locator('#match-detail .match-hero').waitFor();
+ assert.ok(await page.locator('#match-detail').innerText().then(x=>x.includes('Ashton Gate')||x.includes('Thomond Park')||x.includes('Park')||x.includes('Stadium')));
+ await page.locator('nav [data-nav=matches]').click();await page.locator('#result-list .result-line').first().waitFor();
+ await page.locator('#result-list .result-line').first().click();await page.locator('#match-detail .match-hero').waitFor();assert.match(await page.locator('#match-detail').innerText(),/FINAL SCORE/);
+ await page.locator('nav [data-nav=matches]').click();await page.locator('[data-comp=europe]').click();assert.equal(await page.locator('#europe-table-panel').isVisible(),true);assert.equal(await page.locator('#urc-table-panel').isVisible(),false);
+ await page.locator('nav [data-nav=clubs]').click();await page.locator('#division').selectOption('junior-2');await page.locator('#club option[value="Test RFC 1st XV"]').waitFor({state:'attached'});await page.locator('#club').selectOption('Test RFC 1st XV');assert.match(await page.locator('#club-profile').innerText(),/Test Park/);
+ await page.locator('nav [data-nav=more]').click();await page.locator('a.more-shortcut').click();await page.locator('#squad-list .player').first().click();await page.locator('#player-detail .player-detail-avatar').waitFor();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'mobile viewport overflows');
+ await page.goto(url+'/domestic#table');await page.locator('#content table').first().waitFor();assert.equal(await page.locator('#division').inputValue(),'junior-2');
+ assert.deepEqual(errors,[]);
+ console.log('Mobile browser smoke passed: match deep links and scores, Europe table filter, club selection, player view, layout width, preserved domestic route.');
+ await ctx.close();
+}finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r))}
