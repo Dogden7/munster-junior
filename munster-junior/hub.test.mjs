@@ -11,3 +11,5 @@ test('calendar route returns a native calendar event on a single GET',async t=>{
  assert.equal((await fetch(url+'/match.ics?'+new URLSearchParams({...fixture,start:'invalid'}))).status,400);
  const client=await(await fetch(url+'/senior.js?v=21')).text();assert.doesNotThrow(()=>new vm.Script(client));assert.match(client,/a\.href='\/match\.ics\?/);assert.doesNotMatch(client,/function addEvent\(/);
 });
+
+test('senior season data and new UI routes are available',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const data=await(await fetch(url+'/api/senior-season')).json();assert.equal(data.schedule.length,12);assert.equal(data.table.length,16);assert.equal(data.results.length,7);assert.equal(data.squad.length,42);const html=await(await fetch(url+'/')).text();assert.match(html,/id="urc-table"/);assert.match(html,/id="result-list"/);assert.match(html,/id="squad-list"/);const js=await(await fetch(url+'/season.js?v=22')).text();assert.doesNotThrow(()=>new vm.Script(js));});

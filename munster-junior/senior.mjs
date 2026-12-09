@@ -1,3 +1,4 @@
+import {snapshot} from './senior-snapshot.mjs';
 const feeds={
  urc:'https://www.munsterrugby.ie/munster-rugby-calendar',
  europe:'https://www.munsterrugby.ie/munster-rugby-europe-calendar',
@@ -64,9 +65,11 @@ export function createSeniorLoader(fetchImpl=fetch){
    if(!response.ok)throw Error('Source unavailable');
    const raw=await response.text();
    const items=kind==='news'?parseNews(raw):parseCalendar(raw,kind);
+   if(kind==='urc'&&items.filter(x=>Date.parse(x.date)>Date.parse(snapshot.asOf)).length<snapshot.schedule.length)throw Error('Incomplete URC calendar');
    const v={items,checkedAt:new Date().toISOString(),status:'source',source:feeds[kind]};cache.set(kind,v);return v;
   }catch{
    if(old)return {...old,status:'saved'};
+   if(kind==='urc')return {items:snapshot.schedule,checkedAt:snapshot.asOf,status:'published-schedule',source:snapshot.fixtureSource};
    return {items:kind==='europe'?savedEurope.map(x=>({...x,timeKnown:true})):[],checkedAt:kind==='europe'?'2026-07-10':null,status:kind==='europe'?'published-schedule':'unavailable',source:kind==='europe'?published:feeds[kind]};
   }finally{pending.delete(kind)}})();pending.set(kind,p);return p;
  }
