@@ -1,1 +1,13 @@
-{"name":"munster-junior","private":true,"type":"module","scripts":{"start":"node --use-env-proxy server.mjs","build":"node build-preview.mjs","test":"node --test data.test.mjs leagues.test.mjs && node pwa.test.mjs"},"engines":{"node":">=24"}}
+{
+  "name": "munster-junior",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --use-env-proxy server.mjs",
+    "build": "node build-preview.mjs",
+    "test": "node --test data.test.mjs leagues.test.mjs hub.test.mjs && node pwa.test.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

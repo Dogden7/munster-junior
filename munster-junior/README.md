@@ -1,3 +1,9 @@
+# Munster Rugby Supporter Hub
+
+Run Node 24, `npm run build`, `npm test`, `npm start` from the repository root. `/` is the new hub and `/domestic` is the original domestic application. The original domestic API, snapshots, leagues and team sheets remain unchanged. The hub shares favourite club preferences and saved league data with the domestic page. Senior match, squad, news and ticket information links to official sources, not an embedded live feed. Calendar reminders are manually entered and downloaded locally. Matchday checklist and favourite club are saved on-device. No push alerts, account system, live senior scores or official affiliation. Existing junior icon artwork retained; review brand and data permissions before public or commercial launch. Run tests before deployment.
+
+## Original domestic documentation
+
 # Munster Junior Rugby
 
 ## Install on your phone
