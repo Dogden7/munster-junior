@@ -50,7 +50,8 @@ export function parseNews(xml){
   const title=field('title'),url=field('link'),date=field('pubDate');
   if(!title||!date||!Number.isFinite(Date.parse(date)))continue;
   try{const u=new URL(url);if(u.protocol!=='https:'||!['www.munsterrugby.ie','munsterrugby.ie'].includes(u.hostname))continue;}catch{continue}
-  rows.push({title,url,date:new Date(date).toISOString(),category:field('category')});
+  const media=/<(?:media:content|media:thumbnail|enclosure)\b[^>]*\burl\s*=\s*["']([^"']+)["'][^>]*>/i.exec(m[1]);let image;try{const u=new URL(xmlText(media?.[1]||''));if(u.protocol==='https:'&&['www.munsterrugby.ie','munsterrugby.ie'].includes(u.hostname)&&/\.(?:jpe?g|png|webp)(?:$|\?)/i.test(u.href))image=u.href}catch{}
+  rows.push({title,url,date:new Date(date).toISOString(),category:field('category'),...(image?{image}:{})});
  }
  if(!rows.length)throw Error('No news items');
  return rows.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
