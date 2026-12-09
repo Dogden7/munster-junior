@@ -1,4 +1,4 @@
-const CACHE='munster-junior-v19-hub';
+const CACHE='munster-junior-v20-hub';
 const BASE=new URL('./',self.location.href);
 const SHELL=['./','./domestic','./hub.js','./senior.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'].map(p=>new URL(p,BASE).href);
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)));});

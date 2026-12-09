@@ -23,8 +23,8 @@ function eventDate(raw,zone){
   const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
   let t=utc;
   for(let i=0;i<2;i++){const p=Object.fromEntries(fmt.formatToParts(t).map(x=>[x.type,x.value]));t+=utc-Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second)}
-  return {date:new Date(t).toISOString(),timeKnown:!!zone};
- }catch{return {date:y+'-'+mo+'-'+d,timeKnown:false}}
+  return {date:new Date(t).toISOString(),timeKnown:!!zone,...(!zone?{publishedTime:h+':'+min,timeZoneUnspecified:true}:{})};
+ }catch{return {date:y+'-'+mo+'-'+d,timeKnown:false,publishedTime:h+':'+min,timeZoneUnspecified:true}}
 }
 export function parseCalendar(text,competition){
  if(!text.includes('BEGIN:VCALENDAR'))throw Error('Not a calendar');
@@ -67,7 +67,7 @@ export function createSeniorLoader(fetchImpl=fetch){
    const v={items,checkedAt:new Date().toISOString(),status:'source',source:feeds[kind]};cache.set(kind,v);return v;
   }catch{
    if(old)return {...old,status:'saved'};
-   return {items:kind==='europe'?savedEurope.map(x=>({...x,timeKnown:false})):[],checkedAt:kind==='europe'?'2026-07-10':null,status:kind==='europe'?'published-schedule':'unavailable',source:kind==='europe'?published:feeds[kind]};
+   return {items:kind==='europe'?savedEurope.map(x=>({...x,timeKnown:true})):[],checkedAt:kind==='europe'?'2026-07-10':null,status:kind==='europe'?'published-schedule':'unavailable',source:kind==='europe'?published:feeds[kind]};
   }finally{pending.delete(kind)}})();pending.set(kind,p);return p;
  }
  return async()=>Object.fromEntries(await Promise.all(Object.keys(feeds).map(async kind=>[kind,await get(kind)])));
