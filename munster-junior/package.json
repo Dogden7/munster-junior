@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node --use-env-proxy server.mjs",
     "build": "node build-preview.mjs",
-    "test": "node --test data.test.mjs leagues.test.mjs hub.test.mjs senior.test.mjs && node pwa.test.mjs"
+    "test": "node --test data.test.mjs leagues.test.mjs hub.test.mjs senior.test.mjs live-rugby.test.mjs && node pwa.test.mjs"
   },
   "engines": {
     "node": ">=24"
