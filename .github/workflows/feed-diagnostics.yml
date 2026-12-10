@@ -35,4 +35,7 @@ jobs:
               console.log(JSON.stringify(out));
             }catch(e){console.log(JSON.stringify({url,error:e.name,cause:e.cause?.code??null}))}
           }
+          for(const [url,needle] of [['https://www.munsterrugby.ie/news','Ticket Update'],['https://www.munsterrugby.ie/fixture/list/14','Bristol Bears']]){
+            try{const r=await fetch(url,{headers:{Accept:'text/html'},signal:AbortSignal.timeout(10000)});const body=await r.text();const indices=[];let from=0;while(indices.length<5){const i=body.indexOf(needle,from);if(i<0)break;indices.push(i);from=i+needle.length}console.log(JSON.stringify({url,http:r.status,finalURL:r.url,markup:indices.map(i=>body.slice(Math.max(0,i-1000),i+1700))}));}catch(e){console.log(JSON.stringify({url,error:e.name}))}
+          }
           JS
