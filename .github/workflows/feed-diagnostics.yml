@@ -15,7 +15,7 @@ jobs:
           node-version: '24'
       - run: |
           node --input-type=module <<'JS'
-          for(const [league,day] of [['270557','20261210'],['271937','20261210'],['271937','20261206']]){
+          for(const [league,day] of [['270557','20261210'],['271937','20261210'],['271937','20261204-20261206'],['271937','20261212']]){
             const url='https://site.api.espn.com/apis/site/v2/sports/rugby/'+league+'/scoreboard?dates='+day+'&limit=100';
             try{
               const r=await fetch(url,{headers:{Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000)});
@@ -26,5 +26,13 @@ jobs:
               }
               console.log(JSON.stringify(out));
             }catch(e){console.log(JSON.stringify({league,day,error:e.name,cause:e.cause?.code??null}))}
+          }
+          for(const url of ['https://www.munsterrugby.ie/feed','https://www.munsterrugby.ie/wp-json/wp/v2/posts?per_page=3&_embed','https://www.munsterrugby.ie/munster-rugby-calendar','https://www.munsterrugby.ie/munster-rugby-europe-calendar']){
+            try{
+              const r=await fetch(url,{headers:{Accept:'*/*'},signal:AbortSignal.timeout(10000)});const body=await r.text();
+              const out={url,http:r.status,finalURL:r.url,contentType:r.headers.get('content-type'),length:body.length,rss:body.includes('<rss'),calendar:body.includes('BEGIN:VCALENDAR')};
+              if(r.ok&&r.headers.get('content-type')?.includes('json')){const b=JSON.parse(body);out.array=Array.isArray(b);if(Array.isArray(b)&&b[0])out.exampleKeys=Object.keys(b[0]);}
+              console.log(JSON.stringify(out));
+            }catch(e){console.log(JSON.stringify({url,error:e.name,cause:e.cause?.code??null}))}
           }
           JS
