@@ -8,11 +8,13 @@ import {createSeniorLoader} from './senior.mjs';
 import {calendarEvent} from './calendar.mjs';
 import {snapshot} from './senior-snapshot.mjs';
 import {createLiveLoader} from './live-rugby.mjs';
+import {createESPNLoader} from './espn-rugby.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 export function createAppServer({fetchImpl=fetch,snapshotRoot=root,liveOptions={}}={}){
 const caches=new Map(),requests=new Map();
 const loadSenior=createSeniorLoader(fetchImpl);
-const loadLive=createLiveLoader({fetchImpl,...liveOptions});
+const provider=liveOptions.provider??process.env.RUGBY_DATA_PROVIDER??'espn';
+const loadLive=provider==='api-sports'||Object.hasOwn(liveOptions,'key')?createLiveLoader({fetchImpl,...liveOptions}):createESPNLoader({fetchImpl,...liveOptions});
 async function load(division='1'){
  const competition=getDivision(division);
  let cache=caches.get(division);
