@@ -16,7 +16,7 @@ function render(){
  fill('#live-home',games.filter(g=>g.isMunster),true);
  fill('#live-board',games.filter(g=>filter==='all'||g.competition===filter),false);
  window.HubLiveTables=feed?.standings||{};window.dispatchEvent(new Event('hub-live-tables'));
- window.HubMatch.register(games.map(g=>({...g,provider:true,timeKnown:true,feedStatus:feed.status,asOf:feed.checkedAt})));
+ window.HubMatch.registerProvider(games.map(g=>({...g,provider:true,timeKnown:true,feedStatus:feed.status,asOf:feed.checkedAt})));
 }
 async function refresh(){if(busy)return;busy=true;clearTimeout(timer);
  try{const r=await fetch('/api/live-rugby',{signal:AbortSignal.timeout(22000),cache:'no-store'});if(!r.ok)throw Error();const v=await r.json();if(!valid(v))throw Error();feed=v}catch{feed=feed?.games?.length?{...feed,status:'saved',standings:Object.fromEntries(Object.entries(feed.standings||{}).map(([k,v])=>[k,{...v,status:'saved'}])),pollAfter:300}:{status:'unavailable',games:[],standings:{},pollAfter:300}}finally{busy=false;render();timer=setTimeout(()=>{if(!document.hidden)refresh()},Math.max(15,Math.min(600,feed?.pollAfter||300))*1000)}}
