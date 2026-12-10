@@ -1,0 +1,30 @@
+name: Read-only provider diagnostics
+on:
+  push:
+    branches: [hub-hybrid-redesign]
+    paths: ['.github/workflows/feed-diagnostics.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          node --input-type=module <<'JS'
+          for(const [league,day] of [['270557','20261210'],['271937','20261210'],['271937','20261206']]){
+            const url='https://site.api.espn.com/apis/site/v2/sports/rugby/'+league+'/scoreboard?dates='+day+'&limit=100';
+            try{
+              const r=await fetch(url,{headers:{Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000)});
+              const ct=r.headers.get('content-type');const out={league,day,http:r.status,contentType:ct};
+              if(r.ok&&ct?.includes('json')){
+                const b=await r.json();out.keys=Object.keys(b);out.leagues=Array.isArray(b.leagues)?b.leagues.map(l=>({id:l.id,name:l.name,slug:l.slug})):null;out.events=Array.isArray(b.events)?b.events.length:null;
+                const e=b.events?.[0],c=e?.competitions?.[0];if(e)out.example={id:e.id,keys:Object.keys(e),competitionKeys:Object.keys(c||{}),status:e.status??c?.status,teams:c?.competitors?.map(x=>({side:x.homeAway,score:x.score,team:x.team?.displayName??x.team?.name}))};
+              }
+              console.log(JSON.stringify(out));
+            }catch(e){console.log(JSON.stringify({league,day,error:e.name,cause:e.cause?.code??null}))}
+          }
+          JS
