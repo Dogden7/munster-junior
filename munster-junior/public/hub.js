@@ -32,5 +32,5 @@ function renderMatch(){if(!location.hash.startsWith('#match?'))return;const root
  const actions=el('div',null,'match-detail-actions');actions.append(external('Official match centre ↗',f.competition==='europe'?'https://epcrugby.com/champions-cup/clubs/munster-rugby/fixtures-results':'https://stats.unitedrugby.com/match-centre/2026-27/'),external('Tickets ↗','https://www.munsterrugby.ie/tickets/'));root.append(actions);
  for(const [title,copy,link,url] of [['Team announcements','Confirmed lineups and match statistics are not supplied by the current feed.','Official team news ↗','https://www.munsterrugby.ie/'],['Match information','TV listings, live commentary and highlights are not integrated yet.','Official fixtures & results ↗','https://www.munsterrugby.ie/munster-rugby-fixtures-results/']]){const section=el('div',null,'detail-section');section.append(el('h2',title),el('p',copy,'muted'),external(link,url));root.append(section)}
 }
-window.HubMatch={href,register,identity};window.addEventListener('hashchange',renderMatch);
+function registerProvider(rows){for(const [id,f] of entries)if(f.provider&&f.feedStatus==='source')entries.set(id,{...f,feedStatus:'saved'});register(rows)}window.HubMatch={href,register,registerProvider,identity};window.addEventListener('hashchange',renderMatch);
 })();
