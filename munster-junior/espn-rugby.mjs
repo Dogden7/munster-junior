@@ -1,6 +1,7 @@
 // Optional ESPN-compatible adapter. Public endpoints are undocumented.
 // Enable only with permission for automated access and display.
 const leagues={urc:'270557',europe:'271937'};
+const internalIds={urc:'8331',europe:'8329'};
 const dayAt=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Dublin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(n));
 const integer=v=>typeof v==='number'&&Number.isInteger(v)&&v>=0?v:typeof v==='string'&&/^\d+$/.test(v)?Number(v):null;
 const munster=s=>/^munster(?: rugby)?$/i.test(s.trim());
@@ -25,7 +26,7 @@ export function createESPNLoader({fetchImpl=fetch,now=Date.now,enabled=process.e
    const sets=await Promise.all(Object.entries(leagues).map(async([comp,id])=>{
     const url='https://site.api.espn.com/apis/site/v2/sports/rugby/'+id+'/scoreboard?dates='+day.replaceAll('-','')+'&limit=100';
     const r=await fetchImpl(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000),redirect:'error'});if(!r.ok)throw Error('ESPN unavailable');const b=await r.json();
-    if(!Array.isArray(b.events)||!Array.isArray(b.leagues)||!b.leagues.some(l=>String(l.id)===id))throw Error('Unexpected competition payload');
+    if(!Array.isArray(b.events)||!Array.isArray(b.leagues)||!b.leagues.some(l=>String(l.slug)===id||String(l.id)===id||String(l.id)===internalIds[comp]))throw Error('Unexpected competition payload');
     const games=b.events.map(e=>parseESPNEvent(e,comp));if(games.some(g=>!g))throw Error('Unrecognised match format');
     return games.filter(g=>dayAt(Date.parse(g.date))===day);
    }));
