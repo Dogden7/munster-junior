@@ -1,4 +1,7 @@
 import {snapshot} from './senior-snapshot.mjs';
+import {parseOfficialNews} from './official-site.mjs';
+const newsPage='https://www.munsterrugby.ie/news';
+const datedNews=[{title:'Ticket Update | Munster v Scarlets',url:newsPage+'/ticket-update-munster-v-scarlets',date:'2026-12-10',category:'News'},{title:"From Polytunnels To Paint Tins: Munster's Afternoon At IRD Duhallow",url:newsPage+'/polytunnels-paint-tins-munsters-afternoon-ird-duhallow',date:'2026-12-10',category:'Sustainability'},{title:'Weekend Preview',url:newsPage+'/weekend-preview-10',date:'2026-12-10',category:'Domestic'}];
 const feeds={
  urc:'https://www.munsterrugby.ie/munster-rugby-calendar',
  europe:'https://www.munsterrugby.ie/munster-rugby-europe-calendar',
@@ -57,11 +60,13 @@ export function parseNews(xml){
  return rows.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
 }
 export function createSeniorLoader(fetchImpl=fetch){
- const cache=new Map(),pending=new Map();
+ const cache=new Map(),pending=new Map(),retry=new Map();
  async function get(kind){
   const old=cache.get(kind);if(old&&Date.now()-Date.parse(old.checkedAt)<300000)return old;
   if(pending.has(kind))return pending.get(kind);
+  if(Date.now()<(retry.get(kind)?.until||0))return retry.get(kind).value;
   const p=(async()=>{try{
+   if(kind==='news'){try{const r=await fetchImpl(newsPage,{signal:AbortSignal.timeout(10000),headers:{Accept:'text/html'}});if(r.status!==200)throw Error('News unavailable');const items=parseOfficialNews(await r.text());const v={items,checkedAt:new Date().toISOString(),status:'source',source:newsPage};cache.set(kind,v);retry.delete(kind);return v}catch{}}
    const response=await fetchImpl(feeds[kind],{signal:AbortSignal.timeout(12000),headers:{Accept:kind==='news'?'application/rss+xml, application/xml, text/xml':'text/calendar, */*'}});
    if(!response.ok)throw Error('Source unavailable');
    const raw=await response.text();
@@ -69,9 +74,7 @@ export function createSeniorLoader(fetchImpl=fetch){
    if(kind==='urc'&&items.filter(x=>Date.parse(x.date)>Date.parse(snapshot.asOf)).length<snapshot.schedule.length)throw Error('Incomplete URC calendar');
    const v={items,checkedAt:new Date().toISOString(),status:'source',source:feeds[kind]};cache.set(kind,v);return v;
   }catch{
-   if(old)return {...old,status:'saved'};
-   if(kind==='urc')return {items:snapshot.schedule,checkedAt:snapshot.asOf,status:'published-schedule',source:snapshot.fixtureSource};
-   return {items:kind==='europe'?savedEurope.map(x=>({...x,timeKnown:true})):[],checkedAt:kind==='europe'?'2026-07-10':null,status:kind==='europe'?'published-schedule':'unavailable',source:kind==='europe'?published:feeds[kind]};
+   const value=old?{...old,status:'saved'}:kind==='urc'?{items:snapshot.schedule,checkedAt:snapshot.asOf,status:'published-schedule',source:snapshot.fixtureSource}:kind==='europe'?{items:savedEurope.map(x=>({...x,timeKnown:true})),checkedAt:'2026-07-10',status:'published-schedule',source:published}:{items:datedNews,checkedAt:'2026-12-10',status:'published-news',source:newsPage};retry.set(kind,{until:Date.now()+300000,value});return value;
   }finally{pending.delete(kind)}})();pending.set(kind,p);return p;
  }
  return async()=>Object.fromEntries(await Promise.all(Object.keys(feeds).map(async kind=>[kind,await get(kind)])));
