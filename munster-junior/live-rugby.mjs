@@ -21,7 +21,7 @@ export function normalizeStandings(payload,comp){
  return groups.filter(g=>g.rows.some(r=>munster(r.team))&&g.rows.every(r=>r.points!==null&&r.played!==null)&&new Set(g.rows.map(r=>r.position)).size===g.rows.length&&(comp==='urc'?g.rows.length===16:g.rows.length>=4)).sort((a,b)=>b.rows.length-a.rows.length)[0]??null;
 }
 const dayOf=(n,zone='UTC')=>new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(n));
-export function createLiveLoader({fetchImpl=fetch,key=process.env.RUGBY_API_KEY,now=Date.now,dailyLimit=Number(process.env.RUGBY_API_DAILY_LIMIT)||100,liveInterval=Number(process.env.RUGBY_API_LIVE_INTERVAL_SECONDS)||120}={}){
+export function createLiveLoader({fetchImpl=fetch,key=process.env.RUGBY_API_KEY,now=Date.now,dailyLimit=Number(process.env.RUGBY_API_DAILY_LIMIT)||100,liveInterval=Number(process.env.RUGBY_API_LIVE_INTERVAL_SECONDS)||180}={}){
  const limit=Math.max(1,Math.min(7500,Math.floor(dailyLimit)-5)),interval=Math.max(15,Math.min(600,liveInterval))*1000;
  let budgetDay='',used=0,cache=null,pending=null,retryAt=0,metaDay='',leagues={},tables={},tableAttempt={};
  async function request(path,params){
@@ -56,8 +56,8 @@ export function createLiveLoader({fetchImpl=fetch,key=process.env.RUGBY_API_KEY,
   pending=(async()=>{try{
    const raw=await request('games',{date:day,timezone:'Europe/Dublin'});
    const games=raw.map(normalizeGame).filter(Boolean).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
-   const busy=games.some(g=>g.live||g.status==='NS'&&Math.abs(Date.parse(g.date)-now())<3*3600000);
-   const ttl=busy?interval:1800000;
+   const inPlay=games.some(g=>g.live),near=games.some(g=>g.status==='NS'&&Math.abs(Date.parse(g.date)-now())<3*3600000);
+   const ttl=inPlay?interval:near?600000:3600000;
    const checkedAt=new Date(now()).toISOString();
    const standingsData=await standings(games,day);
    cache={day,status:'source',games,checkedAt,standings:standingsData,ttl,pollAfter:ttl/1000};return cache;
