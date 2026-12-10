@@ -17,3 +17,17 @@ jobs:
       - run: npm install --prefix munster-junior --no-save --no-package-lock playwright@1.58.2
       - run: npx --prefix munster-junior playwright install --with-deps chromium
       - run: node munster-junior/browser-smoke.mjs
+      - name: Read-only deployed feed health check
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          node --input-type=module <<'JS'
+          const base='https://munster-rugby-hub.onrender.com';
+          for(const path of ['/api/live-rugby','/api/media','/api/senior','/api/league?division=1','/api/league?division=junior-2']){
+            try{
+              const r=await fetch(base+path,{signal:AbortSignal.timeout(20000)});
+              const data=await r.json();
+              console.log(JSON.stringify({path,http:r.status,status:data.status??(data.stale?'saved':'unknown'),source:data.source??null,checkedAt:data.checkedAt??null,games:data.games?.length,items:data.items?.length,matches:data.matches?.length,table:data.table?.length,urc:data.urc?.status,europe:data.europe?.status,news:data.news?.status}));
+            }catch(e){console.log(JSON.stringify({path,error:'Request unavailable'}))}
+          }
+          JS
