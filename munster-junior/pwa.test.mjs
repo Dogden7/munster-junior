@@ -31,4 +31,5 @@ assert.equal((await (await run(request)).json()).table[0].team,'Bandon');
 store.clear();response=await run(request);assert.equal(response.status,503);
 store.set('https://example.test/',new Response('<h1>Saved app</h1>'));
 response=await run({url:'https://example.test/',method:'GET',mode:'navigate'});assert.match(await response.text(),/Saved app/);
+response=await run({url:'https://example.test/?v=36',method:'GET',mode:'navigate'});assert.match(await response.text(),/Saved app/);
 console.log('PWA checks passed: icon dimensions, live data caching, labelled offline fallback, empty-cache errors and offline navigation.');
