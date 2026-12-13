@@ -15,7 +15,12 @@ jobs:
           node-version: '24'
       - run: |
           node --input-type=module <<'JS'
-          for(const url of ['https://site.api.espn.com/apis/v2/sports/rugby/271937/standings?season=2027','https://site.api.espn.com/apis/v2/sports/rugby/270557/standings?season=2027','https://site.api.espn.com/apis/site/v2/sports/rugby/271937/standings','https://www.epcrugby.com/champions-cup/matches/pool-tables']){
-            try{const r=await fetch(url,{signal:AbortSignal.timeout(10000)});const b=await r.text();const out={url,http:r.status,length:b.length};try{const j=JSON.parse(b);out.keys=Object.keys(j);out.season=j.season;out.groups=j.children?.map(g=>({name:g.name,season:g.standings?.seasonDisplayName,rows:g.standings?.entries?.map(e=>({team:e.team?.displayName,stats:Object.fromEntries(e.stats.filter(s=>['gamesPlayed','gamesWon','gamesLost','gamesDrawn','points','pointsDifference','rank','playoffSeed','bonusPoints'].includes(s.name)).map(s=>[s.name,s.value]))}))}))}catch{const i=b.indexOf('Pool 3');out.sample=i<0?'no Pool 3':b.slice(i,i+300);out.season=b.includes('2026/2027')}console.log(JSON.stringify(out))}catch(e){console.log(JSON.stringify({url,error:e.name}))}
-          }
+          import assert from 'node:assert/strict';
+          const base='https://munster-rugby-hub.onrender.com';
+          const [r,h]=await Promise.all([fetch(base+'/api/standings',{signal:AbortSignal.timeout(30000)}),fetch(base+'/',{signal:AbortSignal.timeout(30000)})]);
+          assert.equal(r.status,200);assert.ok((await h.text()).includes('season.js?v=33'));
+          const {standings}=await r.json();
+          for(const [comp,t] of Object.entries(standings))console.log(JSON.stringify({comp,source:t.source,status:t.status,season:t.season,checkedAt:t.checkedAt,rows:t.rows.length,munster:t.rows.find(x=>x.team==='Munster')}));
+          assert.equal(standings.europe.status,'source');assert.equal(standings.europe.rows.find(x=>x.team==='Munster').points,8);
+          assert.equal(standings.urc.status,'source');assert.equal(standings.urc.rows.length,16);
           JS
