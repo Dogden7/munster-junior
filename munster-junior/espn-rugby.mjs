@@ -71,7 +71,7 @@ export function createESPNScheduleLoader({fetchImpl=fetch,now=Date.now,enabled=p
     return b.events.map(e=>{const g=parseESPNEvent(e,comp);return g?.isMunster&&g.status==='NS'&&Date.parse(g.date)>now()?{...g,timeKnown:e.competitions?.[0]?.timeValid===true,asOf:new Date(now()).toISOString(),scheduleSource:'ESPN'}:null}).filter(Boolean);
    }));
    const rows=settled.flatMap(r=>r.status==='fulfilled'?r.value:[]);
-   if(settled.every(r=>r.status==='rejected')){until=now()+120000;return []}
+   if(settled.every(r=>r.status==='rejected')){cache=[];until=now()+120000;return cache}
    cache=rows;until=now()+300000;return rows;
   }finally{pending=null}})();return pending;
  };
