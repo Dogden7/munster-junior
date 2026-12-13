@@ -134,6 +134,7 @@ export const snapshot={
     }
   ],
   "results": [
+    {"date":"2026-12-12T20:00:00Z","home":"Bristol Bears","away":"Munster","title":"Bristol Bears v Munster","homeScore":14,"awayScore":15,"venue":"Ashton Gate","round":2,"competition":"europe","timeKnown":true,"asOf":"2026-12-13","url":"https://www.munsterrugby.ie/news/report-munster-dig-deep-vital-european-win"},
     {
       "date": "2026-09-26T16:30:00Z",
       "home": "Munster",
