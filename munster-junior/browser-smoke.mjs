@@ -16,9 +16,25 @@ try{
  await page.route('**/api/teamsheet?*',r=>{const p=new URL(r.request().url()).searchParams;return r.fulfill({json:{division:p.get('division'),fixtureId:p.get('id'),home:[{number:1,name:'Test Player'}],away:[{number:1,name:'Away Player'}]}})});
  const matchday={source:'ESPN',day:'2026-12-12',status:'source',checkedAt:'2026-12-12T21:00:00Z',pollAfter:120,games:[{id:42,date:'2026-12-11T20:00:00Z',competition:'europe',home:'Bristol Bears',away:'Munster',title:'Bristol Bears v Munster',status:'2H',live:true,final:false,minute:64,homeScore:0,awayScore:19,isMunster:true,venue:'Ashton Gate'}],standings:{}};await page.route('**/api/live-rugby',r=>r.fulfill({json:matchday}));
  await page.route('**/api/standings',r=>r.fulfill({json:{standings:{europe:{name:'Pool 3',source:'EPCR',status:'source',checkedAt:'2026-12-13T11:40:00Z',rows:[{position:1,team:'Munster',played:2,won:2,drawn:0,lost:0,bp:0,pd:9,points:8},...['Stormers','Gloucester Rugby','Union Bordeaux Bègles','Bristol Bears','Racing 92'].map((team,i)=>({position:i+2,team,played:1,won:0,drawn:0,lost:1,bp:0,pd:-1,points:0}))]},urc:{name:'United Rugby Championship',source:'ESPN',status:'source',checkedAt:'2026-12-13T11:40:00Z',rows:snapshot.table}}}}));
+ await page.route('**/api/form',r=>r.fulfill({json:{source:'ESPN',status:'source',checkedAt:'2026-12-13T12:00:00Z',matches:[
+ {id:'f1',competition:'prem',home:'Bristol Bears',away:'Bath Rugby',homeScore:23,awayScore:15,date:'2026-12-01T14:00:00Z',final:true},
+ {id:'f2',competition:'prem',home:'Gloucester Rugby',away:'Bristol Bears',homeScore:20,awayScore:20,date:'2026-12-05T14:00:00Z',final:true},
+ {id:'f3',competition:'europe',home:'Bristol Bears',away:'Stormers',homeScore:7,awayScore:28,date:'2026-12-10T14:00:00Z',final:true},
+ {id:'f4',competition:'urc',home:'Scarlets',away:'Cardiff',homeScore:20,awayScore:10,date:'2026-12-10T14:00:00Z',final:true},
+ {id:'f5',competition:'challenge',home:'Scarlets',away:'Sharks',homeScore:20,awayScore:23,date:'2026-12-11T14:00:00Z',final:true},
+ {id:'f6',competition:'challenge',home:'Scarlets',away:'Dragons',homeScore:15,awayScore:18,date:'2026-12-12T14:00:00Z',final:true}
+ ]}}));
  await page.route('**/api/media',r=>r.fulfill({json:{status:'source',items:[{id:'AaQTyseYpSI',title:'Official video one',date:'2026-09-29'},{id:'eBrbm5RmQP8',title:'Official video two',date:'2026-09-21'}]}}));
  await page.goto(url);await page.locator('#next-match .match-hero').waitFor();
  assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+ await page.locator('#home-form-status').filter({hasText:'last 3 recorded games'}).waitFor();
+ await page.locator('nav [data-nav=matches]').click();await page.locator('[data-match-view=fixtures]').click();await page.locator('[data-comp=europe]').click();
+ const bristolForm=page.locator('#fixtures .form-dots[data-team="Bristol Bears"]').first();await bristolForm.waitFor();
+ assert.deepEqual(await bristolForm.locator('span').allTextContents(),['W','D','L']);
+ await page.locator('[data-comp=urc]').click();const scarletsForm=page.locator('#fixtures .form-dots[data-team="Scarlets"]').first();await scarletsForm.waitFor();assert.deepEqual(await scarletsForm.locator('span').allTextContents(),['W','L','L']);
+ await page.setViewportSize({width:320,height:852});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'fixture form overflows narrow screen');
+ await page.setViewportSize({width:390,height:844});await page.locator('[data-comp=all]').click();await page.locator('nav [data-nav=home]').click();
+
  await page.locator('#live-home .live-row').waitFor();assert.match(await page.locator('#live-home').innerText(),/LIVE/);assert.match(await page.locator('#live-home').innerText(),/ESPN/);await page.locator('#live-home .live-row').click();await page.locator('#match-detail .match-hero').waitFor();assert.match(await page.locator('#match-detail').innerText(),/LIVE/);assert.match(await page.locator('#match-detail').innerText(),/0 – 19/);assert.doesNotMatch(await page.locator('#match-detail').innerText(),/FINAL SCORE/);assert.match(await page.locator('#match-detail').innerText(),/ESPN/);await page.locator('nav [data-nav=home]').click();
  await page.locator('#next-match .match-actions a').first().click();await page.locator('#match-detail .match-hero').waitFor();
  assert.ok(await page.locator('#match-detail').innerText().then(x=>x.includes('Ashton Gate')||x.includes('Thomond Park')||x.includes('Park')||x.includes('Stadium')));await page.getByRole('button',{name:'Save match',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Saved ✓',exact:true}).getAttribute('aria-pressed'),'true');await page.locator('nav [data-nav=more]').click();await page.locator('a[href="#saved"]').click();await page.locator('#saved-matches .saved-match-row').first().waitFor();await page.reload();await page.locator('#saved-matches .saved-match-row').first().waitFor();await page.locator('#saved-matches .saved-match-row a').first().click();await page.locator('#match-detail .match-hero').waitFor();
