@@ -1,7 +1,7 @@
 name: Supporter hub redesign checks
 on:
   push:
-    branches: [hub-hybrid-redesign]
+    branches: [hub-hybrid-redesign, munster-rugby-hub]
 permissions:
   contents: read
 jobs:
