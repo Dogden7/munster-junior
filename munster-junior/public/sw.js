@@ -1,6 +1,6 @@
-const CACHE='munster-junior-v33-hub';
+const CACHE='munster-junior-v34-hub';
 const BASE=new URL('./',self.location.href);
-const SHELL=['./','./domestic','./hub.js?v=33','./crests.js?v=23','./senior.js?v=33','./season.js?v=33','./live.js?v=33','./media.js?v=33','./domestic-hub.js?v=33','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'].map(p=>new URL(p,BASE).href);
+const SHELL=['./','./domestic','./hub.js?v=34','./crests.js?v=23','./senior.js?v=34','./season.js?v=34','./live.js?v=34','./media.js?v=34','./domestic-hub.js?v=34','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'].map(p=>new URL(p,BASE).href);
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)));});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('munster-junior-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();})());});
 self.addEventListener('fetch',event=>{
