@@ -8,6 +8,7 @@ import {createSeniorLoader,savedEurope} from './senior.mjs';
 import {calendarEvent} from './calendar.mjs';
 import {snapshot} from './senior-snapshot.mjs';
 import {createStandingsLoader} from './standings.mjs';
+import {createFormLoader} from './form.mjs';
 import {createLiveLoader} from './live-rugby.mjs';
 import {createESPNLoader,createESPNHistoryLoader} from './espn-rugby.mjs';
 import {createMediaLoader} from './media.mjs';
@@ -20,6 +21,7 @@ const provider=liveOptions.provider??process.env.RUGBY_DATA_PROVIDER??'espn';
 const loadLive=provider==='api-sports'||Object.hasOwn(liveOptions,'key')?createLiveLoader({fetchImpl,...liveOptions}):createESPNLoader({fetchImpl,...liveOptions});
 const loadHistory=provider==='espn'&&!Object.hasOwn(liveOptions,'key')?createESPNHistoryLoader({fetchImpl,fixtures:[...snapshot.schedule,...savedEurope],...liveOptions}):async()=>[];
 const loadStandings=createStandingsLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false,urcFallback:{name:'United Rugby Championship',season:'2026-2027',source:'Published URC table',status:'saved',checkedAt:snapshot.asOf,rows:snapshot.table}});
+const loadForm=createFormLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false});
 async function load(division='1'){
  const competition=getDivision(division);
  let cache=caches.get(division);
@@ -73,6 +75,7 @@ return createServer(async(req,res)=>{
   }
   if(path==='/api/media'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const data=await loadMedia();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(data));}
   if(path==='/api/live-rugby'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const [data,history]=await Promise.all([loadLive(),loadHistory()]);res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify({...data,history}));}
+  if(path==='/api/form'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const data=await loadForm();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(data));}
   if(path==='/api/standings'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const standings=await loadStandings();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify({standings}));}
   if(path==='/api/senior-season'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(snapshot));}
   if(path==='/api/senior'){const data=await loadSenior();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(data));}
