@@ -15,11 +15,7 @@ jobs:
           node-version: '24'
       - run: |
           node --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
-          const base='https://munster-rugby-hub.onrender.com';
-          const [s,l,h]=await Promise.all(['/api/senior-season','/api/live-rugby','/'].map(async p=>{const r=await fetch(base+p,{signal:AbortSignal.timeout(30000),cache:'no-store'});assert.equal(r.status,200);return p==='/'?r.text():r.json()}));
-          const result=s.results.find(g=>g.home==='Bristol Bears'&&g.date.startsWith('2026-12-12'));
-          const recovered=l.history?.find(g=>g.home==='Bristol Bears'&&g.date.startsWith('2026-12-12'));
-          console.log(JSON.stringify({snapshot:result,providerHistory:recovered,liveStatus:l.status,currentGames:l.games?.length,pollAfter:l.pollAfter,appVersion32:h.includes('live.js?v=32')}));
-          assert.equal(result.homeScore,14);assert.equal(result.awayScore,15);assert.equal(recovered.homeScore,14);assert.equal(recovered.awayScore,15);assert.equal(recovered.final,true);assert.ok(h.includes('live.js?v=32'));
+          for(const url of ['https://site.api.espn.com/apis/v2/sports/rugby/271937/standings?season=2026','https://site.api.espn.com/apis/v2/sports/rugby/270557/standings?season=2026','https://site.api.espn.com/apis/site/v2/sports/rugby/271937/standings','https://www.epcrugby.com/champions-cup/matches/pool-tables']){
+            try{const r=await fetch(url,{signal:AbortSignal.timeout(10000)});const b=await r.text();const out={url,http:r.status,length:b.length};try{const j=JSON.parse(b);out.keys=Object.keys(j);out.sample=JSON.stringify(j).slice(0,12500)}catch{const i=b.indexOf('Pool 3');out.sample=i<0?'no Pool 3':b.slice(Math.max(0,i-500),i+11000)}console.log(JSON.stringify(out))}catch(e){console.log(JSON.stringify({url,error:e.name}))}
+          }
           JS
