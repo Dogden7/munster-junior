@@ -16,8 +16,7 @@ jobs:
           node-version: '24'
       - run: |
           node --input-type=module <<'JS'
-          import {DIVISIONS} from './munster-junior/divisions.mjs';
-          const base='https://munster-rugby-hub.onrender.com';
-          const routes=['/api/senior','/api/senior-season','/api/live-rugby','/api/standings','/api/form','/api/media',...Object.keys(DIVISIONS).map(d=>'/api/league?division='+d)];
-          await Promise.all(routes.map(async path=>{try{const r=await fetch(base+path,{signal:AbortSignal.timeout(30000)}),d=await r.json();console.log(JSON.stringify({path,http:r.status,stale:d.stale,status:d.status,rows:d.table?.length,matches:d.matches?.length,items:d.items?.length,news:d.news?.status,urc:d.urc?.status,europe:d.europe?.status,standings:d.standings?Object.fromEntries(Object.entries(d.standings).map(([k,t])=>[k,{status:t.status,source:t.source,munster:t.rows?.find(x=>x.team==='Munster')}])):null,history:d.history?.length,error:d.error}));}catch(e){console.log(JSON.stringify({path,error:e.name}))}}));
+          for(const id of ['270557','271937'])for(const month of ['202612','202701']){
+            try{const url='https://site.api.espn.com/apis/site/v2/sports/rugby/'+id+'/scoreboard?dates='+month+'&limit=100',r=await fetch(url,{signal:AbortSignal.timeout(10000)}),b=await r.json();console.log(JSON.stringify({id,month,http:r.status,rows:b.events?.filter(e=>/munster/i.test(e.name)).map(e=>({id:e.id,name:e.name,date:e.date,timeValid:e.competitions?.[0]?.timeValid,status:e.competitions?.[0]?.status?.type?.name,venue:e.competitions?.[0]?.venue?.fullName}))}))}catch(e){console.log(JSON.stringify({id,month,error:e.name}))}
+          }
           JS
