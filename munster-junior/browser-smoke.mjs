@@ -22,7 +22,8 @@ try{
  {id:'f3',competition:'europe',home:'Bristol Bears',away:'Stormers',homeScore:7,awayScore:28,date:'2026-12-10T14:00:00Z',final:true},
  {id:'f4',competition:'urc',home:'Scarlets',away:'Cardiff',homeScore:20,awayScore:10,date:'2026-12-10T14:00:00Z',final:true},
  {id:'f5',competition:'challenge',home:'Scarlets',away:'Sharks',homeScore:20,awayScore:23,date:'2026-12-11T14:00:00Z',final:true},
- {id:'f6',competition:'challenge',home:'Scarlets',away:'Dragons',homeScore:15,awayScore:18,date:'2026-12-12T14:00:00Z',final:true}
+ {id:'f6',competition:'challenge',home:'Scarlets',away:'Dragons',homeScore:15,awayScore:18,date:'2026-12-12T14:00:00Z',final:true},
+ {id:'f7',competition:'urc',home:'Munster',away:'Test Opponent',homeScore:17,awayScore:0,date:'2026-11-15T14:00:00Z',final:true}
  ]}}));
  await page.route('**/api/media',r=>r.fulfill({json:{status:'source',items:[{id:'AaQTyseYpSI',title:'Official video one',date:'2026-09-29'},{id:'eBrbm5RmQP8',title:'Official video two',date:'2026-09-21'}]}}));
  await page.goto(url);await page.locator('#next-match .match-hero').waitFor();
@@ -33,7 +34,7 @@ try{
  assert.deepEqual(await bristolForm.locator('span').allTextContents(),['W','D','L']);
  await page.locator('[data-comp=urc]').click();const scarletsForm=page.locator('#fixtures .form-dots[data-team="Scarlets"]').first();await scarletsForm.waitFor();assert.deepEqual(await scarletsForm.locator('span').allTextContents(),['W','L','L']);
  await page.setViewportSize({width:320,height:852});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'fixture form overflows narrow screen');
- await page.setViewportSize({width:390,height:844});await page.locator('[data-comp=all]').click();await page.locator('nav [data-nav=home]').click();
+ await page.setViewportSize({width:390,height:844});await page.locator('[data-comp=all]').click();await page.locator('[data-match-view=results]').click();const backfill=page.locator('#result-list .result-line').filter({hasText:'Test Opponent'});await backfill.waitFor();assert.match(await backfill.innerText(),/17/);await backfill.click();await page.locator('#match-detail .match-hero').waitFor();assert.match(await page.locator('#match-detail').innerText(),/17 – 0/);await page.locator('nav [data-nav=home]').click();
 
  await page.locator('#live-home .live-row').waitFor();assert.match(await page.locator('#live-home').innerText(),/LIVE/);assert.match(await page.locator('#live-home').innerText(),/ESPN/);await page.locator('#live-home .live-row').click();await page.locator('#match-detail .match-hero').waitFor();assert.match(await page.locator('#match-detail').innerText(),/LIVE/);assert.match(await page.locator('#match-detail').innerText(),/0 – 19/);assert.doesNotMatch(await page.locator('#match-detail').innerText(),/FINAL SCORE/);assert.match(await page.locator('#match-detail').innerText(),/ESPN/);await page.locator('nav [data-nav=home]').click();
  await page.locator('#next-match .match-actions a').first().click();await page.locator('#match-detail .match-hero').waitFor();
