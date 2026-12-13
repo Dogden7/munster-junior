@@ -15,7 +15,7 @@ jobs:
           node-version: '24'
       - run: |
           node --input-type=module <<'JS'
-          for(const id of ['270557','271937','267979','270559','270560','272041']){
-            try{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/rugby/'+id+'/scoreboard?dates=20261015-20261213&limit=200',{signal:AbortSignal.timeout(10000)});const b=await r.json();console.log(JSON.stringify({id,http:r.status,leagues:b.leagues?.map(l=>({id:l.id,slug:l.slug,name:l.name})),count:b.events?.length,first:b.events?.[0]?.date,last:b.events?.at(-1)?.date,teams:[...new Set(b.events?.flatMap(e=>e.competitions?.[0]?.competitors?.map(t=>t.team?.displayName)||[])||[])],status:b.events?.[0]?.competitions?.[0]?.status?.type}))}catch(e){console.log(JSON.stringify({id,error:e.name}))}
+          for(const [id,dates] of [['270557','20261206-20261213'],['270557','20261114-20261213'],['270557','20261212'],['271937','20261204-20261213'],['267979','20261201-20261213'],['270559','20261201-20261213'],['271938','20261212'],['270560','20261212'],['272041','20261212']]){
+            try{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/rugby/'+id+'/scoreboard?dates='+dates+'&limit=100',{signal:AbortSignal.timeout(10000)});const b=await r.json();console.log(JSON.stringify({id,dates,http:r.status,errorMessage:b.message,leagues:b.leagues?.map(l=>({id:l.id,slug:l.slug,name:l.name})),count:b.events?.length,first:b.events?.[0]?.date,last:b.events?.at(-1)?.date,teams:[...new Set(b.events?.flatMap(e=>e.competitions?.[0]?.competitors?.map(t=>t.team?.displayName)||[])||[])],status:b.events?.[0]?.competitions?.[0]?.status?.type}))}catch(e){console.log(JSON.stringify({id,error:e.name}))}
           }
           JS
