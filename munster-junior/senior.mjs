@@ -8,7 +8,7 @@ const feeds={
  news:'https://www.munsterrugby.ie/feed'
 };
 const published='https://www.munsterrugby.ie/2026/07/10/munsters-champions-cup-fixture-details-confirmed/';
-const savedEurope=[
+export const savedEurope=[
  {title:'Bristol Bears v Munster',date:'2026-12-12T20:00:00Z',venue:'Ashton Gate',competition:'europe',url:published},
  {title:'Union Bordeaux Bègles v Munster',date:'2027-01-10T16:15:00+01:00',venue:'Stade Chaban Delmas',competition:'europe',url:published},
  {title:'Munster v Gloucester Rugby',date:'2027-01-16T17:30:00Z',venue:'Thomond Park',competition:'europe',url:published}
