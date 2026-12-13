@@ -4,11 +4,11 @@ import {fileURLToPath} from 'node:url';
 import {parse} from './data.mjs';
 import {getDivision} from './divisions.mjs';
 import {parseTeamsheet} from './teamsheets.mjs';
-import {createSeniorLoader} from './senior.mjs';
+import {createSeniorLoader,savedEurope} from './senior.mjs';
 import {calendarEvent} from './calendar.mjs';
 import {snapshot} from './senior-snapshot.mjs';
 import {createLiveLoader} from './live-rugby.mjs';
-import {createESPNLoader} from './espn-rugby.mjs';
+import {createESPNLoader,createESPNHistoryLoader} from './espn-rugby.mjs';
 import {createMediaLoader} from './media.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 export function createAppServer({fetchImpl=fetch,snapshotRoot=root,liveOptions={}}={}){
@@ -17,6 +17,7 @@ const loadSenior=createSeniorLoader(fetchImpl);
 const loadMedia=createMediaLoader(fetchImpl);
 const provider=liveOptions.provider??process.env.RUGBY_DATA_PROVIDER??'espn';
 const loadLive=provider==='api-sports'||Object.hasOwn(liveOptions,'key')?createLiveLoader({fetchImpl,...liveOptions}):createESPNLoader({fetchImpl,...liveOptions});
+const loadHistory=provider==='espn'&&!Object.hasOwn(liveOptions,'key')?createESPNHistoryLoader({fetchImpl,fixtures:[...snapshot.schedule,...savedEurope],...liveOptions}):async()=>[];
 async function load(division='1'){
  const competition=getDivision(division);
  let cache=caches.get(division);
@@ -69,7 +70,7 @@ return createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="munster-match.ics"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(event);
   }
   if(path==='/api/media'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const data=await loadMedia();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(data));}
-  if(path==='/api/live-rugby'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const data=await loadLive();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(data));}
+  if(path==='/api/live-rugby'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const [data,history]=await Promise.all([loadLive(),loadHistory()]);res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify({...data,history}));}
   if(path==='/api/senior-season'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(snapshot));}
   if(path==='/api/senior'){const data=await loadSenior();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(data));}
   if(path==='/api/league'||path==='/api/teamsheet'){
