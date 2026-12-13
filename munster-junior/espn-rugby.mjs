@@ -53,3 +53,42 @@ export function createESPNLoader({fetchImpl=fetch,now=Date.now,enabled=process.e
   }catch{retryAt=now()+300000;return stale()}finally{pending=null}})();return pending;
  };
 }
+
+// Confirm near-term fixtures without discarding published fixtures outside provider coverage.
+export function createESPNScheduleLoader({fetchImpl=fetch,now=Date.now,enabled=process.env.ESPN_FEED_AUTHORIZED==='true'}={}){
+ let cache=null,pending=null,until=0;
+ return async()=>{
+  if(!enabled)return [];
+  if(cache&&now()<until)return cache;
+  if(pending)return pending;
+  pending=(async()=>{try{
+   const d=new Date(now()),months=[0,1].map(n=>new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n,1)).toISOString().slice(0,7).replace('-',''));
+   const jobs=Object.entries(leagues).flatMap(([comp,id])=>months.map(month=>({comp,id,month})));
+   const settled=await Promise.allSettled(jobs.map(async({comp,id,month})=>{
+    const r=await fetchImpl('https://site.api.espn.com/apis/site/v2/sports/rugby/'+id+'/scoreboard?dates='+month+'&limit=100',{headers:{Accept:'application/json'},signal:AbortSignal.timeout(7000),redirect:'error'});
+    if(!r.ok)throw Error('Schedule unavailable');const b=await r.json();
+    if(!Array.isArray(b.events)||!b.leagues?.some(l=>String(l.slug)===id||String(l.id)===internalIds[comp]))throw Error('Wrong schedule');
+    return b.events.map(e=>{const g=parseESPNEvent(e,comp);return g?.isMunster&&g.status==='NS'&&Date.parse(g.date)>now()?{...g,timeKnown:e.competitions?.[0]?.timeValid===true,asOf:new Date(now()).toISOString(),scheduleSource:'ESPN'}:null}).filter(Boolean);
+   }));
+   const rows=settled.flatMap(r=>r.status==='fulfilled'?r.value:[]);
+   if(settled.every(r=>r.status==='rejected')){until=now()+120000;return []}
+   cache=rows;until=now()+300000;return rows;
+  }finally{pending=null}})();return pending;
+ };
+}
+const fixtureName=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\brugby\b/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^bristol$/,'bristol bears').replace(/^bordeaux begles$/,'union bordeaux begles').replace(/^gloucester$/,'gloucester').replace(/^benetton treviso$/,'benetton');
+export function mergeConfirmedSchedule(feed,confirmed){
+ const output={...feed};
+ for(const comp of ['urc','europe']){
+  const original=feed[comp];if(!Array.isArray(original?.items))continue;
+  // Keep a fresh official calendar authoritative; use ESPN to confirm fallback matches.
+  if(original.status==='source')continue;
+  const items=original.items.map(f=>{
+   const sides=f.home&&f.away?[f.home,f.away]:String(f.title||'').split(/\s+(?:v\.?|vs\.?|versus|@|at|–|—)\s+/i);
+   const matches=confirmed.filter(g=>g.competition===comp&&g.timeKnown&&sides.length===2&&fixtureName(sides[0])===fixtureName(g.home)&&fixtureName(sides[1])===fixtureName(g.away)&&Math.abs(Date.parse(g.date)-Date.parse(f.date))<=3*86400000);
+   if(matches.length!==1)return f;const g=matches[0];return {...f,date:g.date,home:g.home,away:g.away,title:g.title,venue:g.venue||f.venue,timeKnown:true,scheduleSource:'ESPN',asOf:g.asOf};
+  });
+  output[comp]={...original,items};
+ }
+ return output;
+}
