@@ -40,7 +40,7 @@ export function createFormLoader({fetchImpl=fetch,now=Date.now,enabled=process.e
   const d=new Date(now()),months=[0,1,2].map(n=>new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-n,1)).toISOString().slice(0,7).replace('-',''));
   const jobs=months.flatMap((m,i)=>Object.keys(competitions).map(c=>[c,m,i===0]));
   const sets=await Promise.all(jobs.map(args=>monthData(...args)));
-  const matches=[...new Map(sets.flatMap(s=>s.rows).map(r=>[r.competition+'|'+r.id,r])).values()].sort((a,b)=>a.date.localeCompare(b.date));
+  const matches=[...new Map(sets.flatMap(s=>s.rows.map(r=>({...r,asOf:s.checkedAt,source:'ESPN',feedStatus:s.status==='source'?'source':'saved'}))).map(r=>[r.competition+'|'+r.id,r])).values()].sort((a,b)=>a.date.localeCompare(b.date));
   for(const key of cache.keys())if(!months.includes(key.split('|')[1]))cache.delete(key);
   const status=sets.every(s=>s.status==='source')?'source':sets.every(s=>s.status==='unavailable')?'unavailable':'partial';
   const checkedAt=sets.map(s=>s.checkedAt).filter(Boolean).sort().at(0)||null;

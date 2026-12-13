@@ -29,5 +29,16 @@ function stableId(f){return f?.provider&&f.id!=null&&f.source?String(f.source)+'
 function restore(rows,limit=200){if(!Array.isArray(rows))return [];return rows.filter(persistable).sort((a,b)=>time(b)-time(a)).slice(0,limit).map(f=>({...f,feedStatus:'saved',live:false}))}
 function durable(rows,limit=200){return restore(Array.from(rows),limit)}
 
-window.HubMatchRecords={merge,final,changed,upcoming,label,persistable,stableId,restore,durable};
+
+function reconciledFinals(rows,resolve,identity){
+ const all=new Map();
+ for(const r of rows||[]){
+  if(!r||!r.home||!r.away||!Number.isFinite(Date.parse(r.date)))continue;
+  const observed=resolve(r)||r,chosen=merge(r,observed),id=identity(chosen);
+  all.set(id,merge(all.get(id),chosen));
+ }
+ return [...all.values()].filter(final);
+}
+
+window.HubMatchRecords={merge,final,changed,upcoming,label,persistable,stableId,restore,durable,reconciledFinals};
 })();
