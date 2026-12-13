@@ -1,7 +1,7 @@
-const CACHE='munster-junior-v41-hub';
+const CACHE='munster-junior-v42-hub';
 const BASE=new URL('./',self.location.href);
 const SHELL=['./','./domestic','./published-team-data.js?v=41','./team-data.js?v=41','./match-insights.js?v=41','./match-records.js?v=41','./hub.js?v=41','./crests.js?v=23','./senior.js?v=41','./season.js?v=41','./score-freshness.js?v=41','./live.js?v=41','./media.js?v=41','./domestic-hub.js?v=41','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'].map(p=>new URL(p,BASE).href);
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)));});
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('munster-junior-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();})());});
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);
@@ -25,7 +25,24 @@ self.addEventListener('fetch',event=>{
   })());return;
  }
  if(event.request.mode==='navigate'&&url.pathname.startsWith(BASE.pathname)){
-  event.respondWith((async()=>{try{const response=await fetch(event.request);if(!response.ok)throw Error();const cache=await caches.open(CACHE);await cache.put(url.href,response.clone());return response;}catch{return await caches.match(url.href)||new Response('Offline. Reconnect to load the app.',{status:503});}})());return;
+  // Cache only known app routes; query strings and fragments are not separate app shells.
+  const path=url.pathname.slice(BASE.pathname.length);
+  const known=['','hub.html','domestic','index.html'].includes(path);
+  if(!known)return;
+  const canonical=new URL(path==='domestic'||path==='index.html'?'domestic':'./',BASE).href;
+  event.respondWith((async()=>{
+   let network;
+   try{network=await fetch(event.request)}catch{}
+   if(network?.ok){
+    // A storage failure (e.g. Safari quota or eviction) must not hide a successful network response.
+    try{const cache=await caches.open(CACHE);await cache.put(canonical,network.clone())}catch{}
+    return network;
+   }
+   try{const saved=await caches.match(canonical);if(saved)return saved}catch{}
+   // An HTTP response from a waking host is more informative than a false offline claim.
+   if(network&&network.status<500)return network;
+   return new Response('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Munster Rugby Hub — reconnect</title><style>body{font:16px system-ui,sans-serif;background:#f5f5f5;color:#222;margin:0;padding:24px}main{max-width:420px;margin:12vh auto;background:white;border-radius:16px;padding:24px}h1{color:#a6192e;font-size:24px}a{display:block;background:#a6192e;color:white;padding:14px;border-radius:9px;text-align:center;text-decoration:none;font-weight:700}</style><main><h1>Munster Rugby Hub</h1><p>The server may be starting up, or your connection may be temporarily unavailable.</p><p>Try again to reconnect. Your saved matches and preferences have not been cleared.</p><a href="'+canonical+'">Retry connection</a></main></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+  })());return;
  }
- if(SHELL.includes(url.href))event.respondWith(caches.match(event.request).then(saved=>saved||fetch(event.request)));
+ if(SHELL.includes(url.href))event.respondWith((async()=>{try{const saved=await caches.match(event.request);if(saved)return saved}catch{}return fetch(event.request)})());
 });

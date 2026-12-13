@@ -10,12 +10,12 @@ for(const icon of manifest.icons){
 }
 const handlers={},store=new Map();
 const key=r=>typeof r==='string'?r:r.url;
-const cache={addAll:async()=>{},put:async(r,v)=>store.set(key(r),v.clone()),match:async r=>store.get(key(r))?.clone()};
-let online=true;
+const cache={addAll:async()=>{},put:async(r,v)=>{if(failWrites)throw Error('Quota exceeded');store.set(key(r),v.clone())},match:async r=>store.get(key(r))?.clone()};
+let online=true,failWrites=false;
 const context=vm.createContext({URL,Response,Array,JSON,Error,
- self:{location:{href:'https://example.test/sw.js'},clients:{claim:async()=>{}},addEventListener:(name,fn)=>handlers[name]=fn},
+ self:{location:{href:'https://example.test/sw.js'},skipWaiting:async()=>{},clients:{claim:async()=>{}},addEventListener:(name,fn)=>handlers[name]=fn},
  caches:{open:async()=>cache,keys:async()=>[],delete:async()=>{},match:async r=>cache.match(r)},
- fetch:async req=>{if(!online)throw Error('Offline');return Response.json({matches:[{id:'match'}],table:[{team:key(req).includes('south-junior-2')?'South Club':'Bandon'}],checkedAt:'2026-10-05T12:00:00Z'});}
+ fetch:async req=>{if(!online)throw Error('Offline');if(req.mode==='navigate')return new Response('<h1>Online app</h1>',{headers:{'Content-Type':'text/html'}});return Response.json({matches:[{id:'match'}],table:[{team:key(req).includes('south-junior-2')?'South Club':'Bandon'}],checkedAt:'2026-10-05T12:00:00Z'});}
 });
 vm.runInContext(await readFile(new URL('public/sw.js',import.meta.url),'utf8'),context);
 const request={url:'https://example.test/api/league',method:'GET'};
@@ -32,3 +32,13 @@ store.clear();response=await run(request);assert.equal(response.status,503);
 store.set('https://example.test/',new Response('<h1>Saved app</h1>'));
 response=await run({url:'https://example.test/',method:'GET',mode:'navigate'});assert.match(await response.text(),/Saved app/);
 console.log('PWA checks passed: icon dimensions, live data caching, labelled offline fallback, empty-cache errors and offline navigation.');
+
+const nav=url=>({url,method:'GET',mode:'navigate'});
+response=await run(nav('https://example.test/?retry=1'));assert.match(await response.text(),/Saved app/);
+response=await run(nav('https://example.test/#matches'));assert.match(await response.text(),/Saved app/);
+store.clear();response=await run(nav('https://example.test/'));assert.equal(response.status,503);assert.match(response.headers.get('content-type'),/text\/html/);assert.match(await response.text(),/Retry connection/);
+online=true;failWrites=true;response=await run(nav('https://example.test/'));assert.equal(response.status,200);assert.match(await response.text(),/Online app/);
+failWrites=false;response=await run(nav('https://example.test/?retry=2'));assert.equal(response.status,200);
+online=false;response=await run(nav('https://example.test/?retry=3'));assert.match(await response.text(),/Online app/);
+assert.equal(await run(nav('https://example.test/not-an-app-route')),undefined);
+console.log('Navigation recovery checks passed: canonical app shell, retry page and successful network navigation despite cache write failure.');
