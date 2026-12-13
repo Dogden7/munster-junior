@@ -15,7 +15,7 @@ export function parseFormMonth(body,comp,month,now=Date.now()){
   const h=c.competitors?.find(x=>x.homeAway==='home'),a=c.competitors?.find(x=>x.homeAway==='away'),home=canonical(h?.team?.displayName??h?.team?.name),away=canonical(a?.team?.displayName??a?.team?.name),hs=score(h?.score),as=score(a?.score),date=new Date(c?.date??e?.date);
   if(!e.id||!home||!away||hs===null||as===null||!Number.isFinite(date.getTime())){partial=true;continue}
   if(date.getTime()>now||date.toISOString().slice(0,7).replace('-','')!==month)continue;
-  rows.push({id:String(e.id),competition:comp,home,away,homeScore:hs,awayScore:as,date:date.toISOString(),title:home+' v '+away,final:true});
+  rows.push({id:String(e.id),competition:comp,home,away,homeScore:hs,awayScore:as,date:date.toISOString(),title:home+' v '+away,venue:c.venue?.fullName||'',final:true});
  }
  return {rows,partial};
 }
