@@ -12,7 +12,7 @@ function merge(old,next){
  const of=final(old),nf=final(next),oc=changed(old),nc=changed(next),cmp=compare(next,old);
  // A fixture calendar or missing score must not undo a recorded result.
  // A newer explicit provider status may correct a previously reported result.
- if(of&&!nf&&!(nc&&fresh(next)&&cmp>=0))return old;
+ if(of&&!nf&&!(nc&&cmp>=0&&(fresh(next)||Number.isFinite(time(next))&&time(next)>time(old))))return old;
  if(oc&&!nf&&!nc&&!(next.provider&&fresh(next)&&cmp>=0))return old;
  if((of&&nf||oc&&nc||oc&&nf)&&cmp<0)return old;
  if(nc&&cmp<0&&(of||oc))return old;
@@ -23,5 +23,11 @@ function merge(old,next){
 }
 function upcoming(f,now=Date.now()){return !!f&&!final(f)&&!changed(f)&&!f.live&&Date.parse(f.date)>now}
 function label(f){return final(f)?'Full time':({POST:'Postponed',CANC:'Cancelled',ABD:'Abandoned',INTR:'Interrupted'})[f?.status]||''}
-window.HubMatchRecords={merge,final,changed,upcoming,label};
+
+function persistable(f){return !!f&&f.provider===true&&(final(f)||changed(f)||f.status==='NS')&&['urc','europe'].includes(f.competition)&&typeof f.title==='string'&&typeof f.home==='string'&&typeof f.away==='string'&&Number.isFinite(Date.parse(f.date))&&Number.isFinite(Date.parse(f.asOf))}
+function stableId(f){return f?.provider&&f.id!=null&&f.source?String(f.source)+'|'+f.competition+'|'+String(f.id):null}
+function restore(rows,limit=200){if(!Array.isArray(rows))return [];return rows.filter(persistable).sort((a,b)=>time(b)-time(a)).slice(0,limit).map(f=>({...f,feedStatus:'saved',live:false}))}
+function durable(rows,limit=200){return restore(Array.from(rows),limit)}
+
+window.HubMatchRecords={merge,final,changed,upcoming,label,persistable,stableId,restore,durable};
 })();
