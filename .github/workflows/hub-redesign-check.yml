@@ -18,6 +18,7 @@ jobs:
       - run: npx --prefix munster-junior playwright install --with-deps chromium
       - run: node munster-junior/browser-smoke.mjs
       - name: Read-only deployed feed health check
+        if: always()
         continue-on-error: true
         timeout-minutes: 2
         run: |

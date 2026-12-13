@@ -30,7 +30,7 @@ try{
  await page.locator('#home-form-status').filter({hasText:'last 3 recorded games'}).waitFor();
  await page.locator('nav [data-nav=matches]').click();await page.locator('[data-match-view=fixtures]').click();await page.locator('[data-comp=europe]').click();
  const bristolForm=page.locator('#fixtures .form-dots[data-team="Bristol Bears"]').first();await bristolForm.waitFor();
- assert.deepEqual(await bristolForm.locator('span').allTextContents(),['W','D','L']);
+ assert.deepEqual(await bristolForm.locator('span').allTextContents(),['D','L','L']);assert.match(await bristolForm.locator('span').last().getAttribute('title'),/Bristol Bears 14–15 Munster/);
  await page.locator('[data-comp=urc]').click();const scarletsForm=page.locator('#fixtures .form-dots[data-team="Scarlets"]').first();await scarletsForm.waitFor();assert.deepEqual(await scarletsForm.locator('span').allTextContents(),['W','L','L']);
  await page.setViewportSize({width:320,height:852});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'fixture form overflows narrow screen');
  await page.setViewportSize({width:390,height:844});await page.locator('[data-comp=all]').click();await page.locator('nav [data-nav=home]').click();
@@ -66,6 +66,17 @@ try{
  await page.locator('nav [data-nav=more]').click();await page.locator('a.more-shortcut').click();await page.locator('#squad-list .player').first().click();await page.locator('#player-detail .player-detail-avatar').waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'mobile viewport overflows');
  matchday.games=[{...matchday.games[0],date:'2026-12-11T20:00:00Z',status:'FT',live:false,final:true,homeScore:21,awayScore:27}];await page.goto(url+'/#matches?view=results&comp=europe');await page.reload();await page.locator('#result-list .result-line').filter({hasText:'Bristol Bears'}).filter({hasText:'11 Dec 2026'}).first().waitFor();matchday.games=[];matchday.history=[{id:'604265',date:'2026-12-12T20:00:00Z',competition:'europe',home:'Bristol Bears',away:'Munster',title:'Bristol Bears v Munster',status:'FT',live:false,final:true,homeScore:14,awayScore:15,isMunster:true,venue:'Ashton Gate',provider:true,feedStatus:'source',source:'ESPN',asOf:'2026-12-13T11:28:00Z'}];await page.reload();await page.locator('#result-list .result-line').filter({hasText:'Bristol Bears'}).filter({hasText:'11 Dec 2026'}).first().waitFor();assert.match(await page.locator('#result-list .result-line').filter({hasText:'Bristol Bears'}).filter({hasText:'11 Dec 2026'}).first().innerText(),/27/);await page.locator('#result-list .result-line').filter({hasText:'12 Dec 2026'}).filter({hasText:'Bristol Bears'}).first().click();await page.locator('#match-detail .match-hero').waitFor();assert.match(await page.locator('#match-detail').innerText(),/14 – 15/);assert.match(await page.locator('#match-detail').innerText(),/FINAL SCORE/);await page.locator('[data-insight=lineups]').click();await page.locator('.lineup-pitch').waitFor();assert.equal(await page.locator('.lineup-pitch .lineup-player').count(),15);assert.equal(await page.locator('.lineup-list-row').count(),23);await page.locator('.insight-tabs [data-team="Bristol Bears"]').click();assert.match(await page.locator('.lineup-pitch').innerText(),/Glen Gammell/);
+ // A provider correction must survive a restart and remove the obsolete result.
+ const withdrawn={id:42,date:'2026-12-11T20:00:00Z',competition:'europe',home:'Bristol Bears',away:'Munster',title:'Bristol Bears v Munster',status:'CANC',live:false,final:false,homeScore:null,awayScore:null,isMunster:true,venue:'Ashton Gate'};
+ matchday.games=[withdrawn];matchday.checkedAt=new Date().toISOString();
+ const correctedLink=await page.evaluate(g=>window.HubMatch.href({...g,provider:true}),withdrawn);
+ await page.goto(url+'/'+correctedLink);await page.reload();
+ await page.locator('#match-detail .section-label').filter({hasText:'CANCELLED'}).waitFor();
+ matchday.games=[];await page.reload();
+ await page.locator('#match-detail .section-label').filter({hasText:'CANCELLED'}).waitFor();
+ await page.goto(url+'/#matches?view=results&comp=europe');
+ await page.locator('#result-list .result-line').filter({hasText:'12 Dec 2026'}).first().waitFor();
+ assert.equal(await page.locator('#result-list .result-line').filter({hasText:'11 Dec 2026'}).count(),0);
  await page.goto(url+'/domestic#table');await page.locator('#content table').first().waitFor();assert.equal(await page.locator('#division').inputValue(),'junior-2');
  assert.deepEqual(errors,[]);
  console.log('Mobile browser smoke passed: match deep links and scores, Europe table filter, club selection, player view, layout width, preserved domestic route.');
