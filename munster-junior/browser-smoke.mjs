@@ -25,6 +25,27 @@ try{
  await page.locator('nav [data-nav=matches]').click();await page.locator('[data-match-view=results]').click();await page.locator('#result-list .result-line').first().waitFor();
  await page.locator('#result-list .result-line').first().click();await page.locator('#match-detail .match-hero').waitFor();assert.match(await page.locator('#match-detail').innerText(),/FINAL SCORE/);
  await page.locator('nav [data-nav=matches]').click();await page.locator('[data-match-view=standings]').click();await page.locator('[data-comp=europe]').click();assert.equal(await page.locator('#europe-table-panel').isVisible(),true);await page.locator('#europe-table-panel .feedstatus').filter({hasText:'EPCR standings · checked'}).waitFor();assert.equal(await page.locator('#europe-table-panel .munster-row td').last().innerText(),'8');assert.equal(await page.locator('#europe-table-panel .munster-row td').first().innerText(),'1');assert.equal(await page.locator('#urc-table-panel').isVisible(),false);
+ // Check the actual scroll container and the points cells, not only page overflow.
+ const assertTableFits=async(selector,width)=>{
+  const geometry=await page.locator(selector).evaluate(t=>{
+   const wrap=t.closest('.season-table-scroll'),w=wrap.getBoundingClientRect();
+   const cells=[...t.querySelectorAll('th,td')],last=[...t.querySelectorAll('tr > :last-child')];
+   return {scroll:wrap.scrollWidth,client:wrap.clientWidth,pointsVisible:last.every(c=>c.getBoundingClientRect().right<=w.right+1),cellsFit:cells.every(c=>c.scrollWidth<=c.clientWidth+1),columns:t.rows[0].cells.length};
+  });
+  assert.ok(geometry.scroll<=geometry.client+1,selector+' horizontally overflows at '+width+': '+JSON.stringify(geometry));
+  assert.ok(geometry.pointsVisible,selector+' points clipped at '+width);
+  assert.ok(geometry.cellsFit,selector+' cell content overflows at '+width+': '+JSON.stringify(geometry));
+  assert.equal(geometry.columns,9,selector+' must keep all nine columns');
+ };
+ for(const width of [320,375,393,430]){
+  await page.setViewportSize({width,height:852});
+  await assertTableFits('#europe-table-panel table',width);
+  await page.locator('[data-comp=urc]').click();
+  await assertTableFits('#urc-table table',width);
+  await page.locator('[data-comp=europe]').click();
+ }
+ await page.setViewportSize({width:390,height:844});
+
  await page.locator('[data-match-view=live]').click();assert.equal(await page.locator('#live-panel').isVisible(),true);assert.equal(await page.locator('#fixture-panel').isVisible(),false);await page.locator('nav [data-nav=home]').click();assert.equal(await page.locator('.quick-actions a').count(),2);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'home viewport overflows');await page.locator('.section-action[href^="#matches?"]').click();await page.locator('#urc-table-panel').waitFor();assert.equal(await page.locator('#fixture-panel').isVisible(),false);await page.locator('nav [data-nav=home]').click();await page.locator('a[href="#media"]').first().click();await page.locator('[data-page=media] .video-card').first().waitFor();assert.equal(await page.locator('[data-page=media] .video-card').count(),2);await page.locator('#video-heading').filter({hasText:'Latest videos'}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'media viewport overflows');await page.locator('nav [data-nav=clubs]').click();await page.locator('#division').selectOption('junior-2');await page.locator('#club option[value="Test RFC 1st XV"]').waitFor({state:'attached'});await page.locator('#club').selectOption('Test RFC 1st XV');await page.locator('[data-domestic-view=club]').click();assert.match(await page.locator('#club-profile').innerText(),/Test Park/);await page.locator('[data-domestic-view=table]').click();assert.match(await page.locator('#domestic-board').innerText(),/Test RFC/);await page.locator('[data-domestic-view=fixtures]').click();assert.match(await page.locator('#domestic-board').innerText(),/Visitors RFC/);await page.locator('[data-domestic-view=results]').click();await page.locator('#domestic-board .domestic-sheet summary').click();await page.getByText('Test Player',{exact:true}).waitFor();assert.match(await page.locator('#domestic-board').innerText(),/Away Player/);
  await page.locator('nav [data-nav=more]').click();await page.locator('a.more-shortcut').click();await page.locator('#squad-list .player').first().click();await page.locator('#player-detail .player-detail-avatar').waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'mobile viewport overflows');
