@@ -129,6 +129,10 @@ try{
  assert.equal(await page.locator('#squad-team').inputValue(),'women');
  await page.locator('#squad-team').selectOption('academy');
  await page.waitForFunction(()=>document.querySelectorAll('#squad-list .player').length===18);
+ await page.locator('#position-filter').selectOption('forward');
+ await page.locator('#squad-list').getByRole('link',{name:/Michael Foy/}).waitFor();
+ await page.locator('#squad-list').getByRole('link',{name:/Minogue/}).waitFor();
+ await page.locator('#position-filter').selectOption('');
  await page.locator('#player-search').fill('Christopher Barrett');
  await page.locator('#squad-list').getByRole('link',{name:/Christopher Barrett/}).click();
  await page.locator('#player-detail').getByRole('heading',{name:'Christopher Barrett',exact:true}).waitFor();

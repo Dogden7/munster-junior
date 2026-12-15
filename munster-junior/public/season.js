@@ -63,7 +63,7 @@ function renderSquad(){
  const search=playerKey(q('#player-search').value),position=q('#position-filter').value;
  const players=squadPlayers().filter(player=>
   playerKey(player.name+' '+player.position).includes(search)&&
-  (!position||(position==='forward'?/prop|hooker|lock|second row|back row/i.test(player.position):/centre|wing|full.?back|half/i.test(player.position)))
+  (!position||(position==='forward'?/prop|hooker|lock|second.?row|back.?row|flanker|number.?8|no.?8/i.test(player.position):/centre|wing|full.?back|half/i.test(player.position)))
  ).sort((a,b)=>a.name.localeCompare(b.name));
  q('#squad-count').textContent=players.length+' players';
  for(const player of players){
