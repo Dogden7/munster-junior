@@ -134,7 +134,20 @@ export const snapshot={
     }
   ],
   "results": [
-    {"date":"2026-12-12T20:00:00Z","home":"Bristol Bears","away":"Munster","title":"Bristol Bears v Munster","homeScore":14,"awayScore":15,"venue":"Ashton Gate","round":2,"competition":"europe","timeKnown":true,"asOf":"2026-12-13","url":"https://www.munsterrugby.ie/news/report-munster-dig-deep-vital-european-win"},
+    {
+      "date": "2026-12-12T20:00:00Z",
+      "home": "Bristol Bears",
+      "away": "Munster",
+      "title": "Bristol Bears v Munster",
+      "homeScore": 14,
+      "awayScore": 15,
+      "venue": "Ashton Gate",
+      "round": 2,
+      "competition": "europe",
+      "timeKnown": true,
+      "asOf": "2026-12-13",
+      "url": "https://www.munsterrugby.ie/news/report-munster-dig-deep-vital-european-win"
+    },
     {
       "date": "2026-09-26T16:30:00Z",
       "home": "Munster",
@@ -440,7 +453,7 @@ export const snapshot={
   "squad": [
     {
       "name": "Tom Ahern",
-      "position": "Lock"
+      "position": "Second Row"
     },
     {
       "name": "Michael Ala'alatoa",
@@ -451,24 +464,28 @@ export const snapshot={
       "position": "Prop"
     },
     {
-      "name": "Lee Barron",
-      "position": "Hooker"
-    },
-    {
       "name": "Diarmuid Barron",
       "position": "Hooker"
     },
     {
+      "name": "Lee Barron",
+      "position": "Hooker"
+    },
+    {
       "name": "Tadhg Beirne",
-      "position": "Lock / Back Row"
+      "position": "Second Row"
     },
     {
       "name": "Kieran Brookes",
       "position": "Prop"
     },
     {
+      "name": "Tony Butler",
+      "position": "Flyhalf"
+    },
+    {
       "name": "Craig Casey",
-      "position": "Scrum Half"
+      "position": "Scrumhalf"
     },
     {
       "name": "Max Clein",
@@ -476,15 +493,15 @@ export const snapshot={
     },
     {
       "name": "Gavin Coombes",
-      "position": "Back Row / Lock"
+      "position": "Back Row"
     },
     {
       "name": "Ethan Coughlan",
-      "position": "Scrum Half"
+      "position": "Scrumhalf"
     },
     {
       "name": "Jack Crowley",
-      "position": "Fly Half"
+      "position": "Flyhalf"
     },
     {
       "name": "Shane Daly",
@@ -496,7 +513,7 @@ export const snapshot={
     },
     {
       "name": "Edwin Edogbo",
-      "position": "Lock"
+      "position": "Second Row"
     },
     {
       "name": "Seán Edogbo",
@@ -516,15 +533,11 @@ export const snapshot={
     },
     {
       "name": "Mike Haley",
-      "position": "Full Back"
+      "position": "Fullback"
     },
     {
       "name": "JJ Hanrahan",
-      "position": "Fly Half"
-    },
-    {
-      "name": "Will Harrison",
-      "position": ""
+      "position": "Flyhalf"
     },
     {
       "name": "John Hodnett",
@@ -540,7 +553,7 @@ export const snapshot={
     },
     {
       "name": "Diarmuid Kilgallen",
-      "position": "Wing / Full Back"
+      "position": "Wing"
     },
     {
       "name": "Jeremy Loughman",
@@ -556,7 +569,7 @@ export const snapshot={
     },
     {
       "name": "Alex Nankivell",
-      "position": "Centre / Wing"
+      "position": "Centre"
     },
     {
       "name": "Calvin Nash",
@@ -568,11 +581,11 @@ export const snapshot={
     },
     {
       "name": "Evan O'Connell",
-      "position": "Lock"
+      "position": "Second Row"
     },
     {
       "name": "Ben O'Connor",
-      "position": "Full Back"
+      "position": "Fullback"
     },
     {
       "name": "Jack O'Donoghue",
@@ -580,37 +593,37 @@ export const snapshot={
     },
     {
       "name": "Ben O'Donovan",
-      "position": "Scrum Half"
+      "position": "Scrumhalf"
     },
     {
       "name": "Ruadhán Quinn",
       "position": "Back Row"
     },
     {
-      "name": "Kieran Ryan",
-      "position": "Prop"
-    },
-    {
       "name": "Conor Ryan",
-      "position": "Lock"
+      "position": "Second Row"
     },
     {
-      "name": "Fineen Wycherley",
-      "position": "Lock"
-    },
-    {
-      "name": "Josh Wycherley",
+      "name": "Kieran Ryan",
       "position": "Prop"
     },
     {
       "name": "Marnus van der Merwe",
       "position": "Hooker"
+    },
+    {
+      "name": "Fineen Wycherley",
+      "position": "Second Row"
+    },
+    {
+      "name": "Josh Wycherley",
+      "position": "Prop"
     }
   ],
   "asOf": "2026-12-08T05:55:00Z",
   "fixtureSource": "https://irlrugby.com/fixtures",
   "resultSource": "https://irlrugby.com/ledger/stats/munster",
   "tableSource": "https://irlrugby.com/tables",
-  "squadSource": "https://www.munsterrugby.ie/teams/munster-squad/",
-  "squadAsOf": "2026-08 (archived official roster; not a current squad announcement)"
+  "squadSource": "https://www.munsterrugby.ie/squad/14",
+  "squadAsOf": "2026-12-15 (official squad directory)"
 };

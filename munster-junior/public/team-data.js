@@ -15,7 +15,7 @@ function selectionRecords(){
 }
 function selected(name){return selectionRecords().flatMap(({match,players})=>players.filter(p=>norm(p.name)===norm(name)).map(p=>({...p,match}))).sort((a,b)=>String(b.match.date).localeCompare(String(a.match.date)))}
 function selectedPlayers(){return [...new Map(selectionRecords().flatMap(({players})=>players.map(p=>[norm(p.name),{name:p.name,position:'',selectionOnly:true}]))).values()]}
-function avatar(name,large=false){const span=el('span',null,'player-initials'+(large?' player-detail-avatar':''));const initials=el('span',String(name).split(/\s+/).slice(0,2).map(x=>x[0]).join(''));span.append(initials);const p=profile(name);if(p?.image){const img=el('img');img.alt='';img.hidden=true;img.referrerPolicy='no-referrer';img.addEventListener('load',()=>{img.hidden=false;initials.hidden=true},{once:true});img.addEventListener('error',()=>img.remove(),{once:true});span.append(img);img.src=p.image}return span}
+function avatar(name,large=false){const span=el('span',null,'player-initials'+(large?' player-detail-avatar':''));const initials=el('span',String(name).split(/\s+/).slice(0,2).map(x=>x[0]).join(''));span.append(initials);const p=profile(name);if(p?.image){const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';img.hidden=true;img.referrerPolicy='no-referrer';img.addEventListener('load',()=>{img.hidden=false;initials.hidden=true},{once:true});img.addEventListener('error',()=>img.remove(),{once:true});span.append(img);img.src=p.image}return span}
 function playerLink(p,team){if(canon(team)!=='munster')return el('span',p.name+(p.captain?' (C)':''));const a=el('a',p.name+(p.captain?' (C)':''));a.href='#player?'+new URLSearchParams({name:p.name});return a}
 const positions=['Loosehead prop','Hooker','Tighthead prop','Lock','Lock','Blindside flanker','Openside flanker','Number 8','Scrum-half','Fly-half','Left wing','Inside centre','Outside centre','Right wing','Full-back'];
 function renderLineups(root,f,teams){
@@ -41,7 +41,46 @@ function renderLineups(root,f,teams){
  root.append(tabs,content);if(hasProvider)root.append(external('ESPN match lineup ↗',v.url));if(original?.source)root.append(external('Published team announcement ↗',original.source));if(original?.crossCheck)root.append(external('Match report ↗',original.crossCheck));draw();return true
 }
 function matchInfo(root,f,teams){const m=lookup(f,teams);if(!m)return;const box=el('div',null,'detail-section');box.append(el('h3','Broadcast & match officials'),el('p',m.broadcast),el('p','Referee: '+m.referee),external('Match highlights ↗',m.highlights),el('p','Published match information · '+m.published,'feedstatus'));root.append(box)}
-function playerInfo(root,name){const p=profile(name),rows=selected(name);if(p){root.append(el('p','Archived official squad portrait · '+p.photoDate,'feedstatus'),external('Photo source ↗',p.photoSource));if(p.profile)root.append(external('Individual official profile ↗',p.profile))}const section=el('div',null,'detail-section');section.append(el('h3','Recorded match selections'),el('p','Available published and retrieved team sheets only; not total appearances or playing minutes.','feedstatus'));if(rows.length){const counts=el('div',null,'season-stats');for(const [v,l] of [[rows.length,'Named squads'],[rows.filter(r=>r.number<=15).length,'Starts named'],[rows.filter(r=>r.number>15).length,'Bench named']]){const n=el('div',null,'season-stat');n.append(el('b',v),el('small',l));counts.append(n)}section.append(counts)}if(!rows.length)section.append(el('p','No selections in the available team sheets.','muted'));for(const r of rows){const a=el('a',null,'lineup-list-row');a.href=window.HubMatch.href({competition:r.match.competition,date:r.match.date,home:r.match.home,away:r.match.away,title:r.match.home+' v '+r.match.away});const desc=el('div');desc.append(el('strong',r.match.home+' v '+r.match.away),el('small',String(r.match.date).slice(0,10)+' · '+(r.number<=15?'Starter':'Replacement')));a.append(el('b',r.number),desc);section.append(a)}root.append(section)}
+function playerInfo(root,name){
+ const player=profile(name),rows=selected(name);
+ if(player){
+  if(player.image){
+   root.append(el('p','Official squad portrait · '+player.photoDate,'feedstatus'),external('Photo source ↗',player.photoSource));
+  }
+  if(player.facts&&Object.keys(player.facts).length){
+   const facts=el('div',null,'detail-section');
+   facts.append(el('h3','Player information'));
+   for(const [label,value] of Object.entries(player.facts)){
+    const row=el('p');
+    row.append(el('strong',label+' · '),document.createTextNode(value));
+    facts.append(row);
+   }
+   facts.append(el('p','Official profile checked '+player.checkedAt,'feedstatus'));
+   root.append(facts);
+  }
+  if(player.profile)root.append(external('Individual official profile ↗',player.profile));
+ }
+ const section=el('div',null,'detail-section');
+ section.append(el('h3','Recorded match selections'),el('p','Available published and retrieved team sheets only; not total appearances or playing minutes.','feedstatus'));
+ if(rows.length){
+  const counts=el('div',null,'season-stats');
+  for(const [value,label] of [[rows.length,'Named squads'],[rows.filter(row=>row.number<=15).length,'Starts named'],[rows.filter(row=>row.number>15).length,'Bench named']]){
+   const stat=el('div',null,'season-stat');
+   stat.append(el('b',value),el('small',label));
+   counts.append(stat);
+  }
+  section.append(counts);
+ }
+ if(!rows.length)section.append(el('p','No selections in the available team sheets.','muted'));
+ for(const row of rows){
+  const link=el('a',null,'lineup-list-row'),description=el('div');
+  link.href=window.HubMatch.href({competition:row.match.competition,date:row.match.date,home:row.match.home,away:row.match.away,title:row.match.home+' v '+row.match.away});
+  description.append(el('strong',row.match.home+' v '+row.match.away),el('small',String(row.match.date).slice(0,10)+' · '+(row.number<=15?'Starter':'Replacement')));
+  link.append(el('b',row.number),description);
+  section.append(link);
+ }
+ root.append(section);
+}
 
 const summaries=new Map(),pending=new Map(),selectionKey='hub-match-selections-v1';
 let selections=[];try{const saved=JSON.parse(localStorage.getItem(selectionKey));if(Array.isArray(saved))selections=saved.filter(x=>x&&x.match&&Array.isArray(x.players)).slice(-40)}catch{}

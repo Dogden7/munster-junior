@@ -8,6 +8,8 @@ export function calendarEvent(params,now=new Date()){
  const title=(params.get('title')||'').trim(),venue=(params.get('venue')||'').trim(),raw=params.get('start')||'';
  if(!title||title.length>140||venue.length>140||raw.length>40)throw Error('Invalid event details');
  const allDay=/^\d{4}-\d{2}-\d{2}$/.test(raw);
+ const reminder=params.get('reminder')||'none';
+ if(!['none','15','30','60','1440'].includes(reminder))throw Error('Invalid reminder');
  if(!allDay&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(raw))throw Error('Invalid start time');
  const start=new Date(raw);
  if(!Number.isFinite(start.getTime())||start.toISOString().slice(0,10)!==raw.slice(0,10))throw Error('Invalid start date');
@@ -18,6 +20,7 @@ export function calendarEvent(params,now=new Date()){
  allDay?'DTEND;VALUE=DATE:'+daystamp(end):'DTEND:'+stamp(end),
  'SUMMARY:'+escapeText(title+(allDay?' (kick-off TBC)':'')),'LOCATION:'+escapeText(venue),
  'DESCRIPTION:'+escapeText(allDay?'Kick-off time not confirmed. Check the official match centre before travelling.':'Check the official match centre before travelling.'),
+ ...(!allDay&&reminder!=='none'?['BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT'+reminder+'M','DESCRIPTION:'+escapeText(title+' kicks off soon'),'END:VALARM']:[]),
  'END:VEVENT','END:VCALENDAR'];
  return lines.map(fold).join('\r\n')+'\r\n';
 }

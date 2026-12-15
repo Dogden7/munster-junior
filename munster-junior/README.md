@@ -1,6 +1,16 @@
 # Munster Rugby Supporter Hub
 
-Run Node 24, `npm run build`, `npm test`, `npm start` from the repository root. `/` is the new hub and `/domestic` is the original domestic application. The original domestic API, snapshots, leagues and team sheets remain unchanged. The hub shares favourite club preferences and saved league data with the domestic page. Senior match, squad, news and ticket information links to official sources, not an embedded live feed. Calendar reminders are manually entered and downloaded locally. Matchday checklist and favourite club are saved on-device. No push alerts, account system, live senior scores or official affiliation. Existing junior icon artwork retained; review brand and data permissions before public or commercial launch. Run tests before deployment.
+Run Node 24, `npm run build`, `npm test`, `npm start` from the repository root. `/` serves the supporter hub and `/domestic` serves the domestic application. The hub shares favourite club preferences and saved league data with the domestic page.
+
+Senior fixtures, results, standings, opponent form and match summaries use configured feeds with source and freshness labels. ESPN access is controlled by `ESPN_FEED_AUTHORIZED=true`. Match summaries show supplied lineups, events and statistics. Missing data stays labelled unavailable.
+
+The men’s directory contains 42 named players checked against the official squad page on 15 December 2026. There are 40 official portrait links and factual details from 40 individual profiles. Profiles show their source and check date. They are saved reference data and need refreshing as the official directory changes. Individual career totals are unavailable from the current feeds.
+
+Calendar exports support optional alarms at 15, 30 or 60 minutes, or one day before confirmed kick-off. Set the preference under More → Reminders & notifications. Import the event into a calendar with alerts enabled. Unconfirmed times export an all-day event without an alarm. Exported events do not subscribe to later fixture changes. Match reminders, favourites, saved items and the checklist are stored on-device. Push delivery needs configured infrastructure and explicit permission.
+
+Verification uses `npm test` and `node munster-junior/browser-smoke.mjs` with Playwright installed. The browser check covers navigation, saved preferences, profile facts, match summaries, domestic team sheets, narrow tables and score corrections after reload.
+
+The repository objective is tracked in [issue 2](https://github.com/Dogden7/munster-junior/issues/2). Outstanding verification includes an actual in-play fixture and physical iPhone Safari. Comprehensive provider statistics and career totals, distribution permissions and public-launch review remain open. No paid services have been added.
 
 ## Original domestic documentation
 
