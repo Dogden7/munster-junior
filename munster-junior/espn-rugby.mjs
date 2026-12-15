@@ -79,8 +79,11 @@ export function createESPNScheduleLoader({fetchImpl=fetch,now=Date.now,enabled=p
   if(!enabled||!leagues[comp])return null;
   const baseline=fixtures.filter(f=>f.competition===comp),start=now()-7*86400000;
   const relevant=baseline.filter(f=>Date.parse(f.date)>=start);
-  const months=[...new Set(relevant.map(f=>new Date(f.date).toISOString().slice(0,7).replace('-','')))].sort().slice(0,8);
-  if(!months.length)return null;
+  // Query the next three months even when no published fixtures remain, so newly
+  // announced fixtures and play-offs can enter the schedule without a code release.
+  const current=new Date(now());
+  const discoveryMonths=Array.from({length:3},(_,offset)=>new Date(Date.UTC(current.getUTCFullYear(),current.getUTCMonth()+offset,1)).toISOString().slice(0,7).replace('-',''));
+  const months=[...new Set([...discoveryMonths,...relevant.map(f=>new Date(f.date).toISOString().slice(0,7).replace('-',''))])].sort().slice(0,8);
   const sets=await Promise.all(months.map(m=>month(comp,m))),games=[...new Map(sets.flatMap(s=>s.games).map(g=>[g.id,g])).values()];
   let matched=0,fresh=0;const items=baseline.map(f=>{
    if(Date.parse(f.date)<start)return {...f,feedStatus:'published-schedule'};
@@ -88,9 +91,13 @@ export function createESPNScheduleLoader({fetchImpl=fetch,now=Date.now,enabled=p
    if(!pair||matches.length!==1)return {...f,feedStatus:'published-schedule'};
    const g=matches[0];matched++;if(g.feedStatus==='source')fresh++;
    return {...f,...g,venue:g.venue||f.venue||'',round:f.round,originalDate:f.date,url:f.url};
-  }).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
-  if(!matched)return null;
-  return {items,status:fresh===relevant.length?'source':fresh?'partial': 'saved',source:'ESPN + published schedule',checkedAt:sets.map(s=>s.checkedAt).filter(Boolean).sort().at(0)||null};
+  });
+  const discovered=games.filter(game=>Date.parse(game.date)>=start&&!baseline.some(f=>fixturePair(f)===fixturePair(game)&&Math.abs(Date.parse(game.date)-Date.parse(f.date))<=45*86400000));
+  items.push(...discovered);
+  items.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+  if(!matched&&!discovered.length)return null;
+  fresh+=discovered.filter(game=>game.feedStatus==='source').length;
+  return {items,status:fresh===relevant.length+discovered.length?'source':fresh?'partial': 'saved',source:'ESPN + published schedule',checkedAt:sets.map(s=>s.checkedAt).filter(Boolean).sort().at(0)||null};
  };
 }
 

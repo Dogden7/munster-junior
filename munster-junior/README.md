@@ -2,7 +2,7 @@
 
 Run Node 24, `npm run build`, `npm test`, `npm start` from the repository root. `/` serves the supporter hub and `/domestic` serves the domestic application. The hub shares favourite club preferences and saved league data with the domestic page.
 
-Senior fixtures, results, standings, opponent form and match summaries use configured feeds with source and freshness labels. ESPN access is controlled by `ESPN_FEED_AUTHORIZED=true`. Match summaries show supplied lineups, events and statistics. Missing data stays labelled unavailable.
+Senior fixtures, results, standings, opponent form and match summaries use configured feeds with source and freshness labels. ESPN access is controlled by `ESPN_FEED_AUTHORIZED=true`. Schedule refresh also checks the next three months for newly announced matches, including play-offs, while retaining published fixtures when a source fails. Match summaries show supplied lineups, events and statistics. Missing data stays labelled unavailable.
 
 The men’s directory contains 42 named players checked against the official squad page on 15 December 2026. There are 40 official portrait links and factual details from 40 individual profiles. Profiles show their source and check date. They are saved reference data and need refreshing as the official directory changes. Individual career totals are unavailable from the current feeds.
 

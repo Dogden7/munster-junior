@@ -22,8 +22,8 @@ test('public endpoint returns previous-day final and verified fallback independe
 test('schedule loader refreshes only matching fixtures, retains missing ones and coalesces requests',async()=>{
  const base=[{title:'Munster v Scarlets',competition:'urc',date:'2026-12-18T19:45:00Z',round:7,timeKnown:true},{title:'Munster v Leinster',competition:'urc',date:'2026-12-27T19:45:00Z',round:8,timeKnown:true}];
  let calls=0,t=Date.parse('2026-12-15T10:00:00Z'),fail=false;
- const load=createESPNScheduleLoader({enabled:true,fixtures:base,now:()=>t,fetchImpl:async url=>{calls++;assert.match(url,/dates=202612/);if(fail)throw Error();const e=event({home:'Munster Rugby',away:'Scarlets',name:'STATUS_SCHEDULED',state:'pre'});e.date=e.competitions[0].date='2026-12-19T17:30:00Z';return Response.json({leagues:[{slug:'270557'}],events:[e]})}});
- const [a,b]=await Promise.all([load('urc'),load('urc')]);assert.equal(calls,1);assert.deepEqual(a,b);assert.equal(a.status,'partial');assert.equal(a.items.length,2);assert.equal(a.items[0].date,'2026-12-19T17:30:00.000Z');assert.equal(a.items[0].round,7);assert.equal(a.items[0].originalDate,base[0].date);assert.equal(a.items[1].feedStatus,'published-schedule');
+ const load=createESPNScheduleLoader({enabled:true,fixtures:base,now:()=>t,fetchImpl:async url=>{calls++;assert.match(url,/dates=(202612|202701|202702)/);if(fail)throw Error();const e=event({home:'Munster Rugby',away:'Scarlets',name:'STATUS_SCHEDULED',state:'pre'});e.date=e.competitions[0].date='2026-12-19T17:30:00Z';return Response.json({leagues:[{slug:'270557'}],events:[e]})}});
+ const [a,b]=await Promise.all([load('urc'),load('urc')]);assert.equal(calls,3);assert.deepEqual(a,b);assert.equal(a.status,'partial');assert.equal(a.items.length,2);assert.equal(a.items[0].date,'2026-12-19T17:30:00.000Z');assert.equal(a.items[0].round,7);assert.equal(a.items[0].originalDate,base[0].date);assert.equal(a.items[1].feedStatus,'published-schedule');
  t+=1800001;fail=true;const saved=await load('urc');assert.equal(saved.status,'saved');assert.equal(saved.items[0].feedStatus,'saved');assert.equal(saved.items[0].date,a.items[0].date);
  const disabled=createESPNScheduleLoader({enabled:false,fixtures:base,fetchImpl:()=>{throw Error('must not fetch')}});assert.equal(await disabled('urc'),null);
 });
@@ -59,4 +59,30 @@ test('ESPN scoring timeline rejects unknown players/teams, deduplicates and reco
  const match=parseESPNSummary(raw,'europe','123'),a={id:'1',type:{text:'Try'},clock:{displayValue:"15'"},team:{$ref:'https://sports.core.api.espn.com/v2/sports/rugby/teams/1'},participants:[{athlete:{$ref:'https://sports.core.api.espn.com/v2/sports/rugby/athletes/101'}}]},b={id:'2',type:{text:'Penalty Goal'},clock:{displayValue:"79'+2"},team:{id:'2'}};
  const result=parseESPNPlays({items:[b,a,a,{...a,id:'3',team:{id:'999'},participants:[]},{...a,id:'4',clock:{displayValue:'not known'}}]},raw,match);
  assert.equal(result.events.length,2);assert.equal(result.events[0].player,'Bristol Player 1');assert.equal(result.events[1].minute,81);assert.equal(result.reconciled,true);assert.equal(parseESPNPlays({items:[a]},raw,match).reconciled,false);
+});
+
+
+test('schedule discovers newly announced fixtures with no remaining published baseline and preserves them on outage',async()=>{
+ let now=Date.parse('2027-05-20T12:00:00Z'),fail=false;
+ const requests=[];
+ const load=createESPNScheduleLoader({enabled:true,fixtures:[],now:()=>now,fetchImpl:async url=>{
+  requests.push(new URL(url).searchParams.get('dates'));
+  if(fail)throw Error('offline');
+  const added=event({id:'700',home:'Munster',away:'Leinster',state:'pre',name:'STATUS_SCHEDULED'});
+  added.date=added.competitions[0].date='2027-06-05T16:00:00Z';
+  return Response.json({leagues:[{slug:'270557'}],events:url.includes('dates=202706')?[added]:[]});
+ }});
+ const result=await load('urc');
+ assert.deepEqual(requests.sort(),['202705','202706','202707']);
+ assert.equal(result.status,'source');
+ assert.equal(result.items.length,1);
+ assert.equal(result.items[0].id,'700');
+ assert.equal(result.items[0].source,'ESPN');
+ assert.equal(result.items[0].homeScore,null);
+ assert.equal(result.items[0].live,false);
+ now+=1800001;fail=true;
+ const saved=await load('urc');
+ assert.equal(saved.status,'saved');
+ assert.equal(saved.items[0].id,'700');
+ assert.equal(saved.items[0].feedStatus,'saved');
 });
