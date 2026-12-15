@@ -27,3 +27,9 @@ test('schedule loader refreshes only matching fixtures, retains missing ones and
  t+=1800001;fail=true;const saved=await load('urc');assert.equal(saved.status,'saved');assert.equal(saved.items[0].feedStatus,'saved');assert.equal(saved.items[0].date,a.items[0].date);
  const disabled=createESPNScheduleLoader({enabled:false,fixtures:base,fetchImpl:()=>{throw Error('must not fetch')}});assert.equal(await disabled('urc'),null);
 });
+
+test('monthly schedule never promotes an in-progress observation to a live score',async()=>{
+ const base=[{title:'Munster v Scarlets',competition:'urc',date:'2026-12-18T19:45:00Z'}];
+ const load=createESPNScheduleLoader({enabled:true,fixtures:base,now:()=>Date.parse('2026-12-18T20:30:00Z'),fetchImpl:async()=>{const e=event({home:'Munster Rugby',away:'Scarlets'});e.date=e.competitions[0].date=base[0].date;return Response.json({leagues:[{slug:'270557'}],events:[e]})}});
+ assert.equal(await load('urc'),null);
+});

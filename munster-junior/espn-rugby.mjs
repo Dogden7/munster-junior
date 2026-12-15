@@ -71,7 +71,7 @@ export function createESPNScheduleLoader({fetchImpl=fetch,now=Date.now,enabled=p
    const r=await fetchImpl(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000),redirect:'error'});if(!r.ok)throw Error('Schedule unavailable');
    const b=await r.json();if(!Array.isArray(b.events)||!Array.isArray(b.leagues)||!b.leagues.some(l=>[String(l.slug),String(l.id)].some(v=>v===leagues[comp]||v===internalIds[comp])))throw Error('Wrong competition');
    const checkedAt=new Date(now()).toISOString(),parsed=b.events.map(e=>({event:e,game:parseESPNEvent(e,comp)}));
-   const games=parsed.filter(x=>x.game?.isMunster&&x.game.date.slice(0,7).replace('-','')===m).map(({event,game})=>({...game,provider:true,timeKnown:event.timeValid!==false&&event.dateValid!==false&&event.competitions?.[0]?.timeValid!==false&&!['POST','CANC','ABD'].includes(game.status),asOf:checkedAt,feedStatus:'source'}));
+   const games=parsed.filter(x=>x.game?.isMunster&&!x.game.live&&x.game.date.slice(0,7).replace('-','')===m).map(({event,game})=>({...game,provider:true,scheduleObservation:true,timeKnown:event.timeValid!==false&&event.dateValid!==false&&event.competitions?.[0]?.timeValid!==false&&!['POST','CANC','ABD'].includes(game.status),asOf:checkedAt,feedStatus:'source'}));
    const v={games,checkedAt,until:now()+1800000};cache.set(k,v);return v;
   }catch{const v={games:(old?.games||[]).map(g=>({...g,feedStatus:'saved'})),checkedAt:old?.checkedAt,until:now()+300000};cache.set(k,v);return v}finally{pending.delete(k)}})();pending.set(k,p);return p;
  }
