@@ -11,6 +11,7 @@ try{
  const ctx=await browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium',serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  await page.route('https://**',r=>r.abort());
+ await page.route('https://cdn.munsterrugby.ie/**',r=>r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jA1sAAAAASUVORK5CYII=','base64')}));
  await page.route('**/api/senior',r=>r.fulfill({json:{urc:{items:snapshot.schedule,status:'published-schedule',checkedAt:snapshot.asOf},europe:{items:[{title:'Bristol Bears v Munster',date:'2099-12-12T20:00:00Z',venue:'Ashton Gate',competition:'europe',timeKnown:true}],status:'source',checkedAt:new Date().toISOString()},news:{items:[],status:'unavailable'}}}));
  await page.route('**/api/league?division=*',r=>{const d=new URL(r.request().url()).searchParams.get('division');return r.fulfill({json:{division:d,source:DIVISIONS[d].source,checkedAt:new Date().toISOString(),table:[{position:1,team:'Test RFC 1st XV',played:1,won:1,drawn:0,lost:0,points:5}],matches:[{id:'m1',date:'12 Dec 2099',time:'14:30',home:'Test RFC 1st XV',away:'Visitors RFC',venue:'Test Park',type:'fixtures'},{id:'m2',fixtureId:'987',date:'9 Dec 2026',home:'Test RFC 1st XV',away:'Visitors RFC',venue:'Test Park',homeScore:'26',awayScore:'21',type:'results'}]}})});
  await page.route('**/api/teamsheet?*',r=>{const p=new URL(r.request().url()).searchParams;return r.fulfill({json:{division:p.get('division'),fixtureId:p.get('id'),home:[{number:1,name:'Test Player'}],away:[{number:1,name:'Away Player'}]}})});
@@ -78,6 +79,8 @@ try{
  await page.locator('#squad-list').getByRole('link',{name:/Jack Crowley/}).click();
  await page.locator('#player-detail').getByRole('heading',{name:'Player information',exact:true}).waitFor();
  assert.match(await page.locator('#player-detail').innerText(),/January 2021/);
+ await page.locator('#player-detail img:not([hidden])').waitFor();
+ assert.equal(await page.locator('#player-detail img').evaluate(image=>image.naturalWidth>0),true);
  assert.equal(await page.locator('#player-detail').getByRole('link',{name:'Individual official profile ↗',exact:true}).getAttribute('href'),'https://www.munsterrugby.ie/player/12');
  await page.locator('nav [data-nav=home]').click();
  await page.locator('#next-match .match-actions a').first().click();

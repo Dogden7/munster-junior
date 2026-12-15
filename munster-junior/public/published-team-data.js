@@ -260,7 +260,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Jack%20Crowley%20Cutout.png?h=f047156c&itok=_xNeLJgA",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Jack%20Crowley%20Cutout.png?h=f047156c&itok=h1wOOJ7U",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Craig Casey": {
@@ -271,7 +271,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-08/Craig%20Casey%20web.png?h=040f2970&itok=mpkp86JD",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-08/Craig%20Casey%20web.png?h=040f2970&itok=7BU-_3RK",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Gavin Coombes": {
@@ -284,7 +284,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Gavin%20Coombes%20Cutout.png?h=c0cc65da&itok=GHnYXT5U",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Gavin%20Coombes%20Cutout.png?h=c0cc65da&itok=ydKseLB1",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Calvin Nash": {
@@ -295,7 +295,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-08/Calvin%20nash%20web.png?h=4f16c980&itok=NzjDK3mw",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-08/Calvin%20nash%20web.png?h=4f16c980&itok=mBSve7UL",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Alex Kendellen": {
@@ -306,7 +306,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-08/Kendo%20cutout%20site.png?h=b62e7554&itok=vekLfWcA",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-08/Kendo%20cutout%20site.png?h=b62e7554&itok=FT4IkTga",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Alex Nankivell": {
@@ -317,7 +317,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-08/Nanks%20Cutout.png?h=7b68e0ee&itok=PDE0aZz-",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-08/Nanks%20Cutout.png?h=7b68e0ee&itok=ao0s89rj",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Tom Ahern": {
@@ -328,7 +328,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Tom%20Ahern%20Cutout.png?h=2a5074fd&itok=IWpUR5Tv",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Tom%20Ahern%20Cutout.png?h=2a5074fd&itok=lddbPaUn",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Michael Ala'alatoa": {
@@ -339,7 +339,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Michael%20Ala%27alatoa%20Cutout.png?h=d81fed0b&itok=KyvEsucl",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Michael%20Ala%27alatoa%20Cutout.png?h=d81fed0b&itok=u_dJFrNu",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Jack Aungier": {
@@ -350,7 +350,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Jack%20Aungier.png?h=0846c82a&itok=5n1oUr9z",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Jack%20Aungier.png?h=0846c82a&itok=HOXUt0OW",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Diarmuid Barron": {
@@ -362,7 +362,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-08/Diarmuid%20Barron%20web.png?h=d8b8dbea&itok=1BBsyySz",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-08/Diarmuid%20Barron%20web.png?h=d8b8dbea&itok=4yU1Ze3n",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Lee Barron": {
@@ -374,7 +374,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Lee%20Barron%20Cutout.png?h=1a1e2a25&itok=GXvdZysA",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Lee%20Barron%20Cutout.png?h=1a1e2a25&itok=8Dl8oXRa",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Tadhg Beirne": {
@@ -386,7 +386,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Tadhg%20Beirne%20Cutout.png?h=ad5a8c37&itok=mTxYtlAx",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Tadhg%20Beirne%20Cutout.png?h=ad5a8c37&itok=skDB6dj-",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Kieran Brookes": {
@@ -409,7 +409,7 @@ window.HubPublished={
       "facts": {},
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Max%20Clein_0.png?h=790f2b11&itok=dyJsojrq",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Max%20Clein_0.png?h=790f2b11&itok=yH8pGHW3",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Ethan Coughlan": {
@@ -422,7 +422,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Ethan%20Coughlan%20Cutout.png?h=c0cc65da&itok=wf3CDxGJ",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Ethan%20Coughlan%20Cutout.png?h=c0cc65da&itok=uMADPU6b",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Shane Daly": {
@@ -434,7 +434,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Shane%20Daly%20Cutout.png?h=73482b07&itok=Jc2q0TQy",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Shane%20Daly%20Cutout.png?h=73482b07&itok=vigJcZSa",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Mark Donnelly": {
@@ -445,7 +445,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Mark%20Donnelly%20Cutout.png?h=552ef4ef&itok=Ggl2ikdt",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Mark%20Donnelly%20Cutout.png?h=552ef4ef&itok=CmCuLkay",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Edwin Edogbo": {
@@ -457,7 +457,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Edwin%20Edogbo%20Cutout.png?h=93b44fe0&itok=_0zIJkVH",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Edwin%20Edogbo%20Cutout.png?h=93b44fe0&itok=sdiL46Fu",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Seán Edogbo": {
@@ -469,7 +469,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Sean%20Edogbo%20Cutout.png?h=9e3933b7&itok=LMxMTmz_",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Sean%20Edogbo%20Cutout.png?h=9e3933b7&itok=lvmzPHwF",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Tom Farrell": {
@@ -482,7 +482,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Tom%20Farrell%20Cutout.png?h=bfb584c8&itok=BaKJ5lWx",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Tom%20Farrell%20Cutout.png?h=bfb584c8&itok=_87nvxIg",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Ronan Foxe": {
@@ -494,7 +494,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Ronan%20Foxe%20Cutout.png?h=c42aa1c9&itok=-l-RAspo",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Ronan%20Foxe%20Cutout.png?h=c42aa1c9&itok=s1kuIlzv",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Brian Gleeson": {
@@ -505,7 +505,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-08/Brian%20Gleeson%20cutout.png?h=30863be6&itok=EwMxaJ00",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-08/Brian%20Gleeson%20cutout.png?h=30863be6&itok=oec9fJjF",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Mike Haley": {
@@ -517,7 +517,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Mike%20Haley%20Cutout.png?h=ed2946fe&itok=MS20uG48",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Mike%20Haley%20Cutout.png?h=ed2946fe&itok=SQbmGrvQ",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "JJ Hanrahan": {
@@ -529,7 +529,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/JJ%20Hanrahan%20Cutout.png?h=1166aaf7&itok=IAO-SrPs",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/JJ%20Hanrahan%20Cutout.png?h=1166aaf7&itok=OgMoF0pc",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "John Hodnett": {
@@ -542,7 +542,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/John%20Hodnett%20Cutout.png?h=5725d149&itok=vxLMC3mx",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/John%20Hodnett%20Cutout.png?h=5725d149&itok=DRlvPBfO",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Dan Kelly": {
@@ -553,7 +553,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Dan%20Kelly%20Cutout.png?h=c50bd0f6&itok=V0qgRvvR",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Dan%20Kelly%20Cutout.png?h=c50bd0f6&itok=sAhaD5UN",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Diarmuid Kilgallen": {
@@ -565,7 +565,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Diarmuid%20Kilgallen%20Cutout.png?h=3043d100&itok=-PIOF_pW",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Diarmuid%20Kilgallen%20Cutout.png?h=3043d100&itok=c2hldREa",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Jeremy Loughman": {
@@ -576,7 +576,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Jeremy%20Loughman%20Cutout.png?h=e0a1c597&itok=HGhFJU50",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Jeremy%20Loughman%20Cutout.png?h=e0a1c597&itok=iidEWn3N",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Shay McCarthy": {
@@ -588,7 +588,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Shay%20McCarthy%20Cutout.png?h=bfb584c8&itok=TVKJS5X9",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Shay%20McCarthy%20Cutout.png?h=bfb584c8&itok=WB_sWXDJ",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Michael Milne": {
@@ -600,7 +600,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Michael%20Milne%20Cutout.png?h=d7a7700d&itok=lv7OoaS4",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Michael%20Milne%20Cutout.png?h=d7a7700d&itok=J_7_yaHH",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Seán O'Brien": {
@@ -612,7 +612,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Sean%20O%27Brien%20Cutout.png?h=e0a1c597&itok=wNUHMC2_",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Sean%20O%27Brien%20Cutout.png?h=e0a1c597&itok=j87irWCd",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Evan O'Connell": {
@@ -625,7 +625,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Evan%20O%27Connell%20Cutout.png?h=1ac3195f&itok=hUljIV41",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Evan%20O%27Connell%20Cutout.png?h=1ac3195f&itok=PQl8NhZu",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Ben O'Connor": {
@@ -636,7 +636,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-08/Ben%20O%27Connor%20Cutout.png?h=1a1e2a25&itok=3B39cSMV",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-08/Ben%20O%27Connor%20Cutout.png?h=1a1e2a25&itok=Bc7KH36R",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Jack O'Donoghue": {
@@ -648,7 +648,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Jack%20O%27Donoghue%20Cutout.png?h=c50bd0f6&itok=lkDg3Y9I",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Jack%20O%27Donoghue%20Cutout.png?h=c50bd0f6&itok=bOd21c4z",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Ben O'Donovan": {
@@ -659,7 +659,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-08/Ben%20O%27Donovan%20Web.png?h=7063ffde&itok=RN-RewUi",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-08/Ben%20O%27Donovan%20Web.png?h=7063ffde&itok=cCCMn702",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Ruadhán Quinn": {
@@ -672,7 +672,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Ruadhan%20Quinn%20Cutout.png?h=c9a55663&itok=-Q5W4OYq",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Ruadhan%20Quinn%20Cutout.png?h=c9a55663&itok=l1OEpSIV",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Conor Ryan": {
@@ -683,7 +683,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-08/Conor%20Ryan%20web.png?h=40ed05d0&itok=cgWVhTBp",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-08/Conor%20Ryan%20web.png?h=40ed05d0&itok=wnjRtYPI",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Kieran Ryan": {
@@ -695,7 +695,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Kieran%20Ryan%20Cutout.png?h=36b2fce9&itok=TDQTyJld",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Kieran%20Ryan%20Cutout.png?h=36b2fce9&itok=_kY0xtUm",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Marnus van der Merwe": {
@@ -706,7 +706,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Marnus%20van%20der%20Merwe%20Headshot.png?h=deac3091&itok=Eg7Cdb1p",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Marnus%20van%20der%20Merwe%20Headshot.png?h=deac3091&itok=rdZJE5vO",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Fineen Wycherley": {
@@ -718,7 +718,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Fineen%20Wycherley%20Cutout.png?h=9e3933b7&itok=r1hOpd56",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Fineen%20Wycherley%20Cutout.png?h=9e3933b7&itok=-n6B7lLs",
       "photoDate": "2026-12-15 (directory checked)"
     },
     "Josh Wycherley": {
@@ -731,7 +731,7 @@ window.HubPublished={
       },
       "checkedAt": "2026-12-15",
       "photoSource": "https://www.munsterrugby.ie/squad/14",
-      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x1280/public/2026-09/Josh%20Wycherley%20Cutout.png?h=36b2fce9&itok=n5YjXDu1",
+      "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_320x424/public/2026-09/Josh%20Wycherley%20Cutout.png?h=36b2fce9&itok=St3jCcZV",
       "photoDate": "2026-12-15 (directory checked)"
     }
   },
