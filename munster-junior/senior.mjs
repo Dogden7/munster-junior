@@ -59,13 +59,14 @@ export function parseNews(xml){
  if(!rows.length)throw Error('No news items');
  return rows.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
 }
-export function createSeniorLoader(fetchImpl=fetch){
+export function createSeniorLoader(fetchImpl=fetch,{scheduleLoader=async()=>null}={}){
  const cache=new Map(),pending=new Map(),retry=new Map();
  async function get(kind){
   const old=cache.get(kind);if(old&&Date.now()-Date.parse(old.checkedAt)<300000)return old;
   if(pending.has(kind))return pending.get(kind);
   if(Date.now()<(retry.get(kind)?.until||0))return retry.get(kind).value;
   const p=(async()=>{try{
+   if(kind!=='news'){try{const schedule=await scheduleLoader(kind);if(schedule?.items?.length){cache.set(kind,schedule);retry.delete(kind);return schedule}}catch{}}
    if(kind==='news'){try{const r=await fetchImpl(newsPage,{signal:AbortSignal.timeout(10000),headers:{Accept:'text/html'}});if(r.status!==200)throw Error('News unavailable');const items=parseOfficialNews(await r.text());const v={items,checkedAt:new Date().toISOString(),status:'source',source:newsPage};cache.set(kind,v);retry.delete(kind);return v}catch{}}
    const response=await fetchImpl(feeds[kind],{signal:AbortSignal.timeout(12000),headers:{Accept:kind==='news'?'application/rss+xml, application/xml, text/xml':'text/calendar, */*'}});
    if(!response.ok)throw Error('Source unavailable');

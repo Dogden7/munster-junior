@@ -10,14 +10,15 @@ import {snapshot} from './senior-snapshot.mjs';
 import {createStandingsLoader} from './standings.mjs';
 import {createFormLoader} from './form.mjs';
 import {createLiveLoader} from './live-rugby.mjs';
-import {createESPNLoader,createESPNHistoryLoader} from './espn-rugby.mjs';
+import {createESPNLoader,createESPNHistoryLoader,createESPNScheduleLoader} from './espn-rugby.mjs';
 import {createMediaLoader} from './media.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 export function createAppServer({fetchImpl=fetch,snapshotRoot=root,liveOptions={}}={}){
 const caches=new Map(),requests=new Map();
-const loadSenior=createSeniorLoader(fetchImpl);
 const loadMedia=createMediaLoader(fetchImpl);
 const provider=liveOptions.provider??process.env.RUGBY_DATA_PROVIDER??'espn';
+const scheduleLoader=createESPNScheduleLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false,fixtures:[...snapshot.schedule,...savedEurope.map(f=>({...f,timeKnown:true}))]});
+const loadSenior=createSeniorLoader(fetchImpl,{scheduleLoader});
 const loadLive=provider==='api-sports'||Object.hasOwn(liveOptions,'key')?createLiveLoader({fetchImpl,...liveOptions}):createESPNLoader({fetchImpl,...liveOptions});
 const loadHistory=provider==='espn'&&!Object.hasOwn(liveOptions,'key')?createESPNHistoryLoader({fetchImpl,fixtures:[...snapshot.schedule,...savedEurope],...liveOptions}):async()=>[];
 const loadStandings=createStandingsLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false,urcFallback:{name:'United Rugby Championship',season:'2026-2027',source:'Published URC table',status:'saved',checkedAt:snapshot.asOf,rows:snapshot.table}});

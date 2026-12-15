@@ -53,3 +53,43 @@ export function createESPNLoader({fetchImpl=fetch,now=Date.now,enabled=process.e
   }catch{retryAt=now()+300000;return stale()}finally{pending=null}})();return pending;
  };
 }
+
+// Refresh the published season's known fixtures using the existing authorised scoreboard.
+// Match only a unique home/away pairing within its competition; never infer a replacement
+// from an empty response or silently drop a published fixture.
+const clubAliases={'munster rugby':'munster','bristol rugby':'bristol bears','bristol':'bristol bears','cardiff blues':'cardiff','cardiff rugby':'cardiff','bordeaux begles':'union bordeaux begles','bordeaux':'union bordeaux begles','dhl stormers':'stormers','vodacom bulls':'bulls','blue bulls':'bulls','emirates lions':'lions','hollywoodbets sharks':'sharks','cell c sharks':'sharks','dragons rfc':'dragons','newport gwent dragons':'dragons','benetton rugby':'benetton','benetton treviso':'benetton','edinburgh rugby':'edinburgh','glasgow':'glasgow warriors','zebre':'zebre parma','zebre rugby':'zebre parma','connacht rugby':'connacht','leinster rugby':'leinster','ulster rugby':'ulster','gloucester':'gloucester rugby'};
+const clubKey=s=>{const n=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return clubAliases[n]||n};
+function fixturePair(f){const [home,away]=f.home&&f.away?[f.home,f.away]:String(f.title||'').split(/\s+v(?:s)?\.?\s+/i);return home&&away?clubKey(home)+'|'+clubKey(away):''}
+export function createESPNScheduleLoader({fetchImpl=fetch,now=Date.now,enabled=process.env.ESPN_FEED_AUTHORIZED==='true',fixtures=[]}={}){
+ const cache=new Map(),pending=new Map();
+ async function month(comp,m){
+  const k=comp+'|'+m,old=cache.get(k);
+  if(old&&now()<old.until)return old;
+  if(pending.has(k))return pending.get(k);
+  const p=(async()=>{try{
+   const url='https://site.api.espn.com/apis/site/v2/sports/rugby/'+leagues[comp]+'/scoreboard?dates='+m+'&limit=100';
+   const r=await fetchImpl(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000),redirect:'error'});if(!r.ok)throw Error('Schedule unavailable');
+   const b=await r.json();if(!Array.isArray(b.events)||!Array.isArray(b.leagues)||!b.leagues.some(l=>[String(l.slug),String(l.id)].some(v=>v===leagues[comp]||v===internalIds[comp])))throw Error('Wrong competition');
+   const checkedAt=new Date(now()).toISOString(),parsed=b.events.map(e=>({event:e,game:parseESPNEvent(e,comp)}));
+   const games=parsed.filter(x=>x.game?.isMunster&&x.game.date.slice(0,7).replace('-','')===m).map(({event,game})=>({...game,provider:true,timeKnown:event.timeValid!==false&&event.dateValid!==false&&event.competitions?.[0]?.timeValid!==false&&!['POST','CANC','ABD'].includes(game.status),asOf:checkedAt,feedStatus:'source'}));
+   const v={games,checkedAt,until:now()+1800000};cache.set(k,v);return v;
+  }catch{const v={games:(old?.games||[]).map(g=>({...g,feedStatus:'saved'})),checkedAt:old?.checkedAt,until:now()+300000};cache.set(k,v);return v}finally{pending.delete(k)}})();pending.set(k,p);return p;
+ }
+ return async comp=>{
+  if(!enabled||!leagues[comp])return null;
+  const baseline=fixtures.filter(f=>f.competition===comp),start=now()-7*86400000;
+  const relevant=baseline.filter(f=>Date.parse(f.date)>=start);
+  const months=[...new Set(relevant.map(f=>new Date(f.date).toISOString().slice(0,7).replace('-','')))].sort().slice(0,8);
+  if(!months.length)return null;
+  const sets=await Promise.all(months.map(m=>month(comp,m))),games=[...new Map(sets.flatMap(s=>s.games).map(g=>[g.id,g])).values()];
+  let matched=0,fresh=0;const items=baseline.map(f=>{
+   if(Date.parse(f.date)<start)return {...f,feedStatus:'published-schedule'};
+   const pair=fixturePair(f),matches=games.filter(g=>fixturePair(g)===pair&&Math.abs(Date.parse(g.date)-Date.parse(f.date))<=45*86400000);
+   if(!pair||matches.length!==1)return {...f,feedStatus:'published-schedule'};
+   const g=matches[0];matched++;if(g.feedStatus==='source')fresh++;
+   return {...f,...g,venue:g.venue||f.venue||'',round:f.round,originalDate:f.date,url:f.url};
+  }).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+  if(!matched)return null;
+  return {items,status:fresh===relevant.length?'source':fresh?'partial': 'saved',source:'ESPN + published schedule',checkedAt:sets.map(s=>s.checkedAt).filter(Boolean).sort().at(0)||null};
+ };
+}
