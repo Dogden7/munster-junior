@@ -82,29 +82,154 @@ function playerInfo(root,name){
  root.append(section);
 }
 
-const summaries=new Map(),pending=new Map(),selectionKey='hub-match-selections-v1';
-let selections=[];try{const saved=JSON.parse(localStorage.getItem(selectionKey));if(Array.isArray(saved))selections=saved.filter(x=>x&&x.match&&Array.isArray(x.players)).slice(-40)}catch{}
-const summaryKey=f=>f?.source==='ESPN'&&['urc','europe'].includes(f.competition)&&/^\d{1,12}$/.test(String(f.id))?f.competition+'|'+f.id:null;
-function matchesFixture(v,f,teams){return v&&v.id===String(f.id)&&v.competition===f.competition&&canon(v.home)===canon(teams[0])&&canon(v.away)===canon(teams[1])&&String(v.date).slice(0,10)===String(f.date).slice(0,10)}
-function remember(v){const pair=Object.entries(v.lineups||{}).find(([name])=>canon(name)==='munster');if(!pair)return;const match={id:v.id,competition:v.competition,date:v.date,home:v.home,away:v.away,source:'ESPN'};
- selections=selections.filter(x=>x.match.id!==match.id||x.match.competition!==match.competition);selections.push({match,players:pair[1],checkedAt:v.checkedAt});selections=selections.slice(-40);try{localStorage.setItem(selectionKey,JSON.stringify(selections))}catch{}
-}
-function summary(f,teams){const key=summaryKey(f),v=key&&summaries.get(key)?.value;return matchesFixture(v,f,teams)?v:null}
-function requestSummary(f,teams,onUpdate){
- const key=summaryKey(f);if(!key)return false;const cached=summaries.get(key);
- if(cached&&Date.now()<cached.until)return false;
- if(!pending.has(key)){
-  const job=(async()=>{let value=null;try{const r=await fetch('/api/senior-match?'+new URLSearchParams({competition:f.competition,id:String(f.id)}),{cache:'no-store',signal:AbortSignal.timeout(16000)});if(r.ok){const v=await r.json();if(matchesFixture(v,f,teams)&&v.lineups&&Array.isArray(v.stats))value=v}}catch{}
-   if(!value&&cached?.value)value={...cached.value,status:'saved'};
-   summaries.set(key,{value,until:Date.now()+(value?.final?3600000:value?.status==='source'?300000:120000)});if(value)remember(value);while(summaries.size>40)summaries.delete(summaries.keys().next().value);pending.delete(key);
-  })();pending.set(key,job);
+const summaries=new Map(),pending=new Map();
+const selectionKey='hub-match-selections-v1',summaryStorageKey='hub-match-summaries-v1';
+const summaryLimit=40,summaryStorageLimit=750000;
+let selections=[];
+try{
+ const saved=JSON.parse(localStorage.getItem(selectionKey));
+ if(Array.isArray(saved))selections=saved.filter(value=>value&&value.match&&Array.isArray(value.players)).slice(-40);
+}catch{}
+const summaryKey=fixture=>fixture?.source==='ESPN'&&['urc','europe'].includes(fixture.competition)&&/^\d{1,12}$/.test(String(fixture.id))?fixture.competition+'|'+fixture.id:null;
+const validTime=value=>typeof value==='string'&&Number.isFinite(Date.parse(value));
+const text=(value,length)=>typeof value==='string'&&value.length>0&&value.length<=length;
+function validSummary(value){
+ if(!value||!summaryKey(value)||!validTime(value.date)||!validTime(value.checkedAt))return false;
+ if(!text(value.home,100)||!text(value.away,100)||canon(value.home)===canon(value.away))return false;
+ if(!['source','saved'].includes(value.status))return false;
+ if(value.eventsStatus!==undefined&&!['source','saved','unavailable'].includes(value.eventsStatus))return false;
+ if(value.eventsCheckedAt!==undefined&&value.eventsCheckedAt!==null&&!validTime(value.eventsCheckedAt))return false;
+ if(value.eventsStatus==='source'&&!validTime(value.eventsCheckedAt))return false;
+ if(!value.lineups||typeof value.lineups!=='object'||Array.isArray(value.lineups))return false;
+ const lineupTeams=Object.keys(value.lineups),teams=[canon(value.home),canon(value.away)];
+ if(lineupTeams.length>2||new Set(lineupTeams.map(canon)).size!==lineupTeams.length)return false;
+ for(const [team,players] of Object.entries(value.lineups)){
+  if(!teams.includes(canon(team))||!Array.isArray(players)||players.length>23)return false;
+  if(!players.every(player=>Number.isInteger(player?.number)&&player.number>=1&&player.number<=23&&text(player.name,100)))return false;
+  if(new Set(players.map(player=>player.number)).size!==players.length)return false;
  }
- pending.get(key).then(()=>{if(onUpdate)onUpdate()});return true;
+ if(!Array.isArray(value.stats)||value.stats.length>80)return false;
+ if(!value.stats.every(stat=>text(stat?.label,60)&&text(stat.home,40)&&text(stat.away,40)))return false;
+ if(value.events!==undefined){
+  if(!Array.isArray(value.events)||value.events.length>500)return false;
+  if(!value.events.every(event=>
+   text(event?.type,60)&&text(event.team,100)&&teams.includes(canon(event.team))&&
+   Number.isInteger(event.minute)&&event.minute>=0&&event.minute<=130&&
+   (!event.player||text(event.player,100))
+  ))return false;
+ }
+ if(value.previousMatches!==undefined){
+  if(!Array.isArray(value.previousMatches)||value.previousMatches.length>30)return false;
+  if(!value.previousMatches.every(match=>
+   match?.final===true&&text(match.id,12)&&/^\d+$/.test(match.id)&&
+   ['urc','europe','prem','top14','challenge'].includes(match.competition)&&
+   text(match.home,100)&&text(match.away,100)&&canon(match.home)!==canon(match.away)&&
+   validTime(match.date)&&Date.parse(match.date)<Date.parse(value.date)&&
+   Number.isInteger(match.homeScore)&&match.homeScore>=0&&Number.isInteger(match.awayScore)&&match.awayScore>=0
+  ))return false;
+ }
+ const league=value.competition==='urc'?'270557':'271937';
+ return value.url==='https://www.espn.com/rugby/lineups/_/gameId/'+value.id+'/league/'+league;
+}
+
+function hasContent(value){return !!value&&(Object.values(value.lineups).some(players=>players.length)||value.stats.length||value.events?.length||value.previousMatches?.length)}
+function summaryInterval(value,fixture){
+ if(value?.live||fixture?.live)return 60000;
+ if(value?.status!=='source'||['saved','unavailable'].includes(value?.eventsStatus))return 120000;
+ return value.final?3600000:300000;
+}
+function qualifySummary(value,fixture){
+ if(!value)return null;
+ const age=Date.now()-Date.parse(value.checkedAt);
+ const maxAge=value.live||fixture?.live?180000:summaryInterval(value,fixture);
+ return value.status==='source'&&(!Number.isFinite(age)||age < -60000||age>maxAge)?{...value,status:'saved'}:value;
+}
+function matchesFixture(value,fixture,teams){
+ return value&&value.id===String(fixture.id)&&value.competition===fixture.competition&&canon(value.home)===canon(teams[0])&&canon(value.away)===canon(teams[1])&&String(value.date).slice(0,10)===String(fixture.date).slice(0,10);
+}
+function persistSummaries(){
+ const values=[...summaries.values()].map(entry=>entry.value).filter(value=>validSummary(value)&&hasContent(value)).sort((a,b)=>Date.parse(b.checkedAt)-Date.parse(a.checkedAt)).slice(0,summaryLimit);
+ let serialized=JSON.stringify(values);
+ while(serialized.length>summaryStorageLimit&&values.length){values.pop();serialized=JSON.stringify(values)}
+ try{localStorage.setItem(summaryStorageKey,serialized)}catch{}
+}
+try{
+ const serialized=localStorage.getItem(summaryStorageKey);
+ const saved=serialized&&serialized.length<=summaryStorageLimit?JSON.parse(serialized):[];
+ if(Array.isArray(saved)){
+  for(const value of saved.slice(0,summaryLimit)){
+   if(validSummary(value)&&hasContent(value))summaries.set(summaryKey({...value,source:'ESPN'}),{value:{...value,status:'saved'},until:0});
+  }
+ }
+}catch{}
+function remember(value){
+ const pair=Object.entries(value.lineups||{}).find(([name])=>canon(name)==='munster');
+ if(!pair)return;
+ const match={id:value.id,competition:value.competition,date:value.date,home:value.home,away:value.away,source:'ESPN'};
+ selections=selections.filter(entry=>entry.match.id!==match.id||entry.match.competition!==match.competition);
+ selections.push({match,players:pair[1],checkedAt:value.checkedAt});
+ selections=selections.slice(-40);
+ try{localStorage.setItem(selectionKey,JSON.stringify(selections))}catch{}
+}
+function summary(fixture,teams){
+ const key=summaryKey(fixture),value=key&&summaries.get(key)?.value;
+ return matchesFixture(value,fixture,teams)?qualifySummary(value,fixture):null;
+}
+function requestSummary(fixture,teams,onUpdate){
+ const key=summaryKey(fixture);
+ if(!key)return false;
+ const cached=summaries.get(key);
+ const previous=matchesFixture(cached?.value,fixture,teams)?cached.value:null;
+ // A rescheduled or corrected fixture must never inherit an unrelated cache entry.
+ if(cached&&(!cached.value||previous)&&Date.now()<cached.until)return false;
+ if(!pending.has(key)){
+  const job=(async()=>{
+   let value=null;
+   try{
+    const response=await fetch('/api/senior-match?'+new URLSearchParams({competition:fixture.competition,id:String(fixture.id)}),{cache:'no-store',signal:AbortSignal.timeout(16000)});
+    if(response.ok){
+     const received=await response.json();
+     if(validSummary(received)&&matchesFixture(received,fixture,teams)){
+      // A current source response can correct or remove old fields as one record.
+      // An empty saved/unavailable response cannot erase a verified team sheet.
+      if((received.status==='source'||hasContent(received))&&(!previous||Date.parse(received.checkedAt)>=Date.parse(previous.checkedAt)))value=qualifySummary(received,fixture);
+     }
+    }
+   }catch{}
+   if(!value&&previous)value={...previous,status:'saved'};
+   summaries.delete(key);
+   summaries.set(key,{value,until:Date.now()+summaryInterval(value,fixture)});
+   if(value)remember(value);
+   while(summaries.size>summaryLimit)summaries.delete(summaries.keys().next().value);
+   persistSummaries();
+   pending.delete(key);
+  })();
+  pending.set(key,job);
+ }
+ pending.get(key).then(()=>{if(onUpdate)onUpdate()});
+ return true;
 }
 function renderStats(root,f,teams){const v=summary(f,teams);if(!v?.stats?.length)return false;root.append(el('h3','Match statistics'),el('p',(v.status==='source'?'Source checked ':'Saved data · ')+(v.checkedAt?new Date(v.checkedAt).toLocaleString('en-IE',{timeZone:'Europe/Dublin'}):'time unavailable')+' · ESPN · only supplied comparisons are shown.','feedstatus'));
  const heads=el('div',null,'stat-compare-row');heads.append(el('strong',teams[0]),el('span',''),el('strong',teams[1]));root.append(heads);
  for(const x of v.stats){const row=el('div',null,'stat-compare-row');row.append(el('b',x.home),el('span',x.label),el('b',x.away));root.append(row)}root.append(external('ESPN match information ↗',v.url));return true}
 
-function renderEvents(root,f,teams){const v=summary(f,teams);if(!v?.events?.length)return false;root.append(el('h3','Match events'),el('p',(v.status==='source'?'Source checked ':'Saved data · ')+(v.checkedAt?new Date(v.checkedAt).toLocaleString('en-IE',{timeZone:'Europe/Dublin'}):'time unavailable')+' · ESPN · '+(v.eventsReconciled?'Scoring events match the supplied final score.':'Available events only; the scoring record may be incomplete.'),'feedstatus'));for(const x of v.events){const row=el('div',null,'insight-result'),info=el('div');info.append(el('strong',x.type),el('small',x.team+(x.player?' · '+x.player:'')));row.append(info,el('b',x.minute+'′'));root.append(row)}return true}
+function renderEvents(root,fixture,teams){
+ const value=summary(fixture,teams);
+ if(!value?.events?.length)return false;
+ const checkedAt=value.eventsCheckedAt||value.checkedAt;
+ const age=Date.now()-Date.parse(checkedAt);
+ const source=value.status==='source'&&(value.eventsStatus||value.status)==='source'&&Number.isFinite(age)&&age>=-60000&&age<=(value.live||fixture.live?180000:summaryInterval(value,fixture));
+ const label=source?'Events source checked ':'Saved events · source last checked ';
+ const checkedLabel=checkedAt?new Date(checkedAt).toLocaleString('en-IE',{timeZone:'Europe/Dublin'}):'time unavailable';
+ root.append(el('h3','Match events'),el('p',label+checkedLabel+' · ESPN · '+(value.eventsReconciled?'Scoring events match the supplied final score.':'Available events only; the scoring record may be incomplete.'),'feedstatus'));
+ for(const event of value.events){
+  const row=el('div',null,'insight-result'),info=el('div');
+  info.append(el('strong',event.type),el('small',event.team+(event.player?' · '+event.player:'')));
+  row.append(info,el('b',event.minute+'′'));
+  root.append(row);
+ }
+ return true;
+}
+
 window.HubTeamData={lookup,profile,selected,selectedPlayers,avatar,renderLineups,matchInfo,playerInfo,summary,requestSummary,renderStats,renderEvents};
 })();

@@ -22,8 +22,8 @@ test('public endpoint returns previous-day final and verified fallback independe
 test('schedule loader refreshes only matching fixtures, retains missing ones and coalesces requests',async()=>{
  const base=[{title:'Munster v Scarlets',competition:'urc',date:'2026-12-18T19:45:00Z',round:7,timeKnown:true},{title:'Munster v Leinster',competition:'urc',date:'2026-12-27T19:45:00Z',round:8,timeKnown:true}];
  let calls=0,t=Date.parse('2026-12-15T10:00:00Z'),fail=false;
- const load=createESPNScheduleLoader({enabled:true,fixtures:base,now:()=>t,fetchImpl:async url=>{calls++;assert.match(url,/dates=(202612|202701|202702)/);if(fail)throw Error();const e=event({home:'Munster Rugby',away:'Scarlets',name:'STATUS_SCHEDULED',state:'pre'});e.date=e.competitions[0].date='2026-12-19T17:30:00Z';return Response.json({leagues:[{slug:'270557'}],events:[e]})}});
- const [a,b]=await Promise.all([load('urc'),load('urc')]);assert.equal(calls,3);assert.deepEqual(a,b);assert.equal(a.status,'partial');assert.equal(a.items.length,2);assert.equal(a.items[0].date,'2026-12-19T17:30:00.000Z');assert.equal(a.items[0].round,7);assert.equal(a.items[0].originalDate,base[0].date);assert.equal(a.items[1].feedStatus,'published-schedule');
+ const load=createESPNScheduleLoader({enabled:true,fixtures:base,now:()=>t,fetchImpl:async url=>{calls++;assert.match(url,/dates=(202610|202611|202612|202701|202702)/);if(fail)throw Error();const e=event({home:'Munster Rugby',away:'Scarlets',name:'STATUS_SCHEDULED',state:'pre'});e.date=e.competitions[0].date='2026-12-19T17:30:00Z';return Response.json({leagues:[{slug:'270557'}],events:[e]})}});
+ const [a,b]=await Promise.all([load('urc'),load('urc')]);assert.equal(calls,5);assert.deepEqual(a,b);assert.equal(a.status,'partial');assert.equal(a.items.length,2);assert.equal(a.items[0].date,'2026-12-19T17:30:00.000Z');assert.equal(a.items[0].round,7);assert.equal(a.items[0].originalDate,base[0].date);assert.equal(a.items[1].feedStatus,'published-schedule');
  t+=1800001;fail=true;const saved=await load('urc');assert.equal(saved.status,'saved');assert.equal(saved.items[0].feedStatus,'saved');assert.equal(saved.items[0].date,a.items[0].date);
  const disabled=createESPNScheduleLoader({enabled:false,fixtures:base,fetchImpl:()=>{throw Error('must not fetch')}});assert.equal(await disabled('urc'),null);
 });
@@ -34,7 +34,7 @@ test('monthly schedule never promotes an in-progress observation to a live score
  assert.equal(await load('urc'),null);
 });
 
-const summaryFixture=()=>({header:{id:'123',league:{id:'8329'},competitions:[{date:'2026-12-12T20:00:00Z',competitors:[{homeAway:'home',team:{id:'1',displayName:'Bristol Bears'}},{homeAway:'away',team:{id:'2',displayName:'Munster Rugby'}}],status:{type:{completed:true}}}]},rosters:['home','away'].map((homeAway,i)=>({homeAway,team:{id:String(i+1)},roster:Array.from({length:23},(_,j)=>({jersey:String(j+1),athlete:{displayName:(i?'Munster ':'Bristol ')+'Player '+(j+1)},captain:j===3}))})),boxscore:{teams:[{team:{id:'1'},statistics:[{name:'possession',label:'Possession',displayValue:'48%'},{name:'tries',label:'Tries',displayValue:'0'}]},{team:{id:'2'},statistics:[{name:'possession',label:'Possession',displayValue:'52%'},{name:'tries',label:'Tries',displayValue:'2'}]}]}});
+const summaryFixture=()=>({header:{id:'123',league:{id:'8329'},competitions:[{date:'2026-12-12T20:00:00Z',competitors:[{homeAway:'home',team:{id:'1',displayName:'Bristol Bears'}},{homeAway:'away',team:{id:'2',displayName:'Munster Rugby'}}],status:{type:{completed:true,state:'post',name:'STATUS_FINAL'}}}]},rosters:['home','away'].map((homeAway,i)=>({homeAway,team:{id:String(i+1)},roster:Array.from({length:23},(_,j)=>({jersey:String(j+1),athlete:{displayName:(i?'Munster ':'Bristol ')+'Player '+(j+1)},captain:j===3}))})),boxscore:{teams:[{team:{id:'1'},statistics:[{name:'possession',label:'Possession',displayValue:'48%'},{name:'tries',label:'Tries',displayValue:'0'}]},{team:{id:'2'},statistics:[{name:'possession',label:'Possession',displayValue:'52%'},{name:'tries',label:'Tries',displayValue:'2'}]}]}});
 test('ESPN summary validates the exact event, team membership and complete starting numbers',()=>{
  const raw=summaryFixture(),v=parseESPNSummary(raw,'europe','123');
  assert.equal(v.lineups['Munster Rugby'].length,23);assert.equal(v.lineups['Munster Rugby'][3].captain,true);assert.equal(v.stats[1].home,'0');assert.equal(v.stats[1].away,'2');
@@ -73,7 +73,7 @@ test('schedule discovers newly announced fixtures with no remaining published ba
   return Response.json({leagues:[{slug:'270557'}],events:url.includes('dates=202706')?[added]:[]});
  }});
  const result=await load('urc');
- assert.deepEqual(requests.sort(),['202705','202706','202707']);
+ assert.deepEqual(requests.sort(),['202703','202704','202705','202706','202707']);
  assert.equal(result.status,'source');
  assert.equal(result.items.length,1);
  assert.equal(result.items[0].id,'700');
@@ -85,4 +85,183 @@ test('schedule discovers newly announced fixtures with no remaining published ba
  assert.equal(saved.status,'saved');
  assert.equal(saved.items[0].id,'700');
  assert.equal(saved.items[0].feedStatus,'saved');
+});
+
+
+test('provider date and time uncertainty survives scoreboard and monthly schedule normalization',async()=>{
+ assert.equal(parseESPNEvent(event(),'europe').timeKnown,true);
+ for(const field of ['timeValid','dateValid']){
+  const top=event();top[field]=false;
+  assert.equal(parseESPNEvent(top,'europe').timeKnown,false);
+  const nested=event({state:'pre',name:'STATUS_SCHEDULED'});nested.competitions[0][field]=false;
+  assert.equal(parseESPNEvent(nested,'europe').timeKnown,false);
+  const load=createESPNScheduleLoader({enabled:true,fixtures:[],now:()=>Date.parse('2026-12-10'),fetchImpl:async()=>Response.json({leagues:[{slug:'271937'}],events:[nested]})});
+  const result=await load('europe');
+  assert.equal(result.items[0].timeKnown,false);
+ }
+ const uncertain=event({state:'post',name:'STATUS_FINAL',completed:true});uncertain.dateValid=false;
+ const history=createESPNHistoryLoader({enabled:true,now:()=>Date.parse('2026-12-13'),fetchImpl:async url=>Response.json({leagues:[{slug:url.includes('/270557/')?'270557':'271937'}],events:url.includes('/271937/')?[uncertain]:[]})});
+ assert.equal((await history())[0].timeKnown,false);
+});
+
+test('summary distinguishes an actual final from cancellation and completed in-play metadata',()=>{
+ const raw=summaryFixture();
+ assert.equal(parseESPNSummary(raw,'europe','123').final,true);
+ assert.equal(parseESPNSummary(raw,'europe','123').live,false);
+ raw.header.competitions[0].status.type={completed:true,state:'post',name:'STATUS_CANCELED'};
+ assert.equal(parseESPNSummary(raw,'europe','123').final,false);
+ raw.header.competitions[0].status.type={completed:false,state:'in',name:'STATUS_IN_PROGRESS'};
+ assert.equal(parseESPNSummary(raw,'europe','123').live,true);
+ raw.header.competitions[0].status.type.completed=true;
+ assert.equal(parseESPNSummary(raw,'europe','123').live,false);
+});
+
+test('timeline outage preserves its observation date and retries before a final cache expires; authoritative empty clears it',async()=>{
+ let clock=Date.parse('2026-12-13'),mode='events',timelineCalls=0;
+ const card={id:'card-1',type:{text:'Yellow Card'},clock:{displayValue:'20'},team:{id:'1'}};
+ const load=createESPNSummaryLoader({enabled:true,now:()=>clock,fetchImpl:async url=>{
+  if(!url.includes('/plays?'))return Response.json(summaryFixture());
+  timelineCalls++;
+  if(mode==='fail')throw Error('timeline outage');
+  return Response.json({items:mode==='empty'?[]:[card]});
+ }});
+ const first=await load('europe','123');
+ assert.equal(first.eventsStatus,'source');
+ assert.equal(first.events.length,1);
+ assert.equal(first.eventsCheckedAt,new Date(clock).toISOString());
+ clock+=21600000;mode='fail';
+ const stale=await load('europe','123');
+ assert.equal(stale.status,'source');
+ assert.equal(stale.eventsStatus,'saved');
+ assert.deepEqual(stale.events,first.events);
+ assert.equal(stale.eventsCheckedAt,first.eventsCheckedAt);
+ assert.notEqual(stale.checkedAt,first.checkedAt);
+ assert.equal(stale.eventsReconciled,false);
+ clock+=119999;await load('europe','123');assert.equal(timelineCalls,2);
+ clock++;mode='empty';const corrected=await load('europe','123');
+ assert.equal(timelineCalls,3);
+ assert.equal(corrected.eventsStatus,'source');
+ assert.deepEqual(corrected.events,[]);
+ assert.equal(corrected.eventsCheckedAt,new Date(clock).toISOString());
+});
+
+test('an initially missing final timeline retries after two minutes and whole-summary outage retains its timestamp',async()=>{
+ let clock=Date.parse('2026-12-13'),mode='fail-timeline',calls=0;
+ const load=createESPNSummaryLoader({enabled:true,now:()=>clock,fetchImpl:async url=>{
+  calls++;
+  if(mode==='fail-all')throw Error('summary outage');
+  if(url.includes('/plays?')){
+   if(mode==='fail-timeline')return new Response('',{status:503});
+   return Response.json({items:[]});
+  }
+  return Response.json(summaryFixture());
+ }});
+ const missing=await load('europe','123');
+ assert.equal(missing.eventsStatus,'unavailable');
+ assert.equal(missing.eventsCheckedAt,null);
+ clock+=119999;await load('europe','123');assert.equal(calls,2);
+ clock++;mode='ok';const observed=await load('europe','123');assert.equal(calls,4);
+ assert.equal(observed.eventsStatus,'source');
+ clock+=21600000;mode='fail-all';const saved=await load('europe','123');
+ assert.equal(saved.status,'saved');
+ assert.equal(saved.eventsStatus,'saved');
+ assert.equal(saved.eventsCheckedAt,observed.eventsCheckedAt);
+ assert.equal(saved.checkedAt,observed.checkedAt);
+});
+
+test('summary refresh cadence is one minute in play, five minutes before play and six hours after a verified final',async()=>{
+ let clock=Date.parse('2026-12-12T19:00:00Z'),state='pre',calls=0;
+ const raw=summaryFixture();
+ const load=createESPNSummaryLoader({enabled:true,now:()=>clock,fetchImpl:async url=>{
+  if(url.includes('/plays?'))return Response.json({items:[]});
+  calls++;
+  raw.header.competitions[0].status.type={state,completed:state==='post',name:state==='pre'?'STATUS_SCHEDULED':state==='post'?'STATUS_FINAL':'STATUS_IN_PROGRESS'};
+  return Response.json(raw);
+ }});
+ await load('europe','123');clock+=299999;await load('europe','123');assert.equal(calls,1);
+ clock++;state='in';assert.equal((await load('europe','123')).live,true);assert.equal(calls,2);
+ clock+=59999;await load('europe','123');assert.equal(calls,2);
+ clock++;await load('europe','123');assert.equal(calls,3);
+ clock+=60000;state='post';assert.equal((await load('europe','123')).final,true);assert.equal(calls,4);
+ clock+=21599999;await load('europe','123');assert.equal(calls,4);
+ clock++;await load('europe','123');assert.equal(calls,5);
+});
+
+
+function previousRow(overrides={}){
+ return {id:'1000',gameDate:'2026-10-12T20:00Z',atVs:'vs',homeTeamId:'1',awayTeamId:'2',homeTeamScore:'14',awayTeamScore:'15',gameResult:'L',opponent:{id:'2',displayName:'Munster'},links:[{href:'https://www.espn.com/rugby/match/_/gameId/1000/league/271937'}],...overrides};
+}
+
+test('summary previous results validate both owners and reuse all five supported form competitions',()=>{
+ const raw=summaryFixture(),sides=raw.header.competitions[0].competitors;
+ raw.lastFiveGames=[{team:sides[0].team,events:['270557','271937','267979','270559','272073'].map((league,index)=>previousRow({id:String(1000+index),links:[{href:'https://www.espn.com/rugby/match/_/gameId/'+(1000+index)+'/league/'+league}]}))}];
+ raw.headToHeadGames={team:sides[1].team,events:[previousRow({id:'1001',atVs:'@',gameResult:'W',opponent:{id:'1',displayName:'Bristol Rugby'},links:[{href:'https://www.espn.com/rugby/match/_/gameId/1001/league/271937'}]})]};
+ const result=parseESPNSummary(raw,'europe','123').previousMatches;
+ assert.equal(result.length,5);
+ assert.deepEqual(new Set(result.map(row=>row.competition)),new Set(['urc','europe','prem','top14','challenge']));
+ assert.ok(result.every(row=>row.final===true&&row.home==='Bristol Bears'&&row.away==='Munster'&&row.homeScore===14&&row.awayScore===15&&row.source==='ESPN'));
+ assert.equal(result.filter(row=>row.id==='1000').length,1);
+});
+
+test('summary previous results reject unrelated teams, invalid outcomes, future games and untrusted competition links',()=>{
+ const cases=[
+  {homeTeamId:'999'},
+  {awayTeamId:'999'},
+  {homeTeamScore:'invalid'},
+  {awayTeamScore:-1},
+  {gameResult:'W'},
+  {gameDate:'2026-12-12T20:00Z'},
+  {gameDate:'2026-12-13T20:00Z'},
+  {gameDate:2026},
+  {live:true},
+  {final:false},
+  {status:{type:{state:'in'}}},
+  {opponent:{id:'2',displayName:'Leinster'}},
+  {opponent:{id:'3',displayName:'Munster'}},
+  {links:[{href:'https://evil.example/rugby/match/_/gameId/1000/league/271937'}]},
+  {links:[{href:'https://www.espn.com/rugby/match/_/gameId/1000/league/999999'}]},
+  {links:[{href:'https://www.espn.com/rugby/match/_/gameId/2222/league/271937'}]},
+  {links:[{href:'https://user:pass@www.espn.com/rugby/match/_/gameId/1000/league/271937'}]},
+  {links:[{href:'https://www.espn.com/rugby/match/_/gameId/1000/league/271937'},{href:'https://www.espn.com/rugby/match/_/gameId/1000/league/270557'}]}
+ ];
+ for(const invalid of cases){
+  const raw=summaryFixture();raw.lastFiveGames=[{team:raw.header.competitions[0].competitors[0].team,events:[previousRow(invalid)]}];
+  assert.deepEqual(parseESPNSummary(raw,'europe','123').previousMatches,[],JSON.stringify(invalid));
+ }
+ for(const team of [{id:'999',displayName:'Bristol Bears'},{id:'1',displayName:'Leinster'}]){
+  const raw=summaryFixture();raw.lastFiveGames=[{team,events:[previousRow()]}];
+  assert.deepEqual(parseESPNSummary(raw,'europe','123').previousMatches,[]);
+ }
+ const raw=summaryFixture();raw.headToHeadGames={team:raw.header.competitions[0].competitors[0].team,events:[previousRow({awayTeamId:'3',opponent:{id:'3',displayName:'Bath Rugby'}})]};
+ assert.deepEqual(parseESPNSummary(raw,'europe','123').previousMatches,[]);
+});
+
+test('conflicting duplicate previous results are discarded while equivalent owner views are deduplicated',()=>{
+ const raw=summaryFixture(),sides=raw.header.competitions[0].competitors;
+ raw.lastFiveGames=[{team:sides[0].team,events:[previousRow()]},{team:sides[1].team,events:[previousRow({atVs:'@',gameResult:'W',opponent:{id:'1',displayName:'Bristol Bears'}})]}];
+ assert.equal(parseESPNSummary(raw,'europe','123').previousMatches.length,1);
+ raw.lastFiveGames[1].events[0].awayTeamScore='16';
+ assert.equal(parseESPNSummary(raw,'europe','123').previousMatches.length,0);
+});
+
+test('a summary with verified previous results remains available before lineups are published',async()=>{
+ const raw=summaryFixture();raw.header.competitions[0].status.type={name:'STATUS_SCHEDULED',state:'pre',completed:false};delete raw.rosters;delete raw.boxscore;
+ raw.lastFiveGames=[{team:raw.header.competitions[0].competitors[0].team,events:[previousRow()]}];
+ const load=createESPNSummaryLoader({enabled:true,fetchImpl:async()=>Response.json(raw)});
+ const result=await load('europe','123');
+ assert.equal(result.status,'source');
+ assert.equal(result.previousMatches.length,1);
+ assert.deepEqual(result.lineups,{});
+});
+
+test('new schedule loader recovers an unlisted final across a month boundary after restart',async()=>{
+ const final=event({name:'STATUS_FINAL',state:'post',completed:true,homeScore:'14',awayScore:'15'});
+ final.date=final.competitions[0].date='2026-12-31T20:00:00Z';
+ const load=createESPNScheduleLoader({enabled:true,fixtures:[],now:()=>Date.parse('2027-01-02T12:00:00Z'),fetchImpl:async url=>Response.json({leagues:[{slug:'271937'}],events:url.includes('dates=202612')?[final]:[]})});
+ const result=await load('europe');
+ assert.equal(result.items.length,1);
+ assert.equal(result.items[0].final,true);
+ assert.equal(result.items[0].homeScore,14);
+ assert.equal(result.items[0].awayScore,15);
+ assert.equal(result.items[0].feedStatus,'source');
 });

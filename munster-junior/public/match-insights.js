@@ -9,7 +9,9 @@ function previous(rows,fixture,now=Date.now()){
   if(!r||r.final===false||r.live===true||!r.home||!r.away||!Number.isInteger(r.homeScore)||!Number.isInteger(r.awayScore)||r.homeScore<0||r.awayScore<0||!Number.isFinite(Date.parse(r.date))||Date.parse(r.date)>=cutoff)continue;
   const id=[r.competition,String(r.date).slice(0,10),key(r.home),key(r.away)].join('|');
   const old=unique.get(id);
-  if(!old||r.feedStatus==='source'||old.feedStatus!=='source')unique.set(id,r);
+  const preference=Number(r.feedStatus==='source')-Number(old?.feedStatus==='source');
+  const oldTime=Date.parse(old?.asOf),newTime=Date.parse(r.asOf);
+  if(!old||preference>0||preference===0&&(!Number.isFinite(oldTime)||Number.isFinite(newTime)&&newTime>=oldTime))unique.set(id,r);
  }
  return [...unique.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
 }
@@ -25,7 +27,7 @@ const tabs=[['overview','Overview'],['form','Form'],['h2h','H2H'],['lineups','Li
 let activeId='',active='overview';
 function render(root,f,id,teams){
  if(id!==activeId){activeId=id;active='overview'}
- const data=window.HubInsightData?.(f.competition)||{},summary=summarize(data.matches||[],f,teams);
+ const data=window.HubInsightData?.(f.competition)||{};
  const panel=elem('section',null,'detail-section match-insights'),bar=elem('div',null,'insight-tabs'),body=elem('div',null,'insight-body');
  panel.append(bar,body);root.append(panel);
  const note=txt=>elem('p',txt,'feedstatus');
@@ -48,11 +50,16 @@ function render(root,f,id,teams){
  function draw(){
   for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.insight===active));
   body.replaceChildren();
+  const matchSummary=window.HubTeamData?.summary(f,teams);
+  const previousMatches=(matchSummary?.previousMatches||[]).map(match=>({...match,asOf:matchSummary.checkedAt,feedStatus:matchSummary.status}));
+  const summary=summarize([...previousMatches,...(data.matches||[])],f,teams);
+  const loading=window.HubTeamData?.requestSummary(f,teams,()=>{if(body.isConnected)draw()});
+  if(loading)body.append(note('Checking match data…'));
   if(active==='overview'){body.append(elem('h3','Match overview'));compare();body.append(elem('h3','Recent form before this fixture'));const grid=elem('div',null,'insight-comparison');for(const [team,rows] of [[teams[0],summary.home],[teams[1],summary.away]]){const col=elem('div',null,'insight-team');col.append(elem('strong',team));const dots=elem('div',null,'formstrip');for(const r of rows.slice().reverse())dots.append(elem('span',r.result,'form-'+r.result));col.append(dots,elem('small',rows.length?rows.length+' recorded games':'No results available'));grid.append(col)}body.append(grid,note('Available final scores only · up to five matches per team · oldest to newest. Coverage may be incomplete.'))}
   else if(active==='form'){body.append(elem('h3','Recent results'),note('Up to five recorded final scores before this fixture; scores shown from each team’s perspective.'));body.append(formCard(teams[0],summary.home),formCard(teams[1],summary.away))}
   else if(active==='h2h'){body.append(elem('h3','Previous meetings'),note('Only previous meetings present in our available results. This is not a complete historical record.'));if(!summary.h2h.length)body.append(elem('p','No previous meetings available in our current data.','muted'));else{const grid=elem('div',null,'insight-comparison');for(const [label,n] of [[teams[0]+' wins',summary.h2h.filter(r=>r.result==='W').length],[teams[1]+' wins',summary.h2h.filter(r=>r.result==='L').length],['Draws',summary.h2h.filter(r=>r.result==='D').length]]){const col=elem('div',null,'insight-team');col.append(elem('b',n,'insight-big'),elem('small',label));grid.append(col)}body.append(grid);for(const r of summary.h2h){const line=elem('div',null,'insight-result'),info=elem('div');info.append(elem('strong',r.home+' v '+r.away),elem('small',fmt(r.date)));line.append(info,elem('b',r.homeScore+'–'+r.awayScore));body.append(line)}}}
-  else {const lineup=active==='lineups',events=active==='events',loaded=lineup?window.HubTeamData?.renderLineups(body,f,teams):events?window.HubTeamData?.renderEvents(body,f,teams):window.HubTeamData?.renderStats(body,f,teams);const loading=window.HubTeamData?.requestSummary(f,teams,()=>{if(body.isConnected&&['lineups','stats','events'].includes(active))draw()});if(loading)body.append(note('Checking match data…'));if(loaded)return;body.append(elem('h3',lineup?'Starting XV & replacements':events?'Match events':'Match statistics'),elem('p',lineup?'Confirmed team sheets are not supplied for this fixture yet.':events?'Scoring events and cards are not supplied for this fixture yet.':'Match statistics are not supplied for this fixture yet.','muted'));const a=elem('a',lineup?'Official team announcements ↗':'Official competition match centre ↗','link');a.href=lineup?'https://www.munsterrugby.ie/news':f.competition==='europe'?'https://www.epcrugby.com/champions-cup/matches':'https://stats.unitedrugby.com/match-centre/2026-27/';a.target='_blank';a.rel='noopener noreferrer';body.append(a)}
-  if(['overview','form','h2h'].includes(active))body.append(note(data.formStatus==='source'?'Results include the available provider feed and saved results.':data.formStatus==='partial'?'Partial provider coverage; some results may be missing.':'Saved or limited results; provider coverage unavailable or not yet loaded.'));
+  else {const lineup=active==='lineups',events=active==='events',loaded=lineup?window.HubTeamData?.renderLineups(body,f,teams):events?window.HubTeamData?.renderEvents(body,f,teams):window.HubTeamData?.renderStats(body,f,teams);if(loaded)return;body.append(elem('h3',lineup?'Starting XV & replacements':events?'Match events':'Match statistics'),elem('p',lineup?'Confirmed team sheets are not supplied for this fixture yet.':events?'Scoring events and cards are not supplied for this fixture yet.':'Match statistics are not supplied for this fixture yet.','muted'));const a=elem('a',lineup?'Official team announcements ↗':'Official competition match centre ↗','link');a.href=lineup?'https://www.munsterrugby.ie/news':f.competition==='europe'?'https://www.epcrugby.com/champions-cup/matches':'https://stats.unitedrugby.com/match-centre/2026-27/';a.target='_blank';a.rel='noopener noreferrer';body.append(a)}
+  if(['overview','form','h2h'].includes(active))body.append(note(data.formStatus==='source'||matchSummary?.status==='source'?'Results include available provider feeds, match summaries and saved results.':data.formStatus==='partial'?'Partial provider coverage; some results may be missing.':'Saved or limited results; provider coverage unavailable or not yet loaded.'));
  }
  for(const [value,label] of tabs){const b=elem('button',label);b.type='button';b.dataset.insight=value;b.onclick=()=>{active=value;draw()};bar.append(b)}draw();
 }

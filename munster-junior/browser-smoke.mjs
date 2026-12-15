@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
-import {chromium,devices} from 'playwright';
+import {chromium,webkit,devices} from 'playwright';
 import {createAppServer} from './server.mjs';
 import {snapshot} from './senior-snapshot.mjs';
 import {DIVISIONS} from './divisions.mjs';
 const server=createAppServer({fetchImpl:async()=>{throw Error('Use deterministic browser fixtures')}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port;
-const browser=await chromium.launch({headless:true});
+const engine=process.env.SMOKE_BROWSER==='webkit'?webkit:chromium;
+const launchOptions={headless:true};
+if(engine===chromium&&process.env.SMOKE_CHANNEL)launchOptions.channel=process.env.SMOKE_CHANNEL;
+const browser=await engine.launch(launchOptions);
 try{
- const ctx=await browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium',serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];
+ const ctx=await browser.newContext({...devices['iPhone 13'],serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  await page.route('https://**',r=>r.abort());
  await page.route('https://cdn.munsterrugby.ie/**',r=>r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jA1sAAAAASUVORK5CYII=','base64')}));
@@ -26,7 +29,8 @@ try{
  {id:'f6',competition:'challenge',home:'Scarlets',away:'Dragons',homeScore:15,awayScore:18,date:'2026-12-12T14:00:00Z',final:true}
  ]}}));
  await page.route('**/api/media',r=>r.fulfill({json:{status:'source',items:[{id:'AaQTyseYpSI',title:'Official video one',date:'2026-09-29'},{id:'eBrbm5RmQP8',title:'Official video two',date:'2026-09-21'}]}}));
- await page.route('**/api/senior-match?*',r=>{const p=new URL(r.request().url()).searchParams;const id=p.get('id');if(id!=='42')return r.fulfill({json:{status:'unavailable',id,competition:p.get('competition'),lineups:{},stats:[]}});return r.fulfill({json:{status:'source',source:'ESPN',id,competition:'europe',date:'2026-12-11T20:00:00Z',home:'Bristol Bears',away:'Munster',checkedAt:new Date().toISOString(),url:'https://www.espn.com/rugby/lineups/_/gameId/42/league/271937',lineups:{Munster:Array.from({length:23},(_,i)=>({number:i+1,name:'Test Munster '+(i+1),captain:false})), 'Bristol Bears':Array.from({length:23},(_,i)=>({number:i+1,name:'Test Bristol '+(i+1),captain:false}))},stats:[{label:'Possession',home:'48%',away:'52%'}],events:[{id:'p1',minute:20,side:'home',team:'Bristol Bears',type:'Try',points:5,player:'Test Bristol 1'}],eventsReconciled:false}})});
+ let summaryAvailable=true;
+ await page.route('**/api/senior-match?*',r=>{if(!summaryAvailable)return r.fulfill({status:503,json:{error:'Source unavailable'}});const p=new URL(r.request().url()).searchParams;const id=p.get('id');if(id!=='42')return r.fulfill({json:{status:'unavailable',id,competition:p.get('competition'),lineups:{},stats:[]}});return r.fulfill({json:{status:'source',source:'ESPN',id,competition:'europe',date:'2026-12-11T20:00:00Z',home:'Bristol Bears',away:'Munster',checkedAt:new Date().toISOString(),url:'https://www.espn.com/rugby/lineups/_/gameId/42/league/271937',lineups:{Munster:Array.from({length:23},(_,i)=>({number:i+1,name:'Test Munster '+(i+1),captain:false})), 'Bristol Bears':Array.from({length:23},(_,i)=>({number:i+1,name:'Test Bristol '+(i+1),captain:false}))},stats:[{label:'Possession',home:'48%',away:'52%'}],previousMatches:[{id:'600001',competition:'europe',date:'2025-12-01T20:00:00Z',home:'Munster',away:'Bristol Bears',homeScore:31,awayScore:20,final:true}],events:[{id:'p1',minute:20,side:'home',team:'Bristol Bears',type:'Try',points:5,player:'Test Bristol 1'}],eventsReconciled:false}})});
  await page.goto(url);await page.locator('#next-match .match-hero').waitFor();
  assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
  await page.locator('#home-form-status').filter({hasText:'last 3 recorded games'}).waitFor();
@@ -37,7 +41,7 @@ try{
  await page.setViewportSize({width:320,height:852});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'fixture form overflows narrow screen');
  await page.setViewportSize({width:390,height:844});await page.locator('[data-comp=all]').click();await page.locator('nav [data-nav=home]').click();
 
- await page.locator('#live-home .live-row').waitFor();assert.match(await page.locator('#live-home').innerText(),/LIVE/);assert.match(await page.locator('#live-home').innerText(),/ESPN/);await page.locator('#live-home .live-row').click();await page.locator('#match-detail .match-hero').waitFor();assert.match(await page.locator('#match-detail').innerText(),/LIVE/);assert.match(await page.locator('#match-detail').innerText(),/0 – 19/);await page.locator('[data-insight=lineups]').click();await page.locator('.lineup-pitch').waitFor();assert.equal(await page.locator('.lineup-pitch .lineup-player').count(),15);assert.match(await page.locator('.lineup-pitch').innerText(),/Test Munster/);const selectedMatch=page.url();await page.locator('.lineup-pitch').getByRole('link',{name:'Test Munster 1',exact:true}).click();await page.locator('#player-detail').getByRole('heading',{name:'Test Munster 1',exact:true}).waitFor();assert.match(await page.locator('#player-detail').innerText(),/current squad membership not confirmed/);assert.match(await page.locator('#player-detail').innerText(),/Named squads/);await page.goto(selectedMatch);await page.locator('#match-detail .match-hero').waitFor();await page.locator('[data-insight=stats]').click();await page.getByText('Possession',{exact:true}).waitFor();assert.match(await page.locator('.insight-body').innerText(),/48%/);await page.locator('[data-insight=events]').click();await page.locator('.insight-body').getByText('Try',{exact:true}).waitFor();assert.match(await page.locator('.insight-body').innerText(),/Test Bristol 1/);assert.doesNotMatch(await page.locator('#match-detail').innerText(),/FINAL SCORE/);assert.match(await page.locator('#match-detail').innerText(),/ESPN/);await page.locator('nav [data-nav=home]').click();
+ await page.locator('#live-home .live-row').waitFor();assert.match(await page.locator('#live-home').innerText(),/LIVE/);assert.match(await page.locator('#live-home').innerText(),/ESPN/);await page.locator('#live-home .live-row').click();await page.locator('#match-detail .match-hero').waitFor();assert.match(await page.locator('#match-detail').innerText(),/LIVE/);assert.match(await page.locator('#match-detail').innerText(),/0 – 19/);await page.locator('[data-insight=lineups]').click();await page.locator('.lineup-pitch').waitFor();assert.equal(await page.locator('.lineup-pitch .lineup-player').count(),15);assert.match(await page.locator('.lineup-pitch').innerText(),/Test Munster/);const selectedMatch=page.url();await page.locator('.lineup-pitch').getByRole('link',{name:'Test Munster 1',exact:true}).click();await page.locator('#player-detail').getByRole('heading',{name:'Test Munster 1',exact:true}).waitFor();assert.match(await page.locator('#player-detail').innerText(),/current squad membership not confirmed/);assert.match(await page.locator('#player-detail').innerText(),/Named squads/);summaryAvailable=false;await page.goto(selectedMatch);await page.reload();await page.locator('#match-detail .match-hero').waitFor();await page.locator('[data-insight=lineups]').click();await page.locator('.lineup-pitch').waitFor();assert.match(await page.locator('.insight-body').innerText(),/saved/i);summaryAvailable=true;await page.locator('[data-insight=stats]').click();await page.getByText('Possession',{exact:true}).waitFor();assert.match(await page.locator('.insight-body').innerText(),/48%/);await page.locator('[data-insight=h2h]').click();await page.locator('.insight-body').getByText('Munster v Bristol Bears',{exact:true}).waitFor();assert.match(await page.locator('.insight-body').innerText(),/31–20/);await page.locator('[data-insight=events]').click();await page.locator('.insight-body').getByText('Try',{exact:true}).waitFor();assert.match(await page.locator('.insight-body').innerText(),/Test Bristol 1/);assert.doesNotMatch(await page.locator('#match-detail').innerText(),/FINAL SCORE/);assert.match(await page.locator('#match-detail').innerText(),/ESPN/);await page.locator('nav [data-nav=home]').click();
  await page.locator('#next-match .match-actions a').first().click();await page.locator('#match-detail .match-hero').waitFor();await page.locator('[data-insight=form]').click();assert.match(await page.locator('.insight-body').innerText(),/Recent results/);await page.locator('[data-insight=h2h]').click();assert.match(await page.locator('.insight-body').innerText(),/Previous meetings/);await page.locator('[data-insight=lineups]').click();assert.match(await page.locator('.insight-body').innerText(),/not supplied/);await page.locator('[data-insight=stats]').click();assert.match(await page.locator('.insight-body').innerText(),/Match statistics/);await page.locator('[data-insight=overview]').click();assert.match(await page.locator('.insight-body').innerText(),/Recent form/);
  assert.ok(await page.locator('#match-detail').innerText().then(x=>x.includes('Ashton Gate')||x.includes('Thomond Park')||x.includes('Park')||x.includes('Stadium')));await page.getByRole('button',{name:'Save match',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Saved ✓',exact:true}).getAttribute('aria-pressed'),'true');await page.locator('nav [data-nav=more]').click();await page.locator('a[href="#saved"]').click();await page.locator('#saved-matches .saved-match-row').first().waitFor();await page.reload();await page.locator('#saved-matches .saved-match-row').first().waitFor();await page.locator('#saved-matches .saved-match-row a').first().click();await page.locator('#match-detail .match-hero').waitFor();
  await page.locator('nav [data-nav=matches]').click();await page.locator('[data-match-view=results]').click();await page.locator('#result-list .result-line').first().waitFor();
@@ -70,6 +74,29 @@ try{
  await page.locator('#reminder-choice').selectOption('30');
  await page.reload();
  assert.equal(await page.locator('#reminder-choice').inputValue(),'30');
+ // Storage restrictions must keep the user's current reminder usable and explain its lifetime.
+ const storageFailurePage=await ctx.newPage();
+ storageFailurePage.on('pageerror',error=>errors.push(String(error)));
+ await storageFailurePage.addInitScript(()=>{
+  const setItem=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(key,value){
+   if(key==='hub-reminder-v1')throw new DOMException('Storage is full','QuotaExceededError');
+   return setItem.call(this,key,value);
+  };
+ });
+ await storageFailurePage.route('https://**',request=>request.abort());
+ await storageFailurePage.route('**/api/senior',request=>request.fulfill({json:{urc:{items:[],status:'source',checkedAt:new Date().toISOString()},europe:{items:[{title:'Munster v Ulster',date:'2099-12-01T20:00:00Z',venue:'Thomond Park',competition:'europe',timeKnown:true}],status:'source',checkedAt:new Date().toISOString()},news:{items:[],status:'unavailable'}}}));
+ await storageFailurePage.goto(url+'/#more');
+ await storageFailurePage.getByText('Reminders & notifications',{exact:true}).click();
+ await storageFailurePage.locator('#reminder-choice').selectOption('60');
+ assert.equal(await storageFailurePage.locator('#reminder-status').innerText(),'Storage is unavailable. This reminder choice applies until you close or reload the app.');
+ assert.equal(await storageFailurePage.locator('#reminder-choice').inputValue(),'60');
+ await storageFailurePage.locator('nav [data-nav=home]').click();
+ await storageFailurePage.locator('#next-match .match-actions a').first().click();
+ await storageFailurePage.locator('#match-detail .match-hero').waitFor();
+ const unsavedReminderCalendar=storageFailurePage.locator('#match-detail a[href^="/match.ics?"]');
+ assert.equal(new URL(await unsavedReminderCalendar.getAttribute('href'),url).searchParams.get('reminder'),'60');
+ await storageFailurePage.close();
  await page.goto(url+'/#teams');
  await page.locator('#player-search').fill('Tom Ahern');
  await page.locator('#position-filter').selectOption('forward');
@@ -101,6 +128,26 @@ try{
  await page.goto(url+'/#matches?view=results&comp=europe');
  await page.locator('#result-list .result-line').filter({hasText:'12 Dec 2026'}).first().waitFor();
  assert.equal(await page.locator('#result-list .result-line').filter({hasText:'11 Dec 2026'}).count(),0);
+ // A scoreboard with an unconfirmed time must remain an all-day calendar date.
+ const tbc={id:77,date:'2099-12-22T00:00:00Z',competition:'europe',home:'Munster',away:'Racing 92',title:'Munster v Racing 92',status:'NS',live:false,final:false,homeScore:null,awayScore:null,isMunster:true,timeKnown:false,venue:'Thomond Park'};
+ matchday.games=[tbc];matchday.checkedAt=new Date().toISOString();
+ await page.goto(url+'/#matches?view=live&comp=europe');await page.reload();
+ const tbcRow=page.locator('#live-board .live-row').filter({hasText:'Racing 92'});
+ await tbcRow.waitFor();
+ assert.match(await tbcRow.innerText(),/Kick-off TBC/);
+ assert.doesNotMatch(await tbcRow.innerText(),/00:00/);
+ await tbcRow.click();await page.locator('#match-detail .match-hero').waitFor();
+ assert.equal(await page.locator('#match-detail .match-score-large').innerText(),'VS');
+ const tbcCalendar=page.getByRole('link',{name:'Save date (TBC)',exact:true});
+ const tbcCalendarURL=new URL(await tbcCalendar.getAttribute('href'),url);
+ assert.equal(tbcCalendarURL.searchParams.get('start'),'2099-12-22');
+ assert.equal(tbcCalendarURL.searchParams.get('reminder'),'30');
+ const allDayCalendar=await page.request.get(tbcCalendarURL.href);
+ assert.equal(allDayCalendar.status(),200);
+ const allDayEvent=await allDayCalendar.text();
+ assert.match(allDayEvent,/DTSTART;VALUE=DATE:20991222/);
+ assert.match(allDayEvent,/kick-off TBC/);
+ assert.doesNotMatch(allDayEvent,/VALARM/);
  await page.goto(url+'/domestic#table');await page.locator('#content table').first().waitFor();assert.equal(await page.locator('#division').inputValue(),'junior-2');
  assert.deepEqual(errors,[]);
  console.log('Mobile browser smoke passed: match deep links and scores, Europe table filter, club selection, player view, layout width, preserved domestic route.');

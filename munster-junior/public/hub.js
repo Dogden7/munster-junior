@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s),el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
-function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}function write(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
 const root='https://www.munsterrugby.ie/',urc='https://stats.unitedrugby.com/',epcr='https://epcrugby.com/champions-cup/clubs/munster-rugby/';
 const comps=[['all','Men’s fixtures & results','Official senior schedule',root+'fixture/list/14'],['urc','URC match centre','Fixtures and results',urc+'match-centre/2026-27/'],['urc','URC league table','Current standings',urc+'match-centre/table/'],['urc','Munster statistics','Team and player statistics',urc+'clubs/munster/stats/2026-27'],['europe','Champions Cup fixtures','European match schedule',epcr+'fixtures-results'],['women','Women’s fixtures & results','Official women’s rugby coverage',root+'domestic/domestic-fixtures-results/womens-fixtures-and-results/']];
 function sources(id,rows){$('#'+id).replaceChildren(...rows.map(([title,desc,url])=>{const a=el('a',null,'source');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.append(el('span','OFFICIAL SOURCE','tag'),el('strong',title),el('small',desc),el('span','↗','arrow'));return a}))}
@@ -17,9 +17,22 @@ $('#division').onchange=e=>{div=e.target.value;write('mj-division',div);refresh(
 const checks=['Check kick-off and venue','Download match ticket','Plan travel and parking','Pack scarf or jersey','Check matchday information'];function checklist(){const saved=read('hub-checklist',{});$('#checklist').replaceChildren(...checks.map((s,i)=>{const l=el('label',null,'checkrow'),input=el('input');input.type='checkbox';input.checked=!!saved[i];input.onchange=()=>{const state=read('hub-checklist',{});state[i]=input.checked;write('hub-checklist',state)};l.append(input,el('span',s));return l}))}$('#reset').onclick=()=>{write('hub-checklist',{});checklist()};checklist();
 const reminderChoice=$('#reminder-choice');
 const reminderOptions=['none','15','30','60','1440'];
-function reminderValue(){const value=read('hub-reminder-v1','none');return reminderOptions.includes(value)?value:'none'}
-function updateReminder(){reminderChoice.value=reminderValue();$('#reminder-status').textContent=reminderChoice.value==='none'?'Calendar alarms are off.':'Calendar alarm preference saved on this device.'}
-reminderChoice.onchange=()=>{write('hub-reminder-v1',reminderChoice.value);updateReminder()};
+const storedReminder=read('hub-reminder-v1','none');
+let selectedReminder=reminderOptions.includes(storedReminder)?storedReminder:'none';
+function reminderValue(){return selectedReminder}
+function updateReminder(persisted=true){
+ reminderChoice.value=selectedReminder;
+ const status=$('#reminder-status');
+ if(!persisted){
+  status.textContent='Storage is unavailable. This reminder choice applies until you close or reload the app.';
+  return;
+ }
+ status.textContent=selectedReminder==='none'?'Calendar alarms are off.':'Calendar alarm preference saved on this device.';
+}
+reminderChoice.onchange=()=>{
+ selectedReminder=reminderOptions.includes(reminderChoice.value)?reminderChoice.value:'none';
+ updateReminder(write('hub-reminder-v1',selectedReminder));
+};
 updateReminder();
 $('#calendar').onsubmit=e=>{e.preventDefault();const start=new Date($('#event-date').value);if(!Number.isFinite(start.getTime()))return;location.assign('/match.ics?'+new URLSearchParams({title:$('#event-title').value,start:start.toISOString(),venue:$('#event-venue').value,reminder:reminderValue()}));};if('serviceWorker'in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
@@ -39,6 +52,7 @@ function register(rows){for(const f of rows){if(!f.title||!f.date)continue;const
 function renderMatch(){if(!location.hash.startsWith('#match?'))return;const root=$('#match-detail'),id=new URLSearchParams(location.hash.split('?')[1]).get('id'),f=entries.get(resolveId(id));root.replaceChildren();if(!f){root.append(el('h2','Match not available yet'),el('p','Refresh the schedule or return to all matches.','muted'));return}
  const hasScore=Number.isFinite(f.homeScore)&&Number.isFinite(f.awayScore),final=window.HubMatchRecords.final(f),opp=window.MunsterCrests.opponent(f),mun=window.MunsterCrests.resolve('Munster'),first=String(f.home||f.title.split(/\s+(?:v\.?|vs\.?|versus|@|at|–|—)\s+/i)[0]),sides=f.provider?[window.MunsterCrests.resolve(f.home)||{name:f.home,initials:f.home.slice(0,3).toUpperCase()},window.MunsterCrests.resolve(f.away)||{name:f.away,initials:f.away.slice(0,3).toUpperCase()}]:window.MunsterCrests.resolve(first)?.name==='Munster'?[mun,opp]:[opp,mun],dt=(opts)=>new Date(f.date).toLocaleString('en-IE',{timeZone:'Europe/Dublin',...opts});root.append(el('span',f.competition==='europe'?'CHAMPIONS CUP':'URC','pill'),el('p',f.provider?(final?'FINAL SCORE':window.HubMatchRecords.changed(f)?window.HubMatchRecords.label(f).toUpperCase()+(f.feedStatus==='source'?'':' · LAST RECORDED'):f.feedStatus==='source'?(f.live?'LIVE'+(f.minute!=null?' · '+f.minute+'′':''):final?'FINAL SCORE':({POST:'POSTPONED',CANC:'CANCELLED',INTR:'INTERRUPTED',ABD:'ABANDONED',NS:'UPCOMING MATCH'}[f.status]||f.status)):f.status==='NS'?'UPCOMING MATCH · SAVED SCHEDULE':'LAST SAVED SCORE · NOT LIVE'):final?'FINAL SCORE':Date.parse(f.date)>Date.now()?'UPCOMING MATCH':'SCHEDULED MATCH · SCORE UNAVAILABLE','section-label'));
  const hero=el('div',null,'match-hero'),side=team=>{const n=el('div',null,'match-side');n.append(window.MunsterCrests.badge(team,true),el('strong',team.name));return n},when=el('div',null,'match-when');when.append(el('b',hasScore?f.homeScore+' – '+f.awayScore:f.timeKnown?dt({hour:'2-digit',minute:'2-digit',hour12:false}):'VS','match-score-large'),el('small',dt({weekday:'short',day:'numeric',month:'short',year:'numeric'})));hero.append(side(sides[0]),when,side(sides[1]));root.append(hero,el('p',f.venue||'Venue to be confirmed','match-venue'));root.append(el('p',f.provider?(f.source==='ESPN'?'ESPN':'API-Sports')+' · '+(f.feedStatus==='source'?'last checked ':'saved at ')+(f.asOf?new Date(f.asOf).toLocaleString('en-IE',{timeZone:'Europe/Dublin'}):'unknown'):final?'Recorded final score · saved snapshot '+(f.asOf||''):(f.feedStatus==='source'?'Official calendar · check for changes':'Published or saved schedule · check for changes')+(f.timeKnown?' · Ireland time':' · Kick-off time not confirmed'),'feedstatus'));
+ if(f.provider&&f.timeKnown===false)root.append(el('p','Kick-off time not confirmed','feedstatus'));
  const actions=el('div',null,'match-detail-actions');actions.append(external('Official match centre ↗',f.url?.startsWith('https://www.munsterrugby.ie/news/')?f.url:f.competition==='europe'?'https://epcrugby.com/champions-cup/clubs/munster-rugby/fixtures-results':'https://stats.unitedrugby.com/match-centre/2026-27/'),external('Tickets ↗','https://www.munsterrugby.ie/tickets/'));root.append(actions);renderUtilities(root,f,id);window.HubInsights?.render(root,f,id,sides.map(t=>t.name));window.HubTeamData?.matchInfo(root,f,sides.map(t=>t.name));
  for(const [title,copy,link,url] of [['Match information','Check the official fixture listing for broadcast details and matchday updates.','Official fixtures & results ↗','https://www.munsterrugby.ie/fixture/list/14']]){const section=el('div',null,'detail-section');section.append(el('h2',title),el('p',copy,'muted'),external(link,url));root.append(section)}
 }
