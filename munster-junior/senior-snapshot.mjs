@@ -625,5 +625,213 @@ export const snapshot={
   "resultSource": "https://irlrugby.com/ledger/stats/munster",
   "tableSource": "https://irlrugby.com/tables",
   "squadSource": "https://www.munsterrugby.ie/squad/14",
-  "squadAsOf": "2026-12-15 (official squad directory)"
+  "squadAsOf": "2026-12-15 (official squad directory)",
+  "squadDirectories": {
+    "women": {
+      "name": "Senior women",
+      "source": "https://www.munsterrugby.ie/squad/185",
+      "asOf": "2026-12-15",
+      "players": [
+        {
+          "name": "Ellen Boylan",
+          "position": ""
+        },
+        {
+          "name": "Enya Breen",
+          "position": ""
+        },
+        {
+          "name": "Ella Buckley",
+          "position": ""
+        },
+        {
+          "name": "Beth Buttimer",
+          "position": ""
+        },
+        {
+          "name": "Lily Byrne",
+          "position": ""
+        },
+        {
+          "name": "Eilís Cahill",
+          "position": ""
+        },
+        {
+          "name": "Jane Clohessy",
+          "position": ""
+        },
+        {
+          "name": "Aoife Corey",
+          "position": ""
+        },
+        {
+          "name": "Katie Corrigan",
+          "position": ""
+        },
+        {
+          "name": "Annakate Cournane",
+          "position": ""
+        },
+        {
+          "name": "Emma Dunican",
+          "position": ""
+        },
+        {
+          "name": "Caitríona Finn",
+          "position": ""
+        },
+        {
+          "name": "Kate Flannery",
+          "position": ""
+        },
+        {
+          "name": "Alisha Flynn",
+          "position": ""
+        },
+        {
+          "name": "Sally Kelly",
+          "position": ""
+        },
+        {
+          "name": "Emily Lane",
+          "position": ""
+        },
+        {
+          "name": "Lucia Linn",
+          "position": ""
+        },
+        {
+          "name": "Siobhán McCarthy",
+          "position": ""
+        },
+        {
+          "name": "Alana McInerney",
+          "position": ""
+        },
+        {
+          "name": "Grace Moore",
+          "position": ""
+        },
+        {
+          "name": "Caoimhe Murphy",
+          "position": ""
+        },
+        {
+          "name": "Andrea Murphy",
+          "position": ""
+        },
+        {
+          "name": "Lani O'Donovan",
+          "position": ""
+        },
+        {
+          "name": "Aoibhe O'Flynn",
+          "position": ""
+        },
+        {
+          "name": "Clodagh O'Halloran",
+          "position": ""
+        },
+        {
+          "name": "Maeve Óg O'Leary",
+          "position": ""
+        },
+        {
+          "name": "Ava O'Malley",
+          "position": ""
+        },
+        {
+          "name": "Tuathla Ryan",
+          "position": ""
+        },
+        {
+          "name": "Abbie Salter-Townshend",
+          "position": ""
+        },
+        {
+          "name": "Chisom Ugwueru",
+          "position": ""
+        }
+      ]
+    },
+    "academy": {
+      "name": "Academy",
+      "source": "https://www.munsterrugby.ie/squad/189",
+      "asOf": "2026-12-15",
+      "players": [
+        {
+          "name": "Christopher Barrett",
+          "position": ""
+        },
+        {
+          "name": "Emmett Calvey",
+          "position": "Prop"
+        },
+        {
+          "name": "Rob Carney",
+          "position": ""
+        },
+        {
+          "name": "Jamie Conway",
+          "position": ""
+        },
+        {
+          "name": "Joe Finn",
+          "position": ""
+        },
+        {
+          "name": "Christian Foley",
+          "position": ""
+        },
+        {
+          "name": "Michael Foy",
+          "position": "Flanker"
+        },
+        {
+          "name": "Conor Kennelly",
+          "position": "Lock"
+        },
+        {
+          "name": "Alex Lautsou",
+          "position": ""
+        },
+        {
+          "name": "Oisín Minogue",
+          "position": "Flanker"
+        },
+        {
+          "name": "Luke Murphy",
+          "position": ""
+        },
+        {
+          "name": "James O'Leary",
+          "position": ""
+        },
+        {
+          "name": "Jake O'Riordan",
+          "position": "Scrum-half"
+        },
+        {
+          "name": "Charlie O'Shea",
+          "position": ""
+        },
+        {
+          "name": "Danny Sheahan",
+          "position": "Hooker"
+        },
+        {
+          "name": "Eoghan Smyth",
+          "position": ""
+        },
+        {
+          "name": "Gordon Wood",
+          "position": "Centre"
+        },
+        {
+          "name": "Tom Wood",
+          "position": "Out-half"
+        }
+      ]
+    }
+  }
 };

@@ -38,8 +38,56 @@ window.HubFormStatus=()=>formFeed?.status||'unavailable';
 window.HubInsightData=comp=>({matches:allRecordedFinals(),formStatus:formFeed?.status||'unavailable',table:currentTable(comp)||(comp==='urc'&&data?{rows:data.table,source:'Published URC table',status:'saved',checkedAt:data.asOf}:null)});
 function formLabel(){const txt=formFeed?.status==='source'?'Form: last 3 recorded games · oldest first · ESPN':formFeed?.status==='partial'?'Form: last 3 available games · partial ESPN coverage':formFeed?.status==='saved'?'Form: saved results · updates unavailable':'Form: checking opposition results; unavailable games shown as –';for(const id of ['form-status','home-form-status']){const el=q('#'+id);if(el){el.textContent=txt;if(formFeed?.checkedAt)el.title='Includes URC, Champions Cup, Challenge Cup, Premiership and Top 14. Oldest first. Source checked '+new Date(formFeed.checkedAt).toLocaleString('en-IE',{timeZone:'Europe/Dublin'})}}}
 async function refreshForm(){if(formBusy)return;formBusy=true;try{const r=await fetch('/api/form',{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error();const v=await r.json();if(!Array.isArray(v.matches)||!v.matches.every(finalMatch)||!['source','partial','unavailable'].includes(v.status))throw Error();if(v.matches.length){formFeed=v;try{localStorage.setItem(formKey,JSON.stringify(v))}catch{}}else if(formFeed)formFeed={...formFeed,status:'saved'};else formFeed=v}catch{if(formFeed)formFeed={...formFeed,status:'saved'}}finally{formBusy=false;const matches=(formFeed?.matches||[]).filter(r=>['urc','europe'].includes(r.competition)&&(clubKey(r.home)===clubKey('Munster')||clubKey(r.away)===clubKey('Munster'))).map(r=>({...r,provider:true,isMunster:true,timeKnown:true,source:r.source||'ESPN',asOf:r.asOf||formFeed.checkedAt,feedStatus:formFeed.status==='source'&&r.feedStatus!=='saved'?'source':'saved'}));window.HubMatch.register(matches);renderResults();formLabel();window.dispatchEvent(new Event('hub-form-ready'))}}
-function squadPlayers(){const list=data?.squad||[],key=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');const map=new Map(list.map(p=>[key(p.name),p]));for(const p of window.HubTeamData.selectedPlayers())if(!map.has(key(p.name)))map.set(key(p.name),p);return [...map.values()]}
-function renderSquad(){const root=q('#squad-list');root.replaceChildren();q('#squad-status').textContent=data?'Saved official roster · '+data.squadAsOf:'Squad unavailable';const search=q('#player-search').value.toLowerCase().trim(),pos=q('#position-filter').value;const players=squadPlayers().filter(p=>(p.name+' '+p.position).toLowerCase().includes(search)&&(!pos||(pos==='forward'?/prop|hooker|lock|second row|back row/i.test(p.position):/centre|wing|full.?back|half/i.test(p.position)))).sort((a,b)=>a.name.localeCompare(b.name));q('#squad-count').textContent=players.length+' players';for(const p of players){const c=el('a',null,'player');c.href='#player?'+new URLSearchParams({name:p.name});c.append(window.HubTeamData.avatar(p.name),el('strong',p.name),el('small',p.selectionOnly?'Named in a team sheet':p.position||'Position not listed'));root.append(c)}}
+const squadGroups=['men','women','academy'];
+let squadTeam='men';
+function squadDirectory(team=squadTeam){
+ if(team==='men')return {name:'Senior men',players:data?.squad||[],source:data?.squadSource||'https://www.munsterrugby.ie/squad/14',asOf:data?.squadAsOf};
+ return data?.squadDirectories?.[team]||{name:team==='women'?'Senior women':'Academy',players:[]};
+}
+const playerKey=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function squadPlayers(team=squadTeam){
+ const map=new Map(squadDirectory(team).players.map(player=>[playerKey(player.name),player]));
+ if(team==='men'){
+  for(const player of window.HubTeamData.selectedPlayers()){
+   if(!map.has(playerKey(player.name)))map.set(playerKey(player.name),player);
+  }
+ }
+ return [...map.values()];
+}
+function renderSquad(){
+ const root=q('#squad-list'),directory=squadDirectory();
+ root.replaceChildren();
+ q('#squad-team').value=squadTeam;
+ q('#squad-heading').textContent=directory.name+' squad directory';
+ q('#squad-status').textContent=directory.asOf?'Saved official roster · '+directory.asOf:'Directory unavailable in this saved version. Reconnect and refresh.';
+ const search=playerKey(q('#player-search').value),position=q('#position-filter').value;
+ const players=squadPlayers().filter(player=>
+  playerKey(player.name+' '+player.position).includes(search)&&
+  (!position||(position==='forward'?/prop|hooker|lock|second row|back row/i.test(player.position):/centre|wing|full.?back|half/i.test(player.position)))
+ ).sort((a,b)=>a.name.localeCompare(b.name));
+ q('#squad-count').textContent=players.length+' players';
+ for(const player of players){
+  const card=el('a',null,'player');
+  card.href='#player?'+new URLSearchParams({name:player.name,team:squadTeam});
+  card.append(window.HubTeamData.avatar(player.name),el('strong',player.name),el('small',player.selectionOnly?'Named in a team sheet':player.position||'Position not listed'));
+  root.append(card);
+ }
+}
+function readSquadRoute(){
+ const [page,query]=location.hash.slice(1).split('?');
+ if(!['teams','player'].includes(page))return;
+ const team=new URLSearchParams(query).get('team');
+ squadTeam=squadGroups.includes(team)?team:'men';
+ renderSquad();
+}
+q('#squad-team').addEventListener('change',()=>{
+ q('#player-search').value='';
+ q('#position-filter').value='';
+ location.hash='teams?'+new URLSearchParams({team:q('#squad-team').value});
+});
+window.addEventListener('hashchange',readSquadRoute);
+readSquadRoute();
+
 function render(){if(data)window.HubMatch.register(data.results.map(r=>({...r,asOf:r.asOf||data.asOf})));if(window.HubLiveResults?.length)window.HubMatch.register(window.HubLiveResults);renderTable();renderResults();renderSquad();renderPlayer()}
 async function refresh(){if(busy)return;busy=true;try{const r=await fetch('/api/senior-season',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();const v=await r.json();if(v.table.length!==16||!Array.isArray(v.results)||!Array.isArray(v.squad))throw Error();data=v;try{localStorage.setItem(cacheKey,JSON.stringify(v))}catch{}}catch{}finally{busy=false;render();window.dispatchEvent(new Event('hub-form-ready'))}}
 q('#player-search').addEventListener('input',renderSquad);q('#position-filter').addEventListener('change',renderSquad);
@@ -51,5 +99,24 @@ function readRoute(){if(!location.hash.startsWith('#matches?'))return;const p=ne
 document.querySelectorAll('[data-match-view]').forEach(b=>b.onclick=()=>setView(b.dataset.matchView));document.querySelectorAll('[data-comp]').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.comp;renderResults();applyView()}));
 q('#home-urc-link').href='#matches?view=standings&comp=urc';
 window.addEventListener('hashchange',readRoute);readRoute();applyView();
-function renderPlayer(){if(!location.hash.startsWith('#player?'))return;const root=q('#player-detail'),name=new URLSearchParams(location.hash.split('?')[1]).get('name'),p=squadPlayers().find(x=>x.name.normalize('NFC').replace(/[’‘]/g,"'")===String(name).normalize('NFC').replace(/[’‘]/g,"'"));root.replaceChildren();if(!p){root.append(el('h2','Player unavailable'),el('p','Refresh the squad or return to the directory.','muted'));return}root.append(window.HubTeamData.avatar(p.name,true),el('h2',p.name),el('p',p.position||'Position not listed','muted'),el('p',p.selectionOnly?'Named in available team sheet · current squad membership not confirmed':'Saved roster · '+data.squadAsOf,'feedstatus'));const a=el('a','Official squad profiles ↗','link');a.href='https://www.munsterrugby.ie/squad/14';a.target='_blank';a.rel='noopener noreferrer';root.append(a);window.HubTeamData.playerInfo(root,p.name);root.append(el('p','Career totals and live player statistics are unavailable. The official profile has further career information.','muted'))}window.addEventListener('hashchange',()=>{renderPlayer();if(location.hash==='#teams')renderSquad()});q('#refresh').addEventListener('click',refresh);render();refresh();refreshStandings();formLabel();refreshForm();q('#refresh').addEventListener('click',refreshForm);setInterval(()=>{if(!document.hidden)refreshForm()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshForm()});q('#refresh').addEventListener('click',refreshStandings);setInterval(()=>{if(!document.hidden)refreshStandings()},120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStandings()});document.querySelector('[data-match-view=standings]').addEventListener('click',refreshStandings);
+function renderPlayer(){
+ if(!location.hash.startsWith('#player?'))return;
+ const params=new URLSearchParams(location.hash.split('?')[1]),team=squadGroups.includes(params.get('team'))?params.get('team'):'men';
+ const root=q('#player-detail'),directory=squadDirectory(team),player=squadPlayers(team).find(entry=>playerKey(entry.name)===playerKey(params.get('name')));
+ q('#player-back').href='#teams?'+new URLSearchParams({team});
+ root.replaceChildren();
+ if(!player){
+  root.append(el('h2','Player unavailable'),el('p','Refresh the squad or return to the directory.','muted'));
+  return;
+ }
+ root.append(window.HubTeamData.avatar(player.name,true),el('h2',player.name),el('p',player.position||'Position not listed','muted'),el('p',player.selectionOnly?'Named in available team sheet · current squad membership not confirmed':'Saved roster · '+directory.asOf,'feedstatus'));
+ const official=el('a','Official squad profiles ↗','link');
+ official.href=directory.source;
+ official.target='_blank';
+ official.rel='noopener noreferrer';
+ root.append(official);
+ window.HubTeamData.playerInfo(root,player.name);
+ root.append(el('p','Career totals and live player statistics are unavailable. The official profile has further career information.','muted'));
+}
+window.addEventListener('hashchange',()=>{renderPlayer();if(location.hash==='#teams')renderSquad()});q('#refresh').addEventListener('click',refresh);render();refresh();refreshStandings();formLabel();refreshForm();q('#refresh').addEventListener('click',refreshForm);setInterval(()=>{if(!document.hidden)refreshForm()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshForm()});q('#refresh').addEventListener('click',refreshStandings);setInterval(()=>{if(!document.hidden)refreshStandings()},120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStandings()});document.querySelector('[data-match-view=standings]').addEventListener('click',refreshStandings);
 })();

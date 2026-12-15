@@ -115,6 +115,25 @@ try{
  const calendarLink=page.locator('#match-detail a[href^="/match.ics?"]');
  assert.equal(new URL(await calendarLink.getAttribute('href'),url).searchParams.get('reminder'),'30');
  await page.locator('nav [data-nav=more]').click();await page.locator('a.more-shortcut').click();await page.locator('#squad-list .player').first().click();await page.locator('#player-detail .player-detail-avatar').waitFor();
+ await page.goto(url+'/#teams');
+ await page.locator('#squad-team').selectOption('women');
+ await page.waitForFunction(()=>document.querySelectorAll('#squad-list .player').length===30);
+ await page.locator('#player-search').fill('Ellen Boylan');
+ await page.locator('#squad-list').getByRole('link',{name:/Ellen Boylan/}).click();
+ await page.locator('#player-detail').getByRole('heading',{name:'Ellen Boylan',exact:true}).waitFor();
+ assert.equal(await page.locator('#player-detail').getByRole('link',{name:'Official squad profiles ↗',exact:true}).getAttribute('href'),'https://www.munsterrugby.ie/squad/185');
+ await page.reload();
+ await page.locator('#player-detail').getByRole('heading',{name:'Ellen Boylan',exact:true}).waitFor();
+ assert.equal(await page.locator('#player-back').getAttribute('href'),'#teams?team=women');
+ await page.locator('#player-back').click();
+ assert.equal(await page.locator('#squad-team').inputValue(),'women');
+ await page.locator('#squad-team').selectOption('academy');
+ await page.waitForFunction(()=>document.querySelectorAll('#squad-list .player').length===18);
+ await page.locator('#player-search').fill('Christopher Barrett');
+ await page.locator('#squad-list').getByRole('link',{name:/Christopher Barrett/}).click();
+ await page.locator('#player-detail').getByRole('heading',{name:'Christopher Barrett',exact:true}).waitFor();
+ assert.equal(await page.locator('#player-detail').getByRole('link',{name:'Official squad profiles ↗',exact:true}).getAttribute('href'),'https://www.munsterrugby.ie/squad/189');
+ assert.equal(await page.locator('#player-detail').getByRole('link',{name:'Individual official profile ↗',exact:true}).getAttribute('href'),'https://www.munsterrugby.ie/player/210');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'mobile viewport overflows');
  matchday.games=[{...matchday.games[0],date:'2026-12-11T20:00:00Z',status:'FT',live:false,final:true,homeScore:21,awayScore:27}];await page.goto(url+'/#matches?view=results&comp=europe');await page.reload();await page.locator('#result-list .result-line').filter({hasText:'Bristol Bears'}).filter({hasText:'11 Dec 2026'}).first().waitFor();matchday.games=[];matchday.history=[{id:'604265',date:'2026-12-12T20:00:00Z',competition:'europe',home:'Bristol Bears',away:'Munster',title:'Bristol Bears v Munster',status:'FT',live:false,final:true,homeScore:14,awayScore:15,isMunster:true,venue:'Ashton Gate',provider:true,feedStatus:'source',source:'ESPN',asOf:'2026-12-13T11:28:00Z'}];await page.reload();await page.waitForFunction(()=>!!window.HubMatch&&!!window.HubMatchRecords&&!!window.MunsterCrests);assert.deepEqual(errors,[],'Errors restoring saved match records');await page.locator('#result-list .result-line').filter({hasText:'Bristol Bears'}).filter({hasText:'11 Dec 2026'}).first().waitFor();assert.match(await page.locator('#result-list .result-line').filter({hasText:'Bristol Bears'}).filter({hasText:'11 Dec 2026'}).first().innerText(),/27/);await page.locator('#result-list .result-line').filter({hasText:'12 Dec 2026'}).filter({hasText:'Bristol Bears'}).first().click();await page.locator('#match-detail .match-hero').waitFor();assert.match(await page.locator('#match-detail').innerText(),/14 – 15/);assert.match(await page.locator('#match-detail').innerText(),/FINAL SCORE/);await page.locator('[data-insight=lineups]').click();await page.locator('.lineup-pitch').waitFor();assert.equal(await page.locator('.lineup-pitch .lineup-player').count(),15);assert.equal(await page.locator('.lineup-list-row').count(),23);await page.locator('.insight-tabs [data-team="Bristol Bears"]').click();assert.match(await page.locator('.lineup-pitch').innerText(),/Glen Gammell/);
  // A provider correction must survive a restart and remove the obsolete result.
