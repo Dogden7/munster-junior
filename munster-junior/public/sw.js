@@ -1,6 +1,6 @@
-const CACHE='munster-junior-v45-hub';
+const CACHE='munster-junior-v46-hub';
 const BASE=new URL('./',self.location.href);
-const SHELL=['./','./domestic','./published-team-data.js?v=45','./team-data.js?v=45','./match-insights.js?v=45','./match-records.js?v=45','./hub.js?v=45','./crests.js?v=23','./senior.js?v=45','./season.js?v=45','./score-freshness.js?v=45','./live.js?v=45','./media.js?v=45','./domestic-hub.js?v=45','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'].map(p=>new URL(p,BASE).href);
+const SHELL=['./','./domestic','./published-team-data.js?v=46','./team-data.js?v=46','./match-insights.js?v=46','./match-records.js?v=46','./hub.js?v=46','./crests.js?v=23','./senior.js?v=46','./season.js?v=46','./score-freshness.js?v=46','./live.js?v=46','./media.js?v=46','./domestic-hub.js?v=46','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'].map(p=>new URL(p,BASE).href);
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('munster-junior-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();})());});
 self.addEventListener('fetch',event=>{

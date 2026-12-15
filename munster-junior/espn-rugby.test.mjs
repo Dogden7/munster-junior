@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseESPNEvent,createESPNLoader,createESPNHistoryLoader,createESPNScheduleLoader} from './espn-rugby.mjs';
+import {parseESPNEvent,createESPNLoader,createESPNHistoryLoader,createESPNScheduleLoader,parseESPNSummary,createESPNSummaryLoader} from './espn-rugby.mjs';
 import {createAppServer} from './server.mjs';
 const date='2026-12-12T20:00:00Z';
 function event({name='STATUS_IN_PROGRESS',state='in',completed=false,homeScore='0',awayScore='19',period=2,clock="64'",id='123',home='Bristol Bears',away='Munster Rugby'}={}){
@@ -32,4 +32,24 @@ test('monthly schedule never promotes an in-progress observation to a live score
  const base=[{title:'Munster v Scarlets',competition:'urc',date:'2026-12-18T19:45:00Z'}];
  const load=createESPNScheduleLoader({enabled:true,fixtures:base,now:()=>Date.parse('2026-12-18T20:30:00Z'),fetchImpl:async()=>{const e=event({home:'Munster Rugby',away:'Scarlets'});e.date=e.competitions[0].date=base[0].date;return Response.json({leagues:[{slug:'270557'}],events:[e]})}});
  assert.equal(await load('urc'),null);
+});
+
+const summaryFixture=()=>({header:{id:'123',league:{id:'8329'},competitions:[{date:'2026-12-12T20:00:00Z',competitors:[{homeAway:'home',team:{id:'1',displayName:'Bristol Bears'}},{homeAway:'away',team:{id:'2',displayName:'Munster Rugby'}}],status:{type:{completed:true}}}]},rosters:['home','away'].map((homeAway,i)=>({homeAway,team:{id:String(i+1)},roster:Array.from({length:23},(_,j)=>({jersey:String(j+1),athlete:{displayName:(i?'Munster ':'Bristol ')+'Player '+(j+1)},captain:j===3}))})),boxscore:{teams:[{team:{id:'1'},statistics:[{name:'possession',label:'Possession',displayValue:'48%'},{name:'tries',label:'Tries',displayValue:'0'}]},{team:{id:'2'},statistics:[{name:'possession',label:'Possession',displayValue:'52%'},{name:'tries',label:'Tries',displayValue:'2'}]}]}});
+test('ESPN summary validates the exact event, team membership and complete starting numbers',()=>{
+ const raw=summaryFixture(),v=parseESPNSummary(raw,'europe','123');
+ assert.equal(v.lineups['Munster Rugby'].length,23);assert.equal(v.lineups['Munster Rugby'][3].captain,true);assert.equal(v.stats[1].home,'0');assert.equal(v.stats[1].away,'2');
+ assert.throws(()=>parseESPNSummary(raw,'europe','124'));assert.throws(()=>parseESPNSummary(raw,'urc','123'));
+ raw.rosters[1].roster[0].jersey='2';assert.equal(parseESPNSummary(raw,'europe','123').lineups['Munster Rugby'],undefined);
+ raw.header.competitions[0].competitors[1].team.displayName='Leinster';assert.throws(()=>parseESPNSummary(raw,'europe','123'));
+});
+test('match summary is permission gated, cached and preserves the last available data on outages',async()=>{
+ let calls=0,t=Date.parse('2026-12-13'),fail=false;const load=createESPNSummaryLoader({enabled:true,now:()=>t,fetchImpl:async url=>{calls++;assert.match(url,/\/271937\/summary\?event=123$/);if(fail)throw Error();return Response.json(summaryFixture())}});
+ const [a,b]=await Promise.all([load('europe','123'),load('europe','123')]);assert.equal(calls,1);assert.deepEqual(a,b);assert.equal(a.status,'source');t+=21600001;fail=true;const saved=await load('europe','123');assert.equal(saved.status,'saved');assert.equal(saved.lineups['Bristol Bears'].length,23);
+ assert.equal((await createESPNSummaryLoader({enabled:false,fetchImpl:()=>{throw Error('No requests')}})('europe','123')).status,'permission-required');
+});
+test('summary API rejects arbitrary IDs and returns valid match data',async t=>{
+ const s=createAppServer({liveOptions:{provider:'espn',enabled:true,fetchImpl:async()=>Response.json(summaryFixture())}});await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const base='http://127.0.0.1:'+s.address().port;
+ assert.equal((await fetch(base+'/api/senior-match?competition=bad&id=123')).status,400);
+ assert.equal((await fetch(base+'/api/senior-match?competition=europe&id=../123')).status,400);
+ const v=await(await fetch(base+'/api/senior-match?competition=europe&id=123')).json();assert.equal(v.status,'source');assert.equal(v.lineups['Bristol Bears'].length,23);
 });

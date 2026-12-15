@@ -10,7 +10,7 @@ import {snapshot} from './senior-snapshot.mjs';
 import {createStandingsLoader} from './standings.mjs';
 import {createFormLoader} from './form.mjs';
 import {createLiveLoader} from './live-rugby.mjs';
-import {createESPNLoader,createESPNHistoryLoader,createESPNScheduleLoader} from './espn-rugby.mjs';
+import {createESPNLoader,createESPNHistoryLoader,createESPNScheduleLoader,createESPNSummaryLoader} from './espn-rugby.mjs';
 import {createMediaLoader} from './media.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 export function createAppServer({fetchImpl=fetch,snapshotRoot=root,liveOptions={}}={}){
@@ -19,6 +19,7 @@ const loadMedia=createMediaLoader(fetchImpl);
 const provider=liveOptions.provider??process.env.RUGBY_DATA_PROVIDER??'espn';
 const scheduleLoader=createESPNScheduleLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false,fixtures:[...snapshot.schedule,...savedEurope.map(f=>({...f,timeKnown:true}))]});
 const loadSenior=createSeniorLoader(fetchImpl,{scheduleLoader});
+const loadSummary=createESPNSummaryLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false});
 const loadLive=provider==='api-sports'||Object.hasOwn(liveOptions,'key')?createLiveLoader({fetchImpl,...liveOptions}):createESPNLoader({fetchImpl,...liveOptions});
 const loadHistory=provider==='espn'&&!Object.hasOwn(liveOptions,'key')?createESPNHistoryLoader({fetchImpl,fixtures:[...snapshot.schedule,...savedEurope],...liveOptions}):async()=>[];
 const loadStandings=createStandingsLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false,urcFallback:{name:'United Rugby Championship',season:'2026-2027',source:'Published URC table',status:'saved',checkedAt:snapshot.asOf,rows:snapshot.table}});
@@ -74,6 +75,7 @@ return createServer(async(req,res)=>{
    let event;try{event=calendarEvent(url.searchParams);}catch{res.writeHead(400,{'Content-Type':'text/plain; charset=utf-8'});return res.end('Invalid calendar event details');}
    res.writeHead(200,{'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="munster-match.ics"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(event);
   }
+  if(path==='/api/senior-match'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const comp=url.searchParams.get('competition'),id=url.searchParams.get('id');if(!['urc','europe'].includes(comp)||!/^\d{1,12}$/.test(id||'')){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({error:'Invalid match'}));}const data=await loadSummary(comp,id);res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(data));}
   if(path==='/api/media'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const data=await loadMedia();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(data));}
   if(path==='/api/live-rugby'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const [data,history]=await Promise.all([loadLive(),loadHistory()]);res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify({...data,history}));}
   if(path==='/api/form'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const data=await loadForm();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(data));}
