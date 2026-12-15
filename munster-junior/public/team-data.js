@@ -55,7 +55,7 @@ function requestSummary(f,teams,onUpdate){
  const key=summaryKey(f);if(!key)return false;const cached=summaries.get(key);
  if(cached&&Date.now()<cached.until)return false;
  if(!pending.has(key)){
-  const job=(async()=>{let value=null;try{const r=await fetch('/api/senior-match?'+new URLSearchParams({competition:f.competition,id:String(f.id)}),{cache:'no-store',signal:AbortSignal.timeout(12000)});if(r.ok){const v=await r.json();if(matchesFixture(v,f,teams)&&v.lineups&&Array.isArray(v.stats))value=v}}catch{}
+  const job=(async()=>{let value=null;try{const r=await fetch('/api/senior-match?'+new URLSearchParams({competition:f.competition,id:String(f.id)}),{cache:'no-store',signal:AbortSignal.timeout(16000)});if(r.ok){const v=await r.json();if(matchesFixture(v,f,teams)&&v.lineups&&Array.isArray(v.stats))value=v}}catch{}
    if(!value&&cached?.value)value={...cached.value,status:'saved'};
    summaries.set(key,{value,until:Date.now()+(value?.final?3600000:value?.status==='source'?300000:120000)});if(value)remember(value);while(summaries.size>40)summaries.delete(summaries.keys().next().value);pending.delete(key);
   })();pending.set(key,job);
@@ -66,5 +66,6 @@ function renderStats(root,f,teams){const v=summary(f,teams);if(!v?.stats?.length
  const heads=el('div',null,'stat-compare-row');heads.append(el('strong',teams[0]),el('span',''),el('strong',teams[1]));root.append(heads);
  for(const x of v.stats){const row=el('div',null,'stat-compare-row');row.append(el('b',x.home),el('span',x.label),el('b',x.away));root.append(row)}root.append(external('ESPN match information ↗',v.url));return true}
 
-window.HubTeamData={lookup,profile,selected,selectedPlayers,avatar,renderLineups,matchInfo,playerInfo,summary,requestSummary,renderStats};
+function renderEvents(root,f,teams){const v=summary(f,teams);if(!v?.events?.length)return false;root.append(el('h3','Match events'),el('p',(v.status==='source'?'Source checked ':'Saved data · ')+(v.checkedAt?new Date(v.checkedAt).toLocaleString('en-IE',{timeZone:'Europe/Dublin'}):'time unavailable')+' · ESPN · '+(v.eventsReconciled?'Scoring events match the supplied final score.':'Available events only; the scoring record may be incomplete.'),'feedstatus'));for(const x of v.events){const row=el('div',null,'insight-result'),info=el('div');info.append(el('strong',x.type),el('small',x.team+(x.player?' · '+x.player:'')));row.append(info,el('b',x.minute+'′'));root.append(row)}return true}
+window.HubTeamData={lookup,profile,selected,selectedPlayers,avatar,renderLineups,matchInfo,playerInfo,summary,requestSummary,renderStats,renderEvents};
 })();

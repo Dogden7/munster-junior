@@ -28,7 +28,7 @@ jobs:
             try{
               const r=await fetch(base+path,{signal:AbortSignal.timeout(20000)});
               const data=await r.json();
-              console.log(JSON.stringify({path,http:r.status,status:data.status??(data.stale?'saved':'unknown'),source:data.source??null,checkedAt:data.checkedAt??null,games:data.games?.length,lineups:data.lineups?Object.fromEntries(Object.entries(data.lineups).map(([name,players])=>[name,players.length])):undefined,stats:data.stats?.length,items:data.items?.length,matches:data.matches?.length,table:data.table?.length,urc:data.urc?.status,europe:data.europe?.status,news:data.news?.status}));
+              console.log(JSON.stringify({path,http:r.status,status:data.status??(data.stale?'saved':'unknown'),source:data.source??null,checkedAt:data.checkedAt??null,games:data.games?.length,lineups:data.lineups?Object.fromEntries(Object.entries(data.lineups).map(([name,players])=>[name,players.length])):undefined,stats:data.stats?.length,events:data.events?.length,eventsReconciled:data.eventsReconciled,items:data.items?.length,matches:data.matches?.length,table:data.table?.length,urc:data.urc?.status,europe:data.europe?.status,news:data.news?.status}));
             }catch(e){console.log(JSON.stringify({path,error:'Request unavailable'}))}
           }
           JS

@@ -131,10 +131,37 @@ export function parseESPNSummary(body,comp,id){
  const hs=byTeam('home'),as=byTeam('away'),stats=[...hs].filter(([key])=>as.has(key)).map(([key,v])=>({label:v.label,home:v.value,away:as.get(key).value}));
  return {id:String(id),competition:comp,home,away,date:new Date(c.date).toISOString(),lineups,stats,source:'ESPN',url:'https://www.espn.com/rugby/lineups/_/gameId/'+id+'/league/'+leagues[comp],final:c.status?.type?.completed===true};
 }
+
+const playTypes={'try':{label:'Try',points:5},'conversion':{label:'Conversion',points:2},'penalty goal':{label:'Penalty goal',points:3},'drop goal':{label:'Drop goal',points:3},'penalty try':{label:'Penalty try',points:7},'yellow card':{label:'Yellow card',points:0},'red card':{label:'Red card',points:0}};
+const refId=(ref,kind)=>typeof ref==='string'?new RegExp('/'+kind+'/(\\d+)(?:[/?#]|$)').exec(ref)?.[1]:undefined;
+function playMinute(clock){const value=String(clock?.displayValue??'').trim();const m=/^(\d{1,3})(?:['′])?(?:\s*\+\s*(\d{1,2}))?$/.exec(value);if(!m)return null;const n=Number(m[1])+Number(m[2]||0);return n>=0&&n<=130?n:null}
+export function parseESPNPlays(body,raw,match){
+ if(!Array.isArray(body?.items))throw Error('Missing play records');
+ const sides=raw?.header?.competitions?.[0]?.competitors||[],teams=new Map(),players=new Map();
+ for(const r of sides){if(['home','away'].includes(r.homeAway)&&r.team?.id!=null)teams.set(String(r.team.id),r.homeAway)}
+ for(const r of (Array.isArray(raw.rosters)?raw.rosters:[])){
+  const side=teams.get(String(r.team?.id));if(!side||side!==r.homeAway)continue;
+  for(const p of (Array.isArray(r.roster)?r.roster:[])){const id=p.athlete?.id,name=String(p.athlete?.displayName??'').trim();if(id!=null&&name&&name.length<=100)players.set(String(id),{name,side})}
+ }
+ const events=[],seen=new Set();for(const p of body.items){
+  const kind=String(p?.type?.text??'').toLowerCase().trim(),type=playTypes[kind],minute=playMinute(p?.clock);if(!type||minute===null||p.id==null||seen.has(String(p.id)))continue;
+  const teamId=p.team?.id??refId(p.team?.$ref,'teams'),side=teamId!=null?teams.get(String(teamId)):null;
+  const people=(Array.isArray(p.participants)?p.participants:[]).map(x=>players.get(String(x.athlete?.id??refId(x.athlete?.$ref,'athletes')))).filter(Boolean);
+  const player=people.length===1?people[0]:null,owner=side||player?.side;
+  if(!owner||side&&player&&side!==player.side)continue;
+  seen.add(String(p.id));events.push({id:String(p.id),minute,side:owner,team:owner==='home'?match.home:match.away,type:type.label,points:type.points,player:kind==='penalty try'?null:player?.name??null});
+ }
+ events.sort((a,b)=>a.minute-b.minute);
+ const scores=Object.fromEntries(sides.map(s=>[s.homeAway,integer(s.score?.value??s.score)]));
+ const total=side=>events.filter(e=>e.side===side).reduce((n,e)=>n+e.points,0);
+ const reconciled=match.final&&Number.isInteger(scores.home)&&Number.isInteger(scores.away)&&total('home')===scores.home&&total('away')===scores.away;
+ return {events,reconciled:!!reconciled};
+}
+
 export function createESPNSummaryLoader({fetchImpl=fetch,now=Date.now,enabled=process.env.ESPN_FEED_AUTHORIZED==='true'}={}){
  const cache=new Map(),pending=new Map();
  return async(comp,id)=>{
-  const empty=status=>({id:String(id),competition:comp,status,source:'ESPN',checkedAt:null,lineups:{},stats:[]});
+  const empty=status=>({id:String(id),competition:comp,status,source:'ESPN',checkedAt:null,lineups:{},stats:[],events:[],eventsReconciled:false});
   if(!enabled)return empty('permission-required');
   if(!leagues[comp]||!/^\d{1,12}$/.test(String(id)))return empty('unavailable');
   const key=comp+'|'+id,old=cache.get(key);
@@ -143,9 +170,12 @@ export function createESPNSummaryLoader({fetchImpl=fetch,now=Date.now,enabled=pr
   if(pending.size>=8)return old?.value?.checkedAt?{...old.value,status:'saved'}:empty('unavailable');
   const job=(async()=>{try{
    const r=await fetchImpl('https://site.api.espn.com/apis/site/v2/sports/rugby/'+leagues[comp]+'/summary?event='+id,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000),redirect:'error'});if(!r.ok)throw Error('Summary unavailable');
-   const data=parseESPNSummary(await r.json(),comp,id),available=Object.keys(data.lineups).length||data.stats.length;
+   const raw=await r.json(),data=parseESPNSummary(raw,comp,id);
+   let timeline={events:[],reconciled:false};const state=raw.header.competitions[0].status?.type?.state;
+   if(data.final||state==='in'){try{const p=await fetchImpl('https://sports.core.api.espn.com/v2/sports/rugby/leagues/'+leagues[comp]+'/events/'+id+'/competitions/'+id+'/plays?limit=500',{headers:{Accept:'application/json'},signal:AbortSignal.timeout(5000),redirect:'error'});if(p.ok)timeline=parseESPNPlays(await p.json(),raw,data)}catch{}}
+   const available=Object.keys(data.lineups).length||data.stats.length||timeline.events.length;
    if(!available&&old?.value?.checkedAt)throw Error('Missing previously available match data');
-   const value={...data,status:available?'source':'unavailable',checkedAt:new Date(now()).toISOString()};
+   const value={...data,events:timeline.events,eventsReconciled:timeline.reconciled,status:available?'source':'unavailable',checkedAt:new Date(now()).toISOString()};
    cache.set(key,{value,until:now()+(available&&data.final?21600000:available?300000:120000)});return value;
   }catch{const value=old?.value?.checkedAt?{...old.value,status:'saved'}:empty('unavailable');cache.set(key,{value,until:now()+120000});return value}
   finally{pending.delete(key);while(cache.size>100)cache.delete(cache.keys().next().value)}})();pending.set(key,job);return job;
