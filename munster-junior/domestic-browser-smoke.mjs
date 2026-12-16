@@ -69,7 +69,7 @@ try{
  assert.equal(await result.locator('details').evaluate(details=>details.open),true);
  assert.equal(sheetRequests,2);
 
- await page.locator('[data-domestic-view=table]').click();
+ await page.locator('[data-domestic-view=table]').click();await page.waitForFunction(()=>window.HubDomestic.getView()==='table');
  assert.match(page.url(),/#clubs\?view=table$/);
  await page.reload();await page.locator('#domestic-board table').waitFor();
  assert.equal(await page.locator('[data-domestic-view=table]').getAttribute('aria-pressed'),'true');
@@ -92,8 +92,8 @@ try{
  assert.equal(await page.locator('#club').inputValue(),'Bandon RFC 1st XV');
  await page.reload();await page.locator('#domestic-board table').waitFor();
  assert.equal(await page.locator('#club').inputValue(),'Bandon RFC 1st XV');
- await page.locator('[data-domestic-view=fixtures]').click();assert.match(await page.locator('#domestic-board').innerText(),/14:30/);
- await page.locator('[data-domestic-view=results]').click();
+ await page.locator('[data-domestic-view=fixtures]').click();await page.waitForFunction(()=>window.HubDomestic.getView()==='fixtures');assert.match(await page.locator('#domestic-board').innerText(),/14:30/);
+ await page.locator('[data-domestic-view=results]').click();await page.waitForFunction(()=>window.HubDomestic.getView()==='results');
  await result.locator('summary').click();await result.getByText('First Home Player',{exact:true}).waitFor();
  online=false;
  await page.locator('#refresh').click();
