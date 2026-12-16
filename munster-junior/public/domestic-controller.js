@@ -74,6 +74,7 @@ function chooseDivision(id){
 document.querySelector('#division').onchange=event=>chooseDivision(event.target.value);
 document.querySelector('#club').onchange=event=>{state.club=event.target.value;save(key('club',state.division),state.club);emit()};
 document.querySelector('#refresh').addEventListener('click',refresh);
+document.querySelector('#domestic-refresh')?.addEventListener('click',refresh);
 document.addEventListener('hub-domestic-sheet-toggle',event=>{
  const {division,id,open}=event.detail;
  if(division!==state.division)return;

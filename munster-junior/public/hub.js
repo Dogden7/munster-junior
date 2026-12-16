@@ -2,17 +2,34 @@
 const $=s=>document.querySelector(s),el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
 function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
 const root='https://www.munsterrugby.ie/',urc='https://stats.unitedrugby.com/',epcr='https://epcrugby.com/champions-cup/clubs/munster-rugby/';
-const comps=[['all','Men’s fixtures & results','Official senior schedule',root+'fixture/list/14'],['urc','URC match centre','Fixtures and results',urc+'match-centre/2026-27/'],['urc','URC league table','Current standings',urc+'match-centre/table/'],['urc','Munster statistics','Team and player statistics',urc+'clubs/munster/stats/2026-27'],['europe','Champions Cup fixtures','European match schedule',epcr+'fixtures-results'],['women','Women’s fixtures & results','Official women’s rugby coverage',root+'fixture/list/185']];
-function sources(id,rows){$('#'+id).replaceChildren(...rows.map(([title,desc,url])=>{const a=el('a',null,'source');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.append(el('span','OFFICIAL SOURCE','tag'),el('strong',title),el('small',desc),el('span','↗','arrow'));return a}))}
+const comps=[['all','Men’s fixtures & results','Official senior schedule',root+'fixture/list/14'],['urc','URC match centre','Fixtures and results',urc+'match-centre/2026-27/'],['urc','URC league table','Current standings',urc+'match-centre/table/'],['urc','Munster statistics','Team and player statistics',urc+'clubs/munster/stats/2026-27'],['europe','Champions Cup fixtures','European match schedule',epcr+'fixtures-results'],['women','Women’s fixtures & results','Official women’s rugby coverage',root+'domestic/domestic-fixtures-results/womens-fixtures-and-results/']];
+function sources(id,rows){$('#'+id).replaceChildren(...rows.map(([title,desc,url])=>{const a=el('a',null,'source');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.append(el('span','OFFICIAL SOURCE','tag'),el('strong',title),el('small',desc),el('span','›','arrow'));return a}))}
 function comp(filter){sources('competitions',comps.filter(r=>filter==='all'||r[0]==='all'||r[0]===filter).map(r=>r.slice(1)))}
 document.querySelectorAll('[data-comp]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-comp]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));comp(b.dataset.comp)});comp('all');
-sources('domestic-links',[['Domestic news','Community rugby and competitions',root+'domestic_news/'],['Women’s fixtures','Official fixtures and results',comps[5][3]]]);sources('teams',[['European squad','Official Champions Cup player profiles',epcr+'squad'],['URC statistics','Munster performance data',comps[3][3]],['Men’s squad','Official player profiles',root+'squad/14'],['Women’s squad','Official player profiles',root+'squad/185'],['Women’s results','Official published results',root+'fixture/result/185'],['Academy squad','Official player profiles',root+'squad/189'],['Academy fixtures','Official published fixtures',root+'fixture/list/189'],['Academy results','Official published results',root+'fixture/result/189']]);sources('news',[['Munster Rugby','Latest news and announcements',root+'news'],['Match reports','Official match reports',root+'category/match-reports/'],['Domestic news','Clubs and community',root+'domestic_news/']]);sources('fans',[['Tickets','Official ticket information',root+'tickets/'],['Matchday information','Travel, venues and event guidance',root+'category/matchday-information/']]);
-const themeChoice=$('#theme-choice');function applyTheme(value){const theme=value==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;themeChoice.value=theme;write('hub-theme-v2',theme);document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#af1029':'#bd1230'}applyTheme(read('hub-theme-v2','light'));themeChoice.onchange=()=>applyTheme(themeChoice.value);document.querySelectorAll('[data-open-comp]').forEach(a=>a.addEventListener('click',()=>{document.querySelector('[data-comp="'+a.dataset.openComp+'"]').click();window.HubMatchView?.set('fixtures')}));
-const pages=['home','matches','clubs','teams','news','media','more','match','player','saved'];function route(){let p=location.hash.slice(1).split('?')[0];if(!pages.includes(p))p='home';document.querySelectorAll('[data-page]').forEach(n=>n.hidden=n.dataset.page!==p);document.querySelectorAll('[data-nav]').forEach(n=>(n.dataset.nav===p||((p==='teams'||p==='player'||p==='saved')&&n.dataset.nav==='more')||(p==='media'&&n.dataset.nav==='news')||(p==='match'&&n.dataset.nav==='matches'))?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));window.scrollTo(0,0)}window.addEventListener('hashchange',route);route();
+sources('domestic-links',[['Domestic news','Community rugby and competitions',root+'domestic_news/'],['Women’s fixtures','Official fixtures and results',comps[5][3]]]);sources('team-links',[['European squad','Official Champions Cup player profiles',epcr+'squad'],['URC statistics','Munster performance data',comps[3][3]],['Men’s squad','Official player profiles',root+'squad/14'],['Women’s squad','Official player profiles',root+'teams/munster-women-senior-squad/']]);sources('news-links',[['Munster Rugby','Latest news and announcements',root+'news'],['Match reports','Official match reports',root+'category/match-reports/'],['Domestic news','Clubs and community',root+'domestic_news/']]);sources('fans',[['Tickets','Official ticket information',root+'tickets/'],['Matchday information','Travel, venues and event guidance',root+'category/matchday-information/']]);
+const themeChoice=$('#theme-choice');function applyTheme(value){const theme=value==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;themeChoice.value=theme;write('hub-theme-v2',theme);document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#111827':'#ffffff'}applyTheme(read('hub-theme-v2','light'));themeChoice.onchange=()=>applyTheme(themeChoice.value);document.querySelectorAll('[data-open-comp]').forEach(a=>a.addEventListener('click',()=>{document.querySelector('[data-comp="'+a.dataset.openComp+'"]').click();window.HubMatchView?.set('fixtures')}));
+const pages=['home','matches','clubs','teams','news','media','more','match','player','saved'];function route(){let p=location.hash.slice(1).split('?')[0];if(!pages.includes(p))p='home';document.querySelectorAll('[data-page]').forEach(n=>n.hidden=n.dataset.page!==p);document.querySelectorAll('[data-nav]').forEach(n=>(n.dataset.nav===p||((p==='teams'||p==='player')&&n.dataset.nav==='more')||((p==='media'||p==='saved')&&n.dataset.nav==='news')||(p==='match'&&n.dataset.nav==='matches'))?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));window.scrollTo(0,0)}window.addEventListener('hashchange',route);route();
 let data=null,div='1',domesticState={club:''};
 const fav=()=>domesticState.club||'';
 function dateLabel(d){const t=new Date(d);return Number.isNaN(t.getTime())?'Unknown update time':t.toLocaleString('en-IE',{dateStyle:'medium',timeStyle:'short'})}
-function update(){const select=$('#club'),f=fav();select.replaceChildren(new Option('All clubs',''));for(const r of [...(data?.table||[])].sort((a,b)=>a.team.localeCompare(b.team)))select.add(new Option(r.team,r.team));select.value=f;select.disabled=!data;const label=data?(data.stale?'Saved data · ':'Source checked · ')+dateLabel(data.checkedAt):'No data available. Reconnect and refresh.';$('#status').textContent=label;const home=$('#myclub'),recent=$('#recent');home.replaceChildren();recent.replaceChildren(el('p',label,'muted'));const r=data?.table.find(x=>x.team===f);if(r){const header=el('div',null,'club-header'),details=el('div');details.append(el('h2',r.team),el('p',(r.group?r.group+' · position ':'League position ')+r.position+' · '+r.points+' points','muted'));header.append(window.HubDomestic.clubName(r.team).firstElementChild,details);const actions=el('div',null,'club-actions');for(const [title,href] of [['Fixtures','#clubs?view=fixtures'],['Results','#clubs?view=results'],['League table','#clubs?view=table']]){const a=el('a',title);a.href=href;actions.append(a)}home.append(header,actions,el('p',label,'feedstatus'))}else{home.append(el('h2','Follow your local club'),el('p','Choose a favourite in Domestic to personalise your results.','muted'));const a=el('a','Choose club →','link');a.href='#clubs';home.append(a)}const matches=(data?.matches||[]).filter(m=>m.type==='results'&&(!f||m.home===f||m.away===f)).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,4);for(const m of matches)recent.append(window.HubDomestic.matchRow(m,div,{teamSheet:false}));if(!matches.length)recent.append(el('p','No results available for this selection.','muted'));renderClubProfile(r,label);window.HubDomestic?.update({...domesticState,label})}
+function update(){const select=$('#club'),f=fav();select.replaceChildren(new Option('All clubs',''));for(const r of [...(data?.table||[])].sort((a,b)=>a.team.localeCompare(b.team)))select.add(new Option(r.team,r.team));select.value=f;select.disabled=!data;const label=data?(data.stale?'Saved data · ':'Source checked · ')+dateLabel(data.checkedAt):'No data available. Reconnect and refresh.';$('#status').textContent=label;const home=$('#myclub'),recent=$('#recent');home.replaceChildren();recent.replaceChildren(el('p',label,'muted'));const r=data?.table.find(x=>x.team===f);window.MatchNotes.follow($("#following"),r,data);if(r){const header=el('div',null,'club-header'),details=el('div');details.append(el('h2',r.team),el('p',(r.group?r.group+' · position ':'League position ')+r.position+' · '+r.points+' points','muted'));header.append(window.HubDomestic.clubName(r.team).firstElementChild,details);const actions=el('div',null,'club-actions');for(const [title,href] of [['Fixtures','#clubs?view=fixtures'],['Results','#clubs?view=results'],['League table','#clubs?view=table']]){const a=el('a',title);a.href=href;actions.append(a)}home.append(header,actions,el('p',label,'feedstatus'))}else{const league=$('#division');
+ home.append(el('h2','Follow your club'),el('p',league.selectedOptions[0].textContent,'muted'));
+ if(data?.table.length){
+  const picker=select.cloneNode(true);
+  picker.id='home-club';
+  picker.setAttribute('aria-label','Follow a club');
+  picker.options[0].textContent='Choose your club';
+  picker.value='';
+  picker.onchange=()=>{
+   select.value=picker.value;
+   select.dispatchEvent(new Event('change',{bubbles:true}));
+   home.tabIndex=-1;
+   home.focus({preventScroll:true});
+  };
+  home.append(picker);
+ }
+ const a=el('a','Browse all competitions →','link');a.href='#clubs';home.append(a)
+ }const matches=(data?.matches||[]).filter(m=>m.type==='results'&&(!f||m.home===f||m.away===f)).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,4);for(const m of matches)recent.append(window.HubDomestic.matchRow(m,div,{teamSheet:false}));if(!matches.length)recent.append(el('p','No results available for this selection.','muted'));renderClubProfile(r,label);window.HubDomestic?.update({...domesticState,label})}
 document.addEventListener('hub-domestic-update',event=>{domesticState=event.detail;data=domesticState.data;div=domesticState.division;update()});
 const checks=['Check kick-off and venue','Download match ticket','Plan travel and parking','Pack scarf or jersey','Check matchday information'];function checklist(){const saved=read('hub-checklist',{});$('#checklist').replaceChildren(...checks.map((s,i)=>{const l=el('label',null,'checkrow'),input=el('input');input.type='checkbox';input.checked=!!saved[i];input.onchange=()=>{const state=read('hub-checklist',{});state[i]=input.checked;write('hub-checklist',state)};l.append(input,el('span',s));return l}))}$('#reset').onclick=()=>{write('hub-checklist',{});checklist()};checklist();
 const reminderChoice=$('#reminder-choice');
@@ -34,7 +51,7 @@ reminderChoice.onchange=()=>{
  updateReminder(write('hub-reminder-v1',selectedReminder));
 };
 updateReminder();
-$('#calendar').onsubmit=e=>{e.preventDefault();const start=new Date($('#event-date').value);if(!Number.isFinite(start.getTime()))return;location.assign('/match.ics?'+new URLSearchParams({title:$('#event-title').value,start:start.toISOString(),venue:$('#event-venue').value,reminder:reminderValue()}));};if('serviceWorker'in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+$('#calendar').onsubmit=e=>{e.preventDefault();const start=new Date($('#event-date').value);if(!Number.isFinite(start.getTime()))return;location.assign('/match.ics?'+new URLSearchParams({title:$('#event-title').value,start:start.toISOString(),venue:$('#event-venue').value,reminder:reminderValue()}));};if('serviceWorker'in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{const notify=()=>{const b=$('#app-update');if(b)b.hidden=false};if(reg.waiting)notify();reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)notify()})});const b=$('#app-update');if(b)b.onclick=()=>{if(!reg.waiting){location.reload();return}navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});reg.waiting.postMessage({type:'SKIP_WAITING'})};document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});}).catch(()=>{});
 
 function renderClubProfile(r,label){
  const root=$('#club-profile');root.replaceChildren();
@@ -49,21 +66,110 @@ function register(rows){for(const f of rows){if(!f.title||!f.date)continue;const
  if(prior&&prior!==id&&entries.has(prior)){const p=entries.get(prior),merged=window.HubMatchRecords.merge(p,f);if(merged===p){aliases.set(id,prior);continue}entries.delete(prior);aliases.set(prior,id);entries.set(id,window.HubMatchRecords.merge(old,merged))}else entries.set(id,window.HubMatchRecords.merge(old,f));
  if(sid)providerIds.set(sid,id)
  }write(recordKey,{records:window.HubMatchRecords.durable(entries.values()),aliases:[...aliases].slice(-200)});renderMatch()}
-function renderMatch(){if(!location.hash.startsWith('#match?'))return;const root=$('#match-detail'),id=new URLSearchParams(location.hash.split('?')[1]).get('id'),f=entries.get(resolveId(id));root.replaceChildren();if(!f){root.append(el('h2','Match not available yet'),el('p','Refresh the schedule or return to all matches.','muted'));return}
+function renderMatch(){if(!location.hash.startsWith('#match?'))return;const root=$('#match-detail'),id=new URLSearchParams(location.hash.split('?')[1]).get('id'),f=entries.get(resolveId(id));
+ root.replaceChildren();if(!f){root.append(el('h2','Match not available yet'),el('p','Refresh the schedule or return to all matches.','muted'));return}
  const hasScore=Number.isFinite(f.homeScore)&&Number.isFinite(f.awayScore),final=window.HubMatchRecords.final(f),opp=window.MunsterCrests.opponent(f),mun=window.MunsterCrests.resolve('Munster'),first=String(f.home||f.title.split(/\s+(?:v\.?|vs\.?|versus|@|at|–|—)\s+/i)[0]),sides=f.provider?[window.MunsterCrests.resolve(f.home)||{name:f.home,initials:f.home.slice(0,3).toUpperCase()},window.MunsterCrests.resolve(f.away)||{name:f.away,initials:f.away.slice(0,3).toUpperCase()}]:window.MunsterCrests.resolve(first)?.name==='Munster'?[mun,opp]:[opp,mun],dt=(opts)=>new Date(f.date).toLocaleString('en-IE',{timeZone:'Europe/Dublin',...opts});root.append(el('span',f.competition==='europe'?'CHAMPIONS CUP':'URC','pill'),el('p',f.provider?(final?'FINAL SCORE':window.HubMatchRecords.changed(f)?window.HubMatchRecords.label(f).toUpperCase()+(f.feedStatus==='source'?'':' · LAST RECORDED'):f.feedStatus==='source'?(f.live?'LIVE'+(f.minute!=null?' · '+f.minute+'′':''):final?'FINAL SCORE':({POST:'POSTPONED',CANC:'CANCELLED',INTR:'INTERRUPTED',ABD:'ABANDONED',NS:'UPCOMING MATCH'}[f.status]||f.status)):f.status==='NS'?'UPCOMING MATCH · SAVED SCHEDULE':'LAST SAVED SCORE · NOT LIVE'):final?'FINAL SCORE':Date.parse(f.date)>Date.now()?'UPCOMING MATCH':'SCHEDULED MATCH · SCORE UNAVAILABLE','section-label'));
  const hero=el('div',null,'match-hero'),side=team=>{const n=el('div',null,'match-side');n.append(window.MunsterCrests.badge(team,true),el('strong',team.name));return n},when=el('div',null,'match-when');when.append(el('b',hasScore?f.homeScore+' – '+f.awayScore:f.timeKnown?dt({hour:'2-digit',minute:'2-digit',hour12:false}):'VS','match-score-large'),el('small',dt({weekday:'short',day:'numeric',month:'short',year:'numeric'})));hero.append(side(sides[0]),when,side(sides[1]));root.append(hero,el('p',f.venue||'Venue to be confirmed','match-venue'));root.append(el('p',f.provider?(f.source==='ESPN'?'ESPN':'API-Sports')+' · '+(f.feedStatus==='source'?'last checked ':'saved at ')+(f.asOf?new Date(f.asOf).toLocaleString('en-IE',{timeZone:'Europe/Dublin'}):'unknown'):final?'Recorded final score · saved snapshot '+(f.asOf||''):(f.feedStatus==='source'?'Official calendar · check for changes':'Published or saved schedule · check for changes')+(f.timeKnown?' · Ireland time':' · Kick-off time not confirmed'),'feedstatus'));
  if(f.provider&&f.timeKnown===false)root.append(el('p','Kick-off time not confirmed','feedstatus'));
- const actions=el('div',null,'match-detail-actions');actions.append(external('Official match centre ↗',f.url?.startsWith('https://www.munsterrugby.ie/news/')?f.url:f.competition==='europe'?'https://epcrugby.com/champions-cup/clubs/munster-rugby/fixtures-results':'https://stats.unitedrugby.com/match-centre/2026-27/'),external('Tickets ↗','https://www.munsterrugby.ie/tickets/'));root.append(actions);renderUtilities(root,f,id);window.HubInsights?.render(root,f,id,sides.map(t=>t.name));window.HubTeamData?.matchInfo(root,f,sides.map(t=>t.name));
- for(const [title,copy,link,url] of [['Match information','Check the official fixture listing for broadcast details and matchday updates.','Official fixtures & results ↗','https://www.munsterrugby.ie/fixture/list/14']]){const section=el('div',null,'detail-section');section.append(el('h2',title),el('p',copy,'muted'),external(link,url));root.append(section)}
+ const actions=el('div',null,'match-detail-actions');actions.append(external('Official match centre',f.url?.startsWith('https://www.munsterrugby.ie/news/')?f.url:f.competition==='europe'?'https://epcrugby.com/champions-cup/clubs/munster-rugby/fixtures-results':'https://stats.unitedrugby.com/match-centre/2026-27/'),external('Tickets','https://www.munsterrugby.ie/tickets/'));root.dataset.ground=window.MatchNotes.ground(f);const board=el('div',null,'scoreboard');
+ board.append(...root.children);
+ root.append(board);
+ renderUtilities(root,f,id);
+ window.MatchNotes.details(root,f,sides,final);
+ window.HubInsights?.render(root,f,id,sides.map(t=>t.name));
+ window.HubTeamData?.matchInfo(root,f,sides.map(t=>t.name));
+ if(final)actions.lastElementChild.remove();
+ root.append(actions);
+
 }
-const saveKey='hub-saved-matches-v1';
-function saved(){const v=read(saveKey,[]);return Array.isArray(v)?v.filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&Number.isFinite(Date.parse(x.date))).slice(0,100):[]}
-function renderSaved(){const box=$('#saved-matches');box.replaceChildren();const rows=saved().sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));if(!rows.length){box.append(el('p','Save a match from its match centre to build your shortlist.','muted'));return}for(const m of rows){const row=el('div',null,'saved-match-row'),a=el('a',m.title);a.href='#match?'+new URLSearchParams({id:m.id});a.append(el('small',new Date(m.date).toLocaleDateString('en-IE',{dateStyle:'medium',timeZone:'Europe/Dublin'})));const b=el('button','Remove');b.onclick=()=>{write(saveKey,saved().filter(x=>x.id!==m.id));renderSaved()};row.append(a,b);box.append(row)}}
-function renderUtilities(root,f,id){const bar=el('div',null,'match-utility'),save=el('button',saved().some(x=>x.id===id)?'Saved ✓':'Save match');save.setAttribute('aria-pressed',String(saved().some(x=>x.id===id)));save.onclick=()=>{const list=saved(),exists=list.some(x=>x.id===id);write(saveKey,exists?list.filter(x=>x.id!==id):[...list,{id,title:f.title,date:f.date,fixture:{...f,feedStatus:'saved',live:false}}].slice(-100));renderMatch();renderSaved()};bar.append(save);const share=el('button','Share match');share.onclick=async()=>{const url=new URL(location.href);url.hash='match?'+new URLSearchParams({id});try{if(navigator.share){await navigator.share({title:f.title,url:url.href});return}await navigator.clipboard.writeText(url.href);share.textContent='Link copied'}catch(e){if(e?.name!=='AbortError'){share.textContent='Copy link';window.prompt('Copy match link',url.href)}}};bar.append(share);
- if(window.HubMatchRecords.upcoming(f)){const a=el('a',f.timeKnown?'Add to calendar':'Save date (TBC)');a.href='/match.ics?'+new URLSearchParams({title:f.title,start:f.timeKnown?new Date(f.date).toISOString():f.date.slice(0,10),venue:f.venue||'',reminder:reminderValue()});bar.append(a)}
- root.append(bar)}
+function renderUtilities(root,f,id){
+ const bar=el('div',null,'match-utility');
+ const share=el('button','Share match');
+ share.onclick=async()=>{
+  const url=new URL(location.href);
+  url.hash='match?'+new URLSearchParams({id});
+  try{
+   if(navigator.share){await navigator.share({title:f.title,url:url.href});return}
+   await navigator.clipboard.writeText(url.href);
+   share.textContent='Link copied';
+  }catch(e){
+   if(e?.name!=='AbortError'){share.textContent='Copy link';window.prompt('Copy match link',url.href)}
+  }
+ };
+ bar.append(share);
+ if(window.HubMatchRecords.upcoming(f)){
+  const calendar=el('a',f.timeKnown?'Add to calendar':'Add date to calendar (TBC)');
+  calendar.href='/match.ics?'+new URLSearchParams({
+   title:f.title,
+   start:f.timeKnown?new Date(f.date).toISOString():f.date.slice(0,10),
+   venue:f.venue||'',reminder:reminderValue()
+  });
+  bar.append(calendar);
+ }
+ root.append(bar);
+}
 const persisted=read(recordKey,{})||{};for(const pair of (Array.isArray(persisted.aliases)?persisted.aliases:[]).slice(-200))if(Array.isArray(pair)&&pair.length===2&&pair.every(x=>typeof x==='string')&&pair[0]!==pair[1])aliases.set(pair[0],pair[1]);
-for(const m of saved())if(m.fixture?.title&&Number.isFinite(Date.parse(m.fixture.date)))entries.set(resolveId(m.id),{...m.fixture,feedStatus:'saved',live:false});
-window.addEventListener('hashchange',()=>{if(location.hash==='#saved')renderSaved()});renderSaved();
 function registerProvider(rows){for(const [id,f] of entries)if(f.provider&&f.feedStatus==='source'&&!(f.scheduleObservation&&f.status==='NS'))entries.set(id,{...f,feedStatus:'saved'});register(rows)}window.HubMatch={href,register,registerProvider,identity,get:f=>entries.get(resolveId(providerIds.get(window.HubMatchRecords.stableId(f))||identity(f)))||f,records:()=>[...entries.values()]};register(window.HubMatchRecords.restore(persisted.records));window.addEventListener('hashchange',renderMatch);window.addEventListener('hub-form-ready',renderMatch);window.addEventListener('hub-insights-ready',renderMatch);
+})();
+// Search the same local records used by the hub, including while offline.
+(()=>{
+ const dialog=$('#finder'),query=$('#query'),found=$('#found');
+ const normalize=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'');
+ const pages=[
+  ['Fixtures','#matches?view=fixtures&comp=all'],['Results','#matches?view=results&comp=all'],
+  ['URC standings','#matches?view=standings&comp=urc'],['Champions Cup standings','#matches?view=standings&comp=europe'],
+  ['Domestic rugby','#clubs'],['Squad','#teams'],['Saved stories','#saved'],['Munster TV','#media'],['News','#news'],['Supporter tools','#more']
+ ];
+ function search(){
+  const tokens=normalize(query.value.trim()).split(/\s+/);
+  const items=pages.map(([name,url])=>({name,url,section:'Quick links'}));
+  if(tokens[0]){
+   for(const game of window.HubMatch.records()){
+    items.push({name:game.title,url:window.HubMatch.href(game),section:'Matches',info:new Date(game.date).toLocaleDateString('en-IE',{dateStyle:'medium',timeZone:'Europe/Dublin'})});
+   }
+   for(const p of window.HubPlayers||[])items.push({name:p.name,info:p.position,section:'Players',url:'#player?'+new URLSearchParams({name:p.name,team:p.group})});
+   for(const c of window.HubDomesticState?.data?.table||[])items.push({name:c.team,info:$('#division').selectedOptions[0]?.textContent,section:'Follow a club in this competition',url:'#clubs?view=club',club:c.team});
+   for(const story of window.HubHeadlines||[])items.push({name:story.title,url:story.url,info:story.category,section:'News'});
+  }
+  found.replaceChildren();
+  let section='';
+  for(const item of items){
+   const text=normalize([item.name,item.info,item.section].join(' '));
+   if(!tokens.every(t=>text.includes(t)))continue;
+   if(section!==item.section){section=item.section;found.append(el('h3',section))}
+   const a=el('a');a.href=item.url;
+   if(!item.url.startsWith('#')){a.target='_blank';a.rel='noopener noreferrer'}
+   a.append(el('strong',item.name),el('small',item.info||'›'));
+   a.onclick=()=>{
+    if(item.club){
+     const select=$('#club');
+     select.value=item.club;
+     select.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(location.hash===item.url){
+     window.dispatchEvent(new Event('hashchange'));
+    }
+    dialog.close();
+   };
+   found.append(a);
+  }
+  if(!found.children.length)found.append(el('p','No matches found. Try a team, player or competition.','muted'));
+  found.scrollTop=0;
+ }
+ function show(){query.value='';search();dialog.showModal();query.focus()}
+ $('#find').onclick=show;
+ $('#saved-link').onclick=()=>{location.hash='saved'};
+ $('#cancel-search').onclick=()=>dialog.close();
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+ query.oninput=search;
+ query.onkeydown=e=>{
+  if(e.key==='Enter'||e.key==='ArrowDown'){
+   const first=found.querySelector('a');
+   if(first){e.preventDefault();e.key==='Enter'?first.click():first.focus()}
+  }
+ };
+ document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!dialog.open)show()}
+ });
+ window.addEventListener('hashchange',()=>dialog.close());
 })();

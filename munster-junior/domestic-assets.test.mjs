@@ -36,7 +36,7 @@ test('versioned domestic bootstrap is served as JavaScript through the hub serve
  const server=createAppServer({fetchImpl:async()=>{throw Error('No external requests in asset test')}});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  t.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve))});
- const response=await fetch('http://127.0.0.1:'+server.address().port+'/domestic-data.js?v=54');
+ const response=await fetch('http://127.0.0.1:'+server.address().port+'/domestic-data.js?v=55');
  assert.equal(response.status,200);
  assert.match(response.headers.get('content-type'),/^text\/javascript/);
  const source=await response.text();

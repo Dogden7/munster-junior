@@ -46,7 +46,7 @@ try{
  for(const division of Object.keys(DIVISIONS))assert.equal(await page.locator('#division option[value="'+division+'"]').count(),1);
 
  const result=page.locator('#domestic-board .domestic-game').filter({hasText:'11'}).filter({hasText:'32'}).first();
- assert.match(await result.innerText(),/11\(1T\).*32\(4T\)/s);
+ assert.match(await result.locator('.domestic-result-score').textContent(),/11\(1T\).*32\(4T\)/s);
  assert.equal(await result.locator('.score-win').evaluate(node=>getComputedStyle(node).color),'rgb(0, 128, 0)');
  assert.equal(await result.locator('.score-loss').evaluate(node=>getComputedStyle(node).color),'rgb(144, 17, 42)');
  assert.equal(await result.locator('.score-separator').evaluate(node=>getComputedStyle(node).color),'rgb(0, 0, 0)');
@@ -64,7 +64,7 @@ try{
  assert.match(await result.innerText(),/Replacements/);
  assert.equal((await result.locator('.sheet-row').filter({hasText:'Home Replacement'}).locator('.sheet-player').last().innerText()).trim(),'16\n—');
  assert.equal(sheetRequests,1);
- await page.locator('#refresh').click();
+ await page.locator('#domestic-refresh').click();
  await page.waitForFunction(()=>!window.HubDomesticState.loading&&!window.HubDomesticState.sheetLoading.size);
  assert.equal(await result.locator('details').evaluate(details=>details.open),true);
  assert.equal(sheetRequests,2);
@@ -96,14 +96,14 @@ try{
  await page.locator('[data-domestic-view=results]').click();await page.waitForFunction(()=>window.HubDomestic.getView()==='results');
  await result.locator('summary').click();await result.getByText('First Home Player',{exact:true}).waitFor();
  online=false;
- await page.locator('#refresh').click();
+ await page.locator('#domestic-refresh').click();
  await page.waitForFunction(()=>!window.HubDomesticState.loading&&!window.HubDomesticState.sheetLoading.size);
  assert.equal(await result.locator('details').evaluate(details=>details.open),true);
  assert.match(await result.innerText(),/Showing saved team sheet/);
  await page.reload();
  await page.locator('#club option[value="Bandon RFC 1st XV"]').waitFor({state:'attached'});
  assert.equal(await page.locator('#club').inputValue(),'Bandon RFC 1st XV');
- await page.locator('#domestic-board-status').filter({hasText:/saved/i}).waitFor();
+ await page.locator('#status').filter({hasText:/saved/i}).waitFor();
  await result.locator('summary').click();await result.getByText('First Home Player',{exact:true}).waitFor();
  assert.match(await result.innerText(),/Showing saved team sheet/);
  assert.deepEqual(errors,[]);

@@ -1,7 +1,29 @@
 import {snapshot} from './senior-snapshot.mjs';
 import {parseOfficialNews} from './official-site.mjs';
 const newsPage='https://www.munsterrugby.ie/news';
-const datedNews=[{title:'Ticket Update | Munster v Scarlets',url:newsPage+'/ticket-update-munster-v-scarlets',date:'2026-12-10',category:'News'},{title:"From Polytunnels To Paint Tins: Munster's Afternoon At IRD Duhallow",url:newsPage+'/polytunnels-paint-tins-munsters-afternoon-ird-duhallow',date:'2026-12-10',category:'Sustainability'},{title:'Weekend Preview',url:newsPage+'/weekend-preview-10',date:'2026-12-10',category:'Domestic'}];
+export const datedNews=[
+  {
+    "title": "Ticket & Matchday Info | Clovers v Wolfhounds",
+    "url": "https://www.munsterrugby.ie/news/ticket-matchday-info-clovers-v-wolfhounds",
+    "date": "2026-12-16T15:11:39.000Z",
+    "category": "Women",
+    "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-12/96411_3092578.jpg?h=5e621c33&itok=uKXa6ghY"
+  },
+  {
+    "title": "Ticket & Matchday Info | Munster v Scarlets",
+    "url": "https://www.munsterrugby.ie/news/ticket-matchday-info-munster-v-scarlets",
+    "date": "2026-12-15T21:40:17.000Z",
+    "category": "News",
+    "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-12/92849_2805269%20%283%29.jpg?h=434ec123&itok=zBYJf4mO"
+  },
+  {
+    "title": "Squad Update | Munster v Scarlets",
+    "url": "https://www.munsterrugby.ie/news/squad-update-munster-v-scarlets",
+    "date": "2026-12-15T14:00:43.000Z",
+    "category": "News",
+    "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-12/DJOM5845.jpg?h=a3f1e2bc&itok=-pmUmHlq"
+  }
+];
 const feeds={
  urc:'https://www.munsterrugby.ie/munster-rugby-calendar',
  europe:'https://www.munsterrugby.ie/munster-rugby-europe-calendar',
@@ -75,7 +97,7 @@ export function createSeniorLoader(fetchImpl=fetch,{scheduleLoader=async()=>null
    if(kind==='urc'&&items.filter(x=>Date.parse(x.date)>Date.parse(snapshot.asOf)).length<snapshot.schedule.length)throw Error('Incomplete URC calendar');
    const v={items,checkedAt:new Date().toISOString(),status:'source',source:feeds[kind]};cache.set(kind,v);return v;
   }catch{
-   const value=old?{...old,status:'saved'}:kind==='urc'?{items:snapshot.schedule,checkedAt:snapshot.asOf,status:'published-schedule',source:snapshot.fixtureSource}:kind==='europe'?{items:savedEurope.map(x=>({...x,timeKnown:true})),checkedAt:'2026-07-10',status:'published-schedule',source:published}:{items:datedNews,checkedAt:'2026-12-10',status:'published-news',source:newsPage};retry.set(kind,{until:Date.now()+300000,value});return value;
+   const value=old?{...old,status:'saved'}:kind==='urc'?{items:snapshot.schedule,checkedAt:snapshot.asOf,status:'published-schedule',source:snapshot.fixtureSource}:kind==='europe'?{items:savedEurope.map(x=>({...x,timeKnown:true})),checkedAt:'2026-07-10',status:'published-schedule',source:published}:{items:datedNews,checkedAt:'2026-12-16',status:'published-news',source:newsPage};retry.set(kind,{until:Date.now()+300000,value});return value;
   }finally{pending.delete(kind)}})();pending.set(kind,p);return p;
  }
  return async()=>Object.fromEntries(await Promise.all(Object.keys(feeds).map(async kind=>[kind,await get(kind)])));
