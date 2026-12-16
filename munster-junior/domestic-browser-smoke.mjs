@@ -62,7 +62,7 @@ try{
  await result.getByText('First Home Player',{exact:true}).waitFor();
  await result.getByText('First Away Player',{exact:true}).waitFor();
  assert.match(await result.innerText(),/Replacements/);
- assert.equal(await result.locator('.sheet-row').filter({hasText:'Home Replacement'}).locator('.sheet-player').last().innerText(),'16\n—');
+ assert.equal((await result.locator('.sheet-row').filter({hasText:'Home Replacement'}).locator('.sheet-player').last().innerText()).trim(),'16\n—');
  assert.equal(sheetRequests,1);
  await page.locator('#refresh').click();
  await page.waitForFunction(()=>!window.HubDomesticState.loading&&!window.HubDomesticState.sheetLoading.size);
