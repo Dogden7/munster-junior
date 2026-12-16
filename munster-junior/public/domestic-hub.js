@@ -1,20 +1,163 @@
-(()=>{'use strict';
-const q=s=>document.querySelector(s),el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
-let state={data:null,division:'1',club:'',label:'Loading competition…'},view='fixtures',generation=0;
-function table(rows){const wrap=el('div',null,'season-table-scroll'),t=el('table',null,'season-table domestic-table'),head=el('thead'),tr=el('tr');for(const h of ['#','Club','P','W','D','L','BP','Pts']){const c=el('th',h);c.scope='col';tr.append(c)}head.append(tr);t.append(head);const body=el('tbody');for(const r of rows){const row=el('tr');if(r.team===state.club)row.classList.add('munster-row');for(const v of [r.position,r.team,r.played,r.won,r.drawn,r.lost,r.bonus,r.points])row.append(el('td',v??'—'));body.append(row)}t.append(body);wrap.append(t);return wrap}
-function teamSheet(m,division){const details=el('details',null,'domestic-sheet'),summary=el('summary','Team sheet'),content=el('div',null,'sheet-body');details.append(summary,content);let loaded=false,loading=false;
- details.addEventListener('toggle',async()=>{if(!details.open||loaded||loading)return;loading=true;content.textContent='Checking published team sheet…';try{const r=await fetch('/api/teamsheet?'+new URLSearchParams({division,id:m.fixtureId}),{signal:AbortSignal.timeout(22000)});if(!r.ok)throw Error();const v=await r.json();if(v.division!==division||String(v.fixtureId)!==String(m.fixtureId)||!Array.isArray(v.home)||!Array.isArray(v.away))throw Error();content.replaceChildren();if(v.stale)content.append(el('p','Saved team sheet','feedstatus'));const grid=el('div',null,'sheet-grid');for(const [team,players] of [[m.home,v.home],[m.away,v.away]]){const side=el('div');side.append(el('h3',team));if(!players.length)side.append(el('p','Not published','muted'));for(const p of players){const line=el('div',null,'sheet-player');line.append(el('b',p.number),el('span',p.name));side.append(line)}grid.append(side)}content.append(grid);loaded=true}catch{content.replaceChildren(el('p','Team sheet unavailable. Close and reopen to retry.','muted'))}finally{loading=false}});
- return details}
-function row(m,division){const a=el('article',null,'domestic-game');a.append(el('small',m.date+' · '+(m.venue||'Venue TBC'),'muted'));for(const [team,score] of [[m.home,m.homeScore],[m.away,m.awayScore]]){const line=el('div',null,'domestic-team');line.append(el('strong',team),el('b',m.type==='results'?(score??'—'):''));a.append(line)}if(m.type==='fixtures')a.append(el('small',m.time||'Kick-off TBC','feedstatus'));if(m.comment)a.append(el('small',m.comment,'muted'));if(m.type==='results'&&/^\d{1,12}$/.test(String(m.fixtureId)))a.append(teamSheet(m,division));return a}
-function render(){const root=q('#domestic-board');root.replaceChildren();q('#domestic-board-status').textContent=state.label;for(const b of document.querySelectorAll('[data-domestic-view]'))b.setAttribute('aria-pressed',String(b.dataset.domesticView===view));q('#club-profile').hidden=view!=='club';q('#domestic-content').hidden=view==='club';if(view==='club')return;
- const d=state.data;if(!d){root.append(el('p','Competition data unavailable. Refresh or open the official competition directory.','muted'));return}
- if(view==='table'){const groups=[...new Set(d.table.map(r=>r.group||''))];for(const g of groups){if(g)root.append(el('h3',g));root.append(table(d.table.filter(r=>(r.group||'')===g)))}return}
- const items=d.matches.filter(m=>m.type===view&&(!state.club||m.home===state.club||m.away===state.club)).sort((a,b)=>(Date.parse(a.date)-Date.parse(b.date))*(view==='results'?-1:1));if(!items.length){root.append(el('p','No published '+view+' for this selection.','muted'));return}
- let last='';for(const m of items){if(last!==m.date){last=m.date;root.append(el('h3',m.date,'domestic-date'))}root.append(row(m,state.division))}
-}
-function setView(v){view=['fixtures','results','table','club'].includes(v)?v:'fixtures';render()}
-window.HubDomestic={update(s){state=s;generation++;render()},setView};
-document.querySelectorAll('[data-domestic-view]').forEach(b=>b.onclick=()=>setView(b.dataset.domesticView));
-function route(){if(location.hash.startsWith('#clubs?'))setView(new URLSearchParams(location.hash.split('?')[1]).get('view'))}
-window.addEventListener('hashchange',route);if(window.HubDomesticState)state=window.HubDomesticState;route();render();
+(()=>{
+ 'use strict';
+ const query=selector=>document.querySelector(selector);
+ const element=(tag,text,className)=>{
+  const node=document.createElement(tag);
+  if(text!==undefined&&text!==null)node.textContent=text;
+  if(className)node.className=className;
+  return node;
+ };
+ let state={data:null,division:'1',club:'',label:'Loading competition…',sheets:{},openSheets:new Set(),sheetLoading:new Set(),sheetErrors:{}};
+ let view='results';
+ const views=['results','fixtures','table','club'];
+ const shortName=name=>String(name??'').replace(/ RFC 1st XV$/,'');
+ const has=(collection,key)=>collection instanceof Set?collection.has(key):Array.isArray(collection)?collection.includes(key):!!collection?.[key];
+ const points=raw=>/^\d+/.exec(String(raw??''))?.[0]||String(raw??'')||'—';
+ function clubName(name){
+  const fullName=String(name??'');
+  const club=element('span',null,'club-name');
+  const logo=window.MJ_LOGOS?.[fullName]||window.MJ_LOGOS?.[fullName.replace(/ (?:2nd|3rd) XV$/,' 1st XV')];
+  if(logo){
+   const image=element('img',null,'club-crest');
+   image.src=logo;image.alt='';image.width=36;image.height=36;
+   club.append(image);
+  }else{
+   const initials=shortName(fullName).split(/\s+/).slice(0,2).map(word=>word[0]||'').join('');
+   const badge=element('span',initials,'club-initials');
+   badge.setAttribute('aria-hidden','true');club.append(badge);
+  }
+  club.append(element('span',shortName(fullName)));
+  return club;
+ }
+ function scoreWithTries(raw,className){
+  const score=element('span',points(raw),className);
+  const tries=/\(\s*(\d+)/.exec(String(raw??''))?.[1];
+  if(tries!==undefined)score.append(element('span','('+tries+'T)','try-count'));
+  return score;
+ }
+ function resultScore(match){
+  const score=element('span',null,'domestic-result-score');
+  const home=points(match.homeScore),away=points(match.awayScore);
+  const comparable=/^\d+$/.test(home)&&/^\d+$/.test(away);
+  const homeWins=comparable&&Number(home)>Number(away),awayWins=comparable&&Number(away)>Number(home);
+  const homeClass=homeWins?'score-win':awayWins?'score-loss':'score-draw';
+  const awayClass=awayWins?'score-win':homeWins?'score-loss':'score-draw';
+  score.append(scoreWithTries(match.homeScore,homeClass),element('span',' – ','score-separator'),scoreWithTries(match.awayScore,awayClass));
+  return score;
+ }
+ function table(rows){
+  const wrap=element('div',null,'season-table-scroll domestic-table-wrap');
+  const table=element('table',null,'season-table domestic-table'),head=element('thead'),header=element('tr');
+  for(const label of ['#','Club','P','W','D','L','BP','Pts']){
+   const cell=element('th',label);cell.scope='col';header.append(cell);
+  }
+  head.append(header);table.append(head);
+  const body=element('tbody');
+  for(const standing of rows){
+   const row=element('tr');
+   if(standing.team===state.club)row.classList.add('favorite','munster-row');
+   row.append(element('td',standing.position));
+   const name=element('td');name.append(clubName(standing.team));row.append(name);
+   for(const value of [standing.played,standing.won,standing.drawn,standing.lost,standing.bonus,standing.points])row.append(element('td',value??'—'));
+   body.append(row);
+  }
+  table.append(body);wrap.append(table);return wrap;
+ }
+ function sheetMarkup(match,sheet){
+  const content=element('div',null,'sheet-lineup');
+  if(sheet.stale)content.append(element('p','Live connection unavailable. Showing saved team sheet.','sheet-note'));
+  const headings=element('div',null,'sheet-row sheet-headings');
+  headings.append(element('h4',shortName(match.home)),element('h4',shortName(match.away)));content.append(headings);
+  if(!sheet.home.length||!sheet.away.length){
+   const missing=element('div',null,'sheet-row sheet-missing');
+   missing.append(element('p',!sheet.home.length?'Team sheet not yet published.':''),element('p',!sheet.away.length?'Team sheet not yet published.':''));content.append(missing);
+  }
+  const numbers=[...new Set([...sheet.home,...sheet.away].map(player=>player.number))].sort((a,b)=>a-b);
+  let replacements=false;
+  for(const number of numbers){
+   if(number>15&&!replacements){replacements=true;content.append(element('h4','Replacements','sheet-divider'))}
+   const row=element('div',null,'sheet-row');
+   for(const [team,players] of [[match.home,sheet.home],[match.away,sheet.away]]){
+    const player=players.find(entry=>entry.number===number),cell=element('div',null,'sheet-player');
+    cell.setAttribute('aria-label',shortName(team));
+    cell.append(element('b',number),element('span',player?.name||'—'));row.append(cell);
+   }
+   content.append(row);
+  }
+  return content;
+ }
+ function teamSheet(match,division){
+  const id=String(match.fixtureId),details=element('details',null,'domestic-sheet team-sheet');
+  details.dataset.sheet=id;
+  const summary=element('summary','Team Sheet'),content=element('div',null,'sheet-content sheet-body');
+  details.append(summary,content);
+  const sheet=state.sheets?.[id];
+  if(sheet&&Array.isArray(sheet.home)&&Array.isArray(sheet.away))content.append(sheetMarkup(match,sheet));
+  if(has(state.sheetLoading,id))content.append(element('p','Checking published team sheet…','sheet-loading'));
+  else if(state.sheetErrors?.[id])content.append(element('p',state.sheetErrors[id],'sheet-error'));
+  else if(!sheet)content.append(element('p','Loading team sheet…'));
+  details.open=has(state.openSheets,id);
+  details.addEventListener('toggle',()=>{
+   if(!details.isConnected||details.open===has(state.openSheets,id))return;
+   document.dispatchEvent(new CustomEvent('hub-domestic-sheet-toggle',{detail:{division,id,open:details.open}}));
+  });
+  return details;
+ }
+ function matchRow(match,division=state.division,options={}){
+  const card=element('article',null,'domestic-game');
+  const home=element('div',null,'domestic-team'),away=element('div',null,'domestic-team away');
+  home.append(clubName(match.home));away.append(clubName(match.away));
+  const score=element('div',null,'domestic-score');
+  if(match.type==='results')score.append(resultScore(match));
+  else score.textContent=match.time||'TBC';
+  const venue=match.venue||'Venue TBC';
+  const meta=element('div',venue+(match.comment?' · '+match.comment:''),'domestic-meta');
+  card.append(home,score,away,meta);
+  if(options.teamSheet!==false&&match.type==='results'&&/^\d{1,12}$/.test(String(match.fixtureId)))card.append(teamSheet(match,division));
+  return card;
+ }
+ function render(){
+  const root=query('#domestic-board');
+  root.replaceChildren();
+  query('#domestic-board-status').textContent=state.label||'';
+  for(const button of document.querySelectorAll('[data-domestic-view]'))button.setAttribute('aria-pressed',String(button.dataset.domesticView===view));
+  query('#club-profile').hidden=view!=='club';
+  query('#domestic-content').hidden=view==='club';
+  if(view==='club')return;
+  if(!state.data){root.append(element('p','No saved data for this league. Reconnect and tap Refresh.','domestic-empty'));return}
+  if(view==='table'){
+   const groups=[...new Set(state.data.table.map(standing=>standing.group||''))];
+   for(const group of groups){
+    root.append(element('h3',group||'The standings','domestic-heading'));
+    root.append(table(state.data.table.filter(standing=>(standing.group||'')===group)));
+   }
+   return;
+  }
+  const matches=state.data.matches.filter(match=>match.type===view&&(!state.club||match.home===state.club||match.away===state.club)).sort((a,b)=>(Date.parse(a.date)-Date.parse(b.date))*(view==='results'?-1:1));
+  if(!matches.length){root.append(element('p','No '+view+' published for this selection.','domestic-empty'));return}
+  let lastDate='';
+  for(const match of matches){
+   if(lastDate!==match.date){lastDate=match.date;root.append(element('h3',match.date,'domestic-date'))}
+   root.append(matchRow(match,state.division));
+  }
+ }
+ function setView(value){view=views.includes(value)?value:'results';render()}
+ function route(){
+  if(location.hash.slice(1).split('?')[0]==='clubs')setView(new URLSearchParams(location.hash.split('?')[1]).get('view'));
+ }
+ window.HubDomestic={
+  update(next){state=next;render()},
+  setView,clubName,resultScore,matchRow,sheetMarkup,shortName,
+  getView:()=>view
+ };
+ for(const button of document.querySelectorAll('[data-domestic-view]')){
+  button.onclick=()=>{
+   const params=new URLSearchParams(location.hash.split('?')[1]);params.set('view',button.dataset.domesticView);
+   const next='#clubs?'+params;
+   if(location.hash===next)setView(button.dataset.domesticView);else location.hash=next;
+  };
+ }
+ window.addEventListener('hashchange',route);
+ if(window.HubDomesticState)state=window.HubDomesticState;
+ route();render();
 })();

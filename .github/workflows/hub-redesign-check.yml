@@ -17,9 +17,13 @@ jobs:
       - run: npm install --prefix munster-junior --no-save --no-package-lock playwright@1.58.2
       - run: npx --prefix munster-junior playwright install --with-deps chromium webkit
       - name: Mobile Chromium smoke
-        run: node munster-junior/browser-smoke.mjs
+        run: |
+          node munster-junior/browser-smoke.mjs
+          node munster-junior/domestic-browser-smoke.mjs
       - name: Mobile WebKit smoke
-        run: node munster-junior/browser-smoke.mjs
+        run: |
+          node munster-junior/browser-smoke.mjs
+          node munster-junior/domestic-browser-smoke.mjs
         env:
           SMOKE_BROWSER: webkit
       - name: Read-only deployed feed health check
