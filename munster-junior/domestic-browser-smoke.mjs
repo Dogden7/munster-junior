@@ -56,6 +56,7 @@ try{
  assert.equal(await draw.locator('.score-draw').count(),2);
  assert.equal(await result.locator('.club-crest').first().evaluate(image=>image.src.startsWith('data:image/')),true);
  assert.equal(await result.locator('.domestic-team').first().innerText(),'Bandon');
+ assert.equal(await page.evaluate(()=>window.HubDomestic.clubName('Bandon RFC 2nd XV').querySelector('img')?.src===window.MJ_LOGOS['Bandon RFC 1st XV']),true,'reserve teams reuse the original first-XV crest');
 
  await result.locator('summary').click();
  await result.getByText('First Home Player',{exact:true}).waitFor();

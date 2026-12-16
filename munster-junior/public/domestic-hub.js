@@ -11,7 +11,11 @@
  let view='results';
  const views=['results','fixtures','table','club'];
  const shortName=name=>String(name??'').replace(/ RFC 1st XV$/,'');
- const has=(collection,key)=>collection instanceof Set?collection.has(key):Array.isArray(collection)?collection.includes(key):!!collection?.[key];
+ function has(collection,key){
+  if(collection instanceof Set)return collection.has(key);
+  if(Array.isArray(collection))return collection.includes(key);
+  return !!collection?.[key];
+ }
  const points=raw=>/^\d+/.exec(String(raw??''))?.[0]||String(raw??'')||'—';
  function clubName(name){
   const fullName=String(name??'');
