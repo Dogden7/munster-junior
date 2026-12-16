@@ -188,12 +188,7 @@ body .filters button[aria-pressed=true],body .news-controls button[aria-pressed=
 #fixture-status,#form-status,#result-status,.card .feedstatus{font-size:12px;line-height:1.55}
 [data-page=clubs]>.heading h2{font-size:18px}
 [data-page=clubs]>.heading{margin-bottom:9px}
-[data-page=clubs]>.heading+.card{margin-bottom:18px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 [data-page=clubs] label{min-width:0}
-[data-page=clubs] #status{grid-column:1/-1;margin:0}
-#domestic-board .domestic-game{padding:15px 3px}
-#domestic-board .domestic-team{padding:6px 0}
-#domestic-board .domestic-date{background:var(--paper);color:var(--muted);padding:10px;font-size:13px;margin:16px 0 0;border-radius:7px}
 .season-table td:last-child{font-weight:750}
 .season-table .munster-row td{background:var(--tint)}
 #match-detail{max-width:740px;margin:auto}
@@ -291,7 +286,6 @@ body .filters button[aria-pressed=true],body .news-controls button[aria-pressed=
  #fixtures .fixture-team strong{font-size:13px}
  #fixtures .form-dots span{width:14px;height:14px;font-size:9px}
  #fixtures .fixture-team{gap:5px}
- [data-page=clubs]>.heading+.card{grid-template-columns:1fr}
  #match-detail .match-when b{font-size:30px}
  .tools .tickets svg{display:none}
 }
@@ -323,7 +317,6 @@ body .filters button[aria-pressed=true],body .news-controls button[aria-pressed=
 #home-form-status{color:var(--muted);font-size:11px;line-height:1.55;margin-bottom:0}
 .menu-group h2{padding:16px 16px 10px}
 .menu-group .menu-row{padding:15px 16px}
-#domestic-board .domestic-team{display:grid;grid-template-columns:28px 1fr auto;align-items:center}
 .previous-fixtures{margin:14px 0}
 .previous-fixtures summary{font-weight:650;color:var(--accent);font-size:14px;cursor:pointer}
 .media-hero{margin:10px 0 24px;background:linear-gradient(90deg,#0d1934 0%,#111b36a3 68%,#0002),url("https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-12/DJOM5845.jpg?h=a3f1e2bc&itok=-pmUmHlq") center 30%/cover}
@@ -352,4 +345,79 @@ body .filters button[aria-pressed=true],body .news-controls button[aria-pressed=
  #domestic-board .domestic-score{font-size:17px}
  #domestic-board .domestic-result-score>span:not(.score-separator){display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle}
  #domestic-board .try-count{font-size:11px}
+}
+
+/* Domestic match centre */
+[data-page=clubs] .pagehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+[data-page=clubs] .pagehead h1{margin:0}
+[data-page=clubs] .pagehead a{color:var(--accent);font-size:13px;font-weight:650}
+.domestic-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:24px;align-items:start}
+.domestic-controls.card{display:grid;gap:16px;margin:0;padding:18px}
+.domestic-controls label,.domestic-controls select{width:100%;margin:0;min-width:0}
+.domestic-controls .domestic-update{margin:0;border-top:1px solid var(--line);padding-top:8px;line-height:1.5}
+.domestic-controls #status{font-size:12px}
+#domestic-refresh{color:var(--accent)}
+.domestic-main{min-width:0}
+.domestic-main .match-tabs{margin:0 0 12px}
+.domestic-main .match-tabs button{border:0}
+#domestic-board .domestic-date{
+ scroll-margin-top:155px;background:var(--paper);color:var(--ink);
+ padding:10px 14px;font-size:14px;margin:16px 0 0;border-radius:7px;
+}
+#domestic-board .domestic-date:first-child{margin-top:0}
+#domestic-board .domestic-team{min-width:0;overflow-wrap:break-word}
+#domestic-board .club-name>span:last-child{overflow-wrap:break-word}
+#domestic-board .domestic-game{scroll-margin-top:155px}
+#domestic-board .domestic-sheet summary{color:var(--accent)}
+#domestic-board .sheet-row{padding-inline:10px}
+#domestic-board .sheet-row:nth-child(even){background:var(--paper);border-radius:5px}
+#domestic-board .sheet-row.sheet-headings{background:none}
+#domestic-board .sheet-headings h4{font-size:14px}
+#domestic-board .sheet-player{padding-block:7px}
+:root[data-theme=dark] #domestic-board .score-win{color:#56da9a}
+:root[data-theme=dark] #domestic-board .score-loss{color:#ff879d}
+:root[data-theme=dark] #domestic-board :is(.score-separator,.score-draw){color:var(--ink)}
+@media(min-width:541px){
+ #domestic-board .domestic-game{
+  grid-template-columns:minmax(0,1fr) 154px minmax(0,1fr);
+  gap:4px 12px;border:0;border-bottom:1px solid var(--line);
+  padding:15px 10px 11px;margin:0;border-radius:0;
+ }
+ #domestic-board .domestic-game:last-child{border-bottom:0}
+ #domestic-board .domestic-score{text-align:center;font-size:21px}
+ #domestic-board .domestic-team{text-align:right}
+ #domestic-board .domestic-team .club-name{flex-direction:row-reverse;gap:12px}
+ #domestic-board .domestic-team.away{text-align:left}
+ #domestic-board .domestic-team.away .club-name{flex-direction:row}
+ #domestic-board .domestic-meta{grid-row:2;border:0;align-self:start;padding:5px 0;font-size:12px}
+ #domestic-board .domestic-game:has(details) .domestic-meta{margin-inline:104px}
+ #domestic-board .domestic-sheet{grid-row:2;border:0;padding:0}
+ #domestic-board .domestic-sheet summary{width:fit-content;margin-left:auto;padding:5px 0;font-size:12px}
+ #domestic-board .domestic-sheet[open] .sheet-content{margin-top:12px;border-top:1px solid var(--line);padding-top:16px}
+ #domestic-board .domestic-game:hover{background:color-mix(in srgb,var(--paper) 50%,var(--surface))}
+}
+@media(min-width:760px) and (max-width:939px){
+ .domestic-controls.card{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+}
+@media(min-width:940px){
+ body main>[data-page=clubs]:not([hidden]){max-width:1176px}
+ [data-page=clubs] .pagehead{margin-bottom:20px;padding:0}
+ .domestic-layout{grid-template-columns:clamp(268px,26vw,312px) minmax(0,1fr);gap:24px}
+ .domestic-controls.card{padding:21px;gap:20px}
+ .domestic-controls select{height:45px}
+ .domestic-main .match-tabs{position:sticky;top:calc(78px + env(safe-area-inset-top));z-index:3;background:var(--paper)}
+ .domestic-main .match-tabs button:not([aria-pressed=true]):hover{color:var(--ink);background:var(--surface)}
+ #domestic-board .domestic-date{font-size:15px}
+ #domestic-board .domestic-table td{font-size:14px}
+ #domestic-board .domestic-table th{font-size:12px}
+ #domestic-board .domestic-table tbody tr:hover{background:var(--paper)}
+}
+@media(min-width:940px) and (min-height:540px){
+ .domestic-controls.card{position:sticky;top:calc(96px + env(safe-area-inset-top))}
+}
+@media(max-width:759px){
+ [data-page=clubs] .pagehead a{font-size:12px}
+ .domestic-controls.card{padding:14px;gap:12px}
+ #date-picker{display:none}
+ #domestic-board .sheet-row{padding-inline:3px}
 }

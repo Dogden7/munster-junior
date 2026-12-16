@@ -120,9 +120,25 @@
   if(options.teamSheet!==false&&match.type==='results'&&/^\d{1,12}$/.test(String(match.fixtureId)))card.append(teamSheet(match,division));
   return card;
  }
+ const datePicker=query('#domestic-date');
+ datePicker.onchange=()=>{
+  const heading=query('#domestic-board').querySelectorAll('.domestic-date')[datePicker.selectedIndex-1];
+  if(heading){
+   heading.scrollIntoView({block:'start'});
+   heading.focus({preventScroll:true});
+  }
+  datePicker.selectedIndex=0;
+ };
+ for(const selector of ['#division','#club']){
+  query(selector).addEventListener('change',()=>{
+   if(query('.domestic-main').getBoundingClientRect().top<0)window.scrollTo(0,0);
+  });
+ }
  function render(){
   const root=query('#domestic-board');
   root.replaceChildren();
+  query('#date-picker').hidden=true;
+  datePicker.replaceChildren(new Option('Select a date',''));
   query('#domestic-board-status').textContent=state.label||'';
   for(const button of document.querySelectorAll('[data-domestic-view]'))button.setAttribute('aria-pressed',String(button.dataset.domesticView===view));
   query('#club-profile').hidden=view!=='club';
@@ -141,9 +157,16 @@
   if(!matches.length){root.append(element('p','No '+view+' published for this selection.','domestic-empty'));return}
   let lastDate='';
   for(const match of matches){
-   if(lastDate!==match.date){lastDate=match.date;root.append(element('h3',match.date,'domestic-date'))}
+   if(lastDate!==match.date){
+    lastDate=match.date;
+    const heading=element('h3',match.date,'domestic-date');
+    heading.tabIndex=-1;
+    root.append(heading);
+    datePicker.add(new Option(match.date,match.date));
+   }
    root.append(matchRow(match,state.division));
   }
+  query('#date-picker').hidden=datePicker.options.length<3;
  }
  function setView(value){view=views.includes(value)?value:'results';render()}
  function route(){

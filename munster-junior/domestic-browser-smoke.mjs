@@ -58,6 +58,29 @@ try{
  assert.equal((await result.locator('.domestic-team').first().innerText()).trim(),'Bandon');
  assert.equal(await page.evaluate(()=>window.HubDomestic.clubName('Bandon RFC 2nd XV').querySelector('img')?.src===window.MJ_LOGOS['Bandon RFC 1st XV']),true,'reserve teams reuse the original first-XV crest');
 
+ // Each club wrapper contains both its badge and name. A narrow grid track
+ // used to stack letters vertically and push the away team over the score.
+ for(const width of [940,1024,1440]){
+  await page.setViewportSize({width,height:820});
+  const geometry=await result.evaluate(match=>{
+   const [home,away]=[...match.querySelectorAll('.club-name')].map(n=>n.getBoundingClientRect());
+   const score=match.querySelector('.domestic-score').getBoundingClientRect();
+   const picker=document.querySelector('.domestic-controls').getBoundingClientRect();
+   const board=document.querySelector('#domestic-board').getBoundingClientRect();
+   const name=match.querySelector('.club-name > span:last-child');
+   return {
+    sideBySide:picker.right<=board.left,
+    namesFit:home.right<=score.left && away.left>=score.right && away.right<=board.right,
+    singleLine:name.getBoundingClientRect().height<=parseFloat(getComputedStyle(name).lineHeight)+1,
+    page:document.documentElement.scrollWidth<=innerWidth+1
+   };
+  });
+  assert.deepEqual(geometry,{sideBySide:true,namesFit:true,singleLine:true,page:true},'domestic results at '+width);
+ }
+ await page.locator('#domestic-date').selectOption({label:'12 Dec 2026'});
+ assert.equal(await page.evaluate(()=>document.activeElement.textContent),'12 Dec 2026');
+ await page.setViewportSize({width:390,height:844});
+
  await result.locator('summary').click();
  await result.getByText('First Home Player',{exact:true}).waitFor();
  await result.getByText('First Away Player',{exact:true}).waitFor();
