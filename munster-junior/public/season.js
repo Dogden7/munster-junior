@@ -94,18 +94,54 @@ function render(){if(data)window.HubMatch.register(data.results.map(r=>({...r,as
 async function refresh(){if(busy)return;busy=true;try{const r=await fetch('/api/senior-season',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();const v=await r.json();if(v.table.length!==16||!Array.isArray(v.results)||!Array.isArray(v.squad))throw Error();data=v;try{localStorage.setItem(cacheKey,JSON.stringify(v))}catch{}}catch{}finally{busy=false;render();window.dispatchEvent(new Event('hub-form-ready'))}}
 q('#player-search').addEventListener('input',renderSquad);q('#position-filter').addEventListener('change',renderSquad);
 let view='fixtures';
-function applyView(){for(const b of document.querySelectorAll('[data-match-view]'))b.setAttribute('aria-pressed',String(b.dataset.matchView===view));q('#fixture-panel').hidden=view!=='fixtures';q('#season-results').hidden=view!=='results';q('#live-panel').hidden=view!=='live';q('#urc-table-panel').hidden=view!=='standings'||selected==='europe'||selected==='women';q('#europe-table-panel').hidden=view!=='standings'||selected==='urc'||selected==='women';q('#standings-empty').hidden=view!=='standings'||selected!=='women'}
+function applyView(){
+ const women=selected==='women';
+ for(const b of document.querySelectorAll('[data-match-view]'))b.setAttribute('aria-pressed',String(b.dataset.matchView===view));
+ q('#fixture-panel').hidden=women||view!=='fixtures';
+ q('#season-results').hidden=women||view!=='results';
+ q('#live-panel').hidden=women||view!=='live';
+ q('#urc-table-panel').hidden=view!=='standings'||selected==='europe'||women;
+ q('#europe-table-panel').hidden=view!=='standings'||selected==='urc'||women;
+ window.HubWomen.show(women?view:'');
+}
 function setView(v){view=['fixtures','results','standings','live'].includes(v)?v:'fixtures';applyView()}
 window.HubMatchView={set:setView};
-function readRoute(){if(!location.hash.startsWith('#matches?'))return;const p=new URLSearchParams(location.hash.split('?')[1]);if(['all','urc','europe','women'].includes(p.get('comp')))document.querySelector('[data-comp="'+p.get('comp')+'"]').click();setView(p.get('view')||'fixtures')}
-document.querySelectorAll('[data-match-view]').forEach(b=>b.onclick=()=>setView(b.dataset.matchView));document.querySelectorAll('[data-comp]').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.comp;renderResults();applyView()}));
+function readRoute(){
+ if(!location.hash.startsWith('#matches?'))return;
+ const params=new URLSearchParams(location.hash.split('?')[1]),comp=params.get('comp');
+ if(['all','urc','europe','women'].includes(comp))document.querySelector('[data-comp="'+comp+'"]').click();
+ setView(params.get('view')||'fixtures');
+}
+function rememberView(event){
+ if(!event.isTrusted||location.hash.split('?')[0]!=='#matches')return;
+ history.replaceState(null,'','#matches?'+new URLSearchParams({view,comp:selected}));
+}
+document.querySelectorAll('[data-match-view]').forEach(b=>b.onclick=event=>{
+ setView(b.dataset.matchView);
+ rememberView(event);
+});
+document.querySelectorAll('[data-comp]').forEach(b=>b.addEventListener('click',event=>{
+ selected=b.dataset.comp;
+ renderResults();
+ applyView();
+ rememberView(event);
+}));
 q('#home-urc-link').href='#matches?view=standings&comp=urc';
 window.addEventListener('hashchange',readRoute);readRoute();applyView();
 function renderPlayer(){
  if(!location.hash.startsWith('#player?'))return;
  const params=new URLSearchParams(location.hash.split('?')[1]),team=squadGroups.includes(params.get('team'))?params.get('team'):'men';
  const root=q('#player-detail'),directory=squadDirectory(team),player=squadPlayers(team).find(entry=>playerKey(entry.name)===playerKey(params.get('name')));
- q('#player-back').href='#teams?'+new URLSearchParams({team});
+ const back=q('#player-back'),match=params.get('match'),place=params.get('place');
+ const fromSheet=match&&/^(pitch|list)-\d+$/.test(place);
+ back.textContent=fromSheet?'← Back to team sheet':'← Squad';
+ back.href=fromSheet?'#match?'+new URLSearchParams({id:match,lineup:place}):'#teams?'+new URLSearchParams({team});
+ back.onclick=event=>{
+  if(!fromSheet||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  if(history.state?.previousSheet===back.hash)history.back();
+  else location.replace(back.href);
+ };
  root.replaceChildren();
  if(!player){
   root.append(el('h2','Player unavailable'),el('p','Refresh the squad or return to the directory.','muted'));
@@ -120,5 +156,11 @@ function renderPlayer(){
  window.HubTeamData.playerInfo(root,player.name);
  root.append(el('p','Career totals and live player statistics are unavailable. The official profile has further career information.','muted'));
 }
-window.addEventListener('hashchange',()=>{renderPlayer();if(location.hash==='#teams')renderSquad()});q('#refresh').addEventListener('click',refresh);render();refresh();refreshStandings();formLabel();refreshForm();q('#refresh').addEventListener('click',refreshForm);setInterval(()=>{if(!document.hidden)refreshForm()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshForm()});q('#refresh').addEventListener('click',refreshStandings);setInterval(()=>{if(!document.hidden)refreshStandings()},120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStandings()});document.querySelector('[data-match-view=standings]').addEventListener('click',refreshStandings);
+window.addEventListener('hashchange',event=>{
+ renderPlayer();
+ if(location.hash.startsWith('#player?')&&event.oldURL&&new URL(event.oldURL).hash===q('#player-back').hash&&q('#player-back').hash.startsWith('#match?')){
+  history.replaceState({previousSheet:q('#player-back').hash},'');
+ }
+ if(location.hash==='#teams')renderSquad();
+});q('#refresh').addEventListener('click',refresh);render();refresh();refreshStandings();formLabel();refreshForm();q('#refresh').addEventListener('click',refreshForm);setInterval(()=>{if(!document.hidden)refreshForm()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshForm()});q('#refresh').addEventListener('click',refreshStandings);setInterval(()=>{if(!document.hidden)refreshStandings()},120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStandings()});document.querySelector('[data-match-view=standings]').addEventListener('click',refreshStandings);
 })();

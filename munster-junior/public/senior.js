@@ -88,7 +88,7 @@ q('#next-match').addEventListener('touchend',e=>{
  if(Math.abs(x)>55&&Math.abs(x)>Math.abs(y)*1.5)moveFixture(x<0?1:-1);
  swipe=null;
 },{passive:true});
-function renderFixtures(){const target=q('#fixtures');target.replaceChildren();q('#fixture-status').textContent=filter==='women'?'Women’s calendar not integrated. See official sources below.':['urc','europe'].filter(k=>filter==='all'||filter===k).map(k=>(compName[k]||k)+': '+status(senior[k])).join(' | ');
+function renderFixtures(){const target=q('#fixtures');target.replaceChildren();if(filter==='women')return;q('#fixture-status').textContent=['urc','europe'].filter(k=>filter==='all'||filter===k).map(k=>(compName[k]||k)+': '+status(senior[k])).join(' | ');
 const past=q('#fixture-period').value==='past';let items=[...new Map(fixtures().map(x=>{const f=window.HubMatch.get(x);return [window.HubMatch.identity(f),f]})).values()].filter(x=>(filter==='all'||x.competition===filter)&&(past?Date.parse(x.date)<=Date.now()||window.HubMatchRecords.final(x):Date.parse(x.date)>Date.now()&&!window.HubMatchRecords.final(x)));if(past)items.reverse();
 if(!items.length){target.append(node('p','No fixtures available for this selection.','muted'));return}
 if(past)target.append(node('p','Past calendar entries. Confirmed scores are available in the Results tab.','feedstatus'));

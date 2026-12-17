@@ -16,7 +16,21 @@ function selectionRecords(){
 function selected(name){return selectionRecords().flatMap(({match,players})=>players.filter(p=>norm(p.name)===norm(name)).map(p=>({...p,match}))).sort((a,b)=>String(b.match.date).localeCompare(String(a.match.date)))}
 function selectedPlayers(){return [...new Map(selectionRecords().flatMap(({players})=>players.map(p=>[norm(p.name),{name:p.name,position:'',selectionOnly:true}]))).values()]}
 function avatar(name,large=false){const span=el('span',null,'player-initials'+(large?' player-detail-avatar':''));const initials=el('span',String(name).split(/\s+/).slice(0,2).map(x=>x[0]).join(''));span.append(initials);const p=profile(name);if(p?.image){const img=el('img');img.alt='';img.decoding='async';img.hidden=true;img.referrerPolicy='no-referrer';img.addEventListener('load',()=>{img.hidden=false;initials.hidden=true},{once:true});img.addEventListener('error',()=>img.remove(),{once:true});span.append(img);img.src=p.image}return span}
-function playerLink(p,team){if(canon(team)!=='munster')return el('span',p.name+(p.captain?' (C)':''));const a=el('a',p.name+(p.captain?' (C)':''));a.href='#player?'+new URLSearchParams({name:p.name});return a}
+function playerLink(p,team,part='list'){
+ const label=p.name+(p.captain?' (C)':'');
+ if(canon(team)!=='munster')return el('span',label);
+ const a=el('a',label),place=part+'-'+p.number;
+ const match=new URLSearchParams(location.hash.split('?')[1]).get('id');
+ a.dataset.place=place;
+ a.href='#player?'+new URLSearchParams({name:p.name,match,place});
+ a.onclick=event=>{
+  if(event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  // Keep the original match entry in history so native Back and the app agree.
+  const hash='#match?'+new URLSearchParams({id:match,lineup:place});
+  history.replaceState({lineupOffset:a.getBoundingClientRect().top},'',hash);
+ };
+ return a;
+}
 const positions=['Loosehead prop','Hooker','Tighthead prop','Lock','Lock','Blindside flanker','Openside flanker','Number 8','Scrum-half','Fly-half','Left wing','Inside centre','Outside centre','Right wing','Full-back'];
 function renderLineups(root,f,teams){
  const original=lookup(f,teams),v=summary(f,teams);const hasProvider=v&&Object.keys(v.lineups).length;
@@ -30,7 +44,7 @@ function renderLineups(root,f,teams){
   const pitch=el('div',null,'lineup-pitch');
   for(const group of [[1,2,3],[4,5],[6,8,7],[9,10],[11,12,13,14],[15]]){
    const row=el('div',null,'lineup-pitch-row');
-   for(const number of group){const p=players.find(x=>x.number===number);if(!p)continue;const cell=el('div',null,'lineup-player');cell.append(el('b',p.number,'lineup-number'),playerLink(p,team));row.append(cell)}pitch.append(row)
+   for(const number of group){const p=players.find(x=>x.number===number);if(!p)continue;const cell=el('div',null,'lineup-player');cell.append(el('b',p.number,'lineup-number'),playerLink(p,team,'pitch'));row.append(cell)}pitch.append(row)
   }
   content.append(pitch,el('h3','Starting XV'));
   for(const p of players.filter(p=>p.number<=15)){const line=el('div',null,'lineup-list-row'),name=el('div');name.append(playerLink(p,team),el('small',positions[p.number-1]));line.append(el('b',p.number),name);content.append(line)}

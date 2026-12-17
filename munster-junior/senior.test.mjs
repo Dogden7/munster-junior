@@ -21,3 +21,39 @@ test('senior loader accepts individually labelled provider schedule while keepin
  const load=createSeniorLoader(async()=>new Response('',{status:404}),{scheduleLoader:async kind=>kind==='urc'?schedule:null});
  const r=await load();assert.equal(r.urc.status,'partial');assert.equal(r.urc.items[0].feedStatus,'source');assert.equal(r.europe.status,'published-schedule');assert.equal(r.news.status,'published-news');
 });
+
+import {parseWomenPage} from './official-site.mjs';
+import {womenLoader,publishedWomen} from './women.mjs';
+
+const listing=(results,body='')=>'<h1 class="page-title">Senior Women '+(results?'Results':'Fixtures')+'</h1><div class="o-fixture-list__main">'+body+'</div>';
+const teaser=(status,body)=>'<div data-display-mode="teaser" data-start-time="1797623100" data-match-status="'+status+'" data-fixture-id="222" data-tbc="0"><div class="m-fixture__venue">Virgin Media Park</div>'+body+'</div>';
+const team=name=>'<div class="m-fixture__team-name--full">'+name+'</div>';
+test('senior women’s fixtures use the team-specific page, home and away order and published times',()=>{
+ const fixture=teaser('Fixture','<div class="m-fixture__venue-type"><span>Away at</span></div>'+team('Connacht Women'));
+ const [game]=parseWomenPage(listing(false,fixture));
+ assert.equal(game.home,'Connacht');assert.equal(game.away,'Munster');
+ assert.equal(game.date,'2026-12-18T19:45:00.000Z');assert.equal(game.timeKnown,true);
+ assert.equal(game.url,'https://www.munsterrugby.ie/fixture/view/222');
+ assert.deepEqual(parseWomenPage(listing(false)),[]);
+ assert.throws(()=>parseWomenPage(listing(false,fixture).replace('Senior Women','Senior Men')));
+ assert.throws(()=>parseWomenPage(listing(false,teaser('Fixture',''))));
+});
+test('women’s results preserve zero scores, avoid duplicate dates and keep Clovers separate',async()=>{
+ const final=teaser('Played',team('Munster Women')+'<div class="m-fixture__team-score js--live-fixture-score-home">17</div>'+team('Ulster Women')+'<div class="m-fixture__team-score js--live-fixture-score-away">0</div>');
+ let calls=0;
+ const get=womenLoader(async url=>{calls++;return new Response(url.includes('/result/')?listing(true,final):listing(false))});
+ const [first,second]=await Promise.all([get(),get()]);
+ assert.equal(calls,2);assert.equal(first,second);
+ assert.equal(first.status,'source');assert.equal(first.munster.length,5);
+ assert.deepEqual(first.munster.at(-1).score,[17,0]);
+ assert.equal(first.clovers.length,10);
+ assert.ok(first.clovers.every(f=>[f.home,f.away].includes('Clovers')));
+ assert.ok(first.munster.every(f=>[f.home,f.away].includes('Munster')));
+});
+test('women’s schedule distinguishes an outage from an empty official listing',async()=>{
+ const data=await womenLoader(async()=>new Response('',{status:503}))();
+ assert.equal(data.status,'unavailable');
+ assert.deepEqual(data.munster,publishedWomen.munster);
+ assert.deepEqual(data.munster.at(-1).score,[14,5]);
+ assert.equal(data.clovers[2].date,'2026-12-20T15:00:00.000Z');
+});

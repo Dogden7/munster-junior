@@ -13,3 +13,34 @@ export function parseOfficialNews(html){
  }
  if(!items.length)throw Error('Official news page format unavailable');return [...new Map(items.map(x=>[x.url,x])).values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
 }
+
+// The senior women have a separate team ID. Reject a redirect to another squad.
+export function parseWomenPage(html,results=false){
+ const title=byClass(html,'page-title','h1');
+ if(title!=='Senior Women '+(results?'Results':'Fixtures')||!html.includes('o-fixture-list__main'))throw Error('Women’s listing unavailable');
+ const items=[];
+ const cards=html.split(/(?=<div\b[^>]*\bdata-display-mode="teaser")/i).slice(1);
+ if(!cards.length&&html.includes('data-fixture-id='))throw Error('Unexpected fixture layout');
+ for(const card of cards){
+  const tag=card.split('>')[0],id=attr(tag,'data-fixture-id'),stamp=Number(attr(tag,'data-start-time'));
+  if(attr(tag,'data-match-status')!==(results?'Played':'Fixture'))continue;
+  if(!/^\d+$/.test(id)||!Number.isInteger(stamp)||stamp<1600000000||stamp>4102444800)continue;
+  const names=[...card.matchAll(/<div class="m-fixture__team-name--full">([^<]+)<\/div>/g)].map(m=>entities(m[1]).replace(/\s+(?:Senior )?Women$/i,''));
+  if(!names.length)continue;
+  const item={date:new Date(stamp*1000).toISOString(),timeKnown:attr(tag,'data-tbc')==='0',venue:byClass(card,'m-fixture__venue')||'Venue TBC',
+   competition:byClass(card,'m-fixture__competition')||'Senior Women',url:base+'/fixture/view/'+id};
+  if(results){
+   const scores=['home','away'].map(side=>entities(new RegExp('class="[^"]*js--live-fixture-score-'+side+'"[^>]*>([^<]*)<').exec(card)?.[1]));
+   if(names.length!==2||!names.includes('Munster')||!scores.every(s=>/^\d{1,3}$/.test(s)))continue;
+   [item.home,item.away]=names;
+   item.score=scores.map(Number);
+  }else{
+   const side=byClass(card,'m-fixture__venue-type');
+   if(!['Home to','Away at'].includes(side))continue;
+   [item.home,item.away]=side==='Home to'?['Munster',names[0]]:[names[0],'Munster'];
+  }
+  items.push(item);
+ }
+ if(cards.length&&!items.length)throw Error('Unrecognised women’s fixture data');
+ return items;
+}

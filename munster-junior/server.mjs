@@ -5,6 +5,7 @@ import {parse} from './data.mjs';
 import {getDivision} from './divisions.mjs';
 import {parseTeamsheet} from './teamsheets.mjs';
 import {createSeniorLoader,savedEurope,datedNews} from './senior.mjs';
+import {publishedWomen,womenLoader} from './women.mjs';
 import {calendarEvent} from './calendar.mjs';
 import {snapshot} from './senior-snapshot.mjs';
 import {createStandingsLoader} from './standings.mjs';
@@ -18,6 +19,7 @@ const caches=new Map(),requests=new Map();
 const loadMedia=createMediaLoader(fetchImpl);
 const provider=liveOptions.provider??process.env.RUGBY_DATA_PROVIDER??'espn';
 const scheduleLoader=createESPNScheduleLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false,fixtures:[...snapshot.schedule,...savedEurope.map(f=>({...f,timeKnown:true}))]});
+const loadWomen=womenLoader(fetchImpl);
 const loadSenior=createSeniorLoader(fetchImpl,{scheduleLoader});
 const loadSummary=createESPNSummaryLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false});
 const loadLive=provider==='api-sports'||Object.hasOwn(liveOptions,'key')?createLiveLoader({fetchImpl,...liveOptions}):createESPNLoader({fetchImpl,...liveOptions});
@@ -81,6 +83,11 @@ return createServer(async(req,res)=>{
   if(path==='/api/form'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const data=await loadForm();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(data));}
   if(path==='/api/standings'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const standings=await loadStandings();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify({standings}));}
   if(path==='/api/senior-season'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(snapshot));}
+  if(path==='/api/women'){
+   const data=await loadWomen();
+   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
+   return res.end(JSON.stringify(data));
+  }
   if(path==='/api/senior'){const data=await loadSenior();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(data));}
   if(path==='/api/league'||path==='/api/teamsheet'){
    try{getDivision(division);}catch{res.writeHead(400);return res.end('Invalid division');}
@@ -92,12 +99,13 @@ return createServer(async(req,res)=>{
   }
   if(path==='/api/league'){const data=await load(division);res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(data));}
   if(path==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'});return res.end('OK');}
-  const files={'/match-notes.js':'match-notes.js','/matchday.css':'matchday.css','/display.woff2':'display.woff2','/inter.woff2':'inter.woff2','/icons/munster-share.png':'icons/munster-share.png','/':'hub.html','/hub.html':'hub.html','/hub.js':'hub.js','/match-records.js':'match-records.js','/match-insights.js':'match-insights.js','/published-team-data.js':'published-team-data.js','/team-data.js':'team-data.js','/live.js':'live.js','/score-freshness.js':'score-freshness.js','/media.js':'media.js','/domestic-data.js':'domestic-data.js','/domestic-controller.js':'domestic-controller.js','/domestic.css':'domestic.css','/domestic-hub.js':'domestic-hub.js','/senior.js':'senior.js','/crests.js':'crests.js','/season.js':'season.js','/domestic':'index.html','/index.html':'index.html','/app.js':'app.js','/pwa.js':'pwa.js','/style.css':'style.css','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icons/icon-192.png':'icons/icon-192.png','/icons/icon-512.png':'icons/icon-512.png','/icons/icon-maskable-512.png':'icons/icon-maskable-512.png','/icons/apple-touch-icon.png':'icons/apple-touch-icon.png'};
+  const files={'/women.js':'women.js','/match-notes.js':'match-notes.js','/matchday.css':'matchday.css','/display.woff2':'display.woff2','/inter.woff2':'inter.woff2','/icons/munster-share.png':'icons/munster-share.png','/':'hub.html','/hub.html':'hub.html','/hub.js':'hub.js','/match-records.js':'match-records.js','/match-insights.js':'match-insights.js','/published-team-data.js':'published-team-data.js','/team-data.js':'team-data.js','/live.js':'live.js','/score-freshness.js':'score-freshness.js','/media.js':'media.js','/domestic-data.js':'domestic-data.js','/domestic-controller.js':'domestic-controller.js','/domestic.css':'domestic.css','/domestic-hub.js':'domestic-hub.js','/senior.js':'senior.js','/crests.js':'crests.js','/season.js':'season.js','/domestic':'index.html','/index.html':'index.html','/app.js':'app.js','/pwa.js':'pwa.js','/style.css':'style.css','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icons/icon-192.png':'icons/icon-192.png','/icons/icon-512.png':'icons/icon-512.png','/icons/icon-maskable-512.png':'icons/icon-maskable-512.png','/icons/apple-touch-icon.png':'icons/apple-touch-icon.png'};
   if(!files[path]){res.writeHead(404);return res.end('Not found');}
   const type=path.endsWith('.woff2')?'font/woff2':path.endsWith('.png')?'image/png':path.endsWith('.webmanifest')?'application/manifest+json':path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html';
   let content=await readFile(root+'public/'+files[path]);
   if(files[path]==='hub.html'){
    const seed={
+    women:publishedWomen,
     urc:{items:snapshot.schedule,checkedAt:snapshot.asOf,status:'published-schedule'},
     europe:{items:savedEurope.map(f=>({...f,timeKnown:true})),checkedAt:'2026-07-10',status:'published-schedule'},
     news:{items:datedNews,checkedAt:'2026-12-16',status:'published-news'}
