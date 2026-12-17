@@ -1,9 +1,5 @@
 @font-face{font-family:Terrace;src:url(/display.woff2);font-weight:800;font-display:swap}
 @font-face{font-family:Inter;src:url(/inter.woff2);font-weight:100 900;font-display:swap}
-.followed-club{display:flex;align-items:center;gap:18px;border-left:4px solid #bf1233;background:var(--surface);color:var(--ink);padding:14px 16px;margin-top:18px;border-radius:5px}
-.followed-club small,.followed-club strong{display:block;font-size:13px}
-.followed-club small{font-size:11px;color:var(--muted);margin-bottom:4px}
-.followed-club>span{margin-left:auto;font-size:23px}
 #match-detail{padding:0;background:none;border:0}
 .scoreboard{isolation:isolate;position:relative;overflow:hidden;padding:22px 10px 17px;text-align:center;border-radius:10px;color:white;background:var(--night)}
 .scoreboard .team-crest{background:white;border-radius:50%;padding:5px}
@@ -48,18 +44,24 @@ body nav a[aria-current=page]{box-shadow:inset 0 3px var(--accent);background:no
 body main{max-width:calc(1176px + 2 * var(--gutter));padding:28px var(--gutter) calc(96px + env(safe-area-inset-bottom))}
 main>[data-page]:not([data-page=home]){max-width:880px;margin:auto}
 body .heading{gap:10px;margin:0 0 15px}
-body .heading h2,body .pagehead h1,#myclub h2{color:var(--ink);font:750 22px/1.2 Inter,sans-serif;letter-spacing:-.85px}
+body .heading h2,body .pagehead h1{color:var(--ink);font:750 22px/1.2 Inter,sans-serif;letter-spacing:-.85px}
 body .heading a{color:var(--accent);font-weight:650;font-size:13px}
 .card,.menu-group,.source,.video-card,.tile{border-radius:var(--radius);box-shadow:none}
-.home-grid{display:grid;grid-template-columns:minmax(0,1.97fr) minmax(320px,1fr);grid-template-areas:'stage results' 'news table' 'video club' 'local around';gap:32px 26px;align-items:start}
+.home-grid{display:grid;grid-template-columns:minmax(0,1.97fr) minmax(320px,1fr);grid-template-areas:'stage results' 'news table' 'video around' 'local local';gap:32px 26px;align-items:start}
 .home-grid>*{min-width:0}
 .spotlight{grid-area:stage}
 .score-rail{grid-area:results}
 .home-stories{grid-area:news}
 .table-block{grid-area:table}
 .home-video{grid-area:video}
-.club-block{grid-area:club}
 .local-block{grid-area:local}
+@media(min-width:940px){
+ #recent{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ #recent>p{grid-column:1/-1;margin:0}
+ #recent .domestic-game{margin:0;gap:12px;padding:14px}
+ #recent .domestic-score{font-size:19px}
+ #recent .domestic-team{font-size:14px}
+}
 .discover{grid-area:around}
 .home-grid .card{margin:0}
 /* Fixture stage */
@@ -103,8 +105,8 @@ body .fixture-title{display:flex;align-items:center;justify-content:space-betwee
 .shortcuts a+a{border-left:1px solid var(--line)}
 .shortcuts svg{color:var(--accent)}
 /* Scores and news */
-.score-rail,.table-block,.club-block{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:21px}
-.score-rail .heading h2,.table-block h2,.club-block h2{font-size:19px}
+.score-rail,.table-block{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:21px}
+.score-rail .heading h2,.table-block h2{font-size:19px}
 .score-rail{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;gap:18px}
 .final-board{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center}
 .final-board>span{display:flex;align-items:center;gap:10px;font-weight:640;font-size:15px;grid-column:span 2}
@@ -119,7 +121,7 @@ body .fixture-title{display:flex;align-items:center;justify-content:space-betwee
 .mini-game div:last-child{margin-left:auto;text-align:right}
 .mini-game strong{font-size:14px}
 .mini-game small{color:var(--muted);font-size:12px}
-#urc-home,#myclub{border:0;padding:0}
+#urc-home{border:0;padding:0}
 #urc-home{display:flex;flex-direction:column}
 #urc-home .season-table-scroll{order:-1}
 #urc-home .formstrip{display:none}
@@ -128,8 +130,6 @@ body .fixture-title{display:flex;align-items:center;justify-content:space-betwee
 #urc-home .season-stat small{font-size:10px}
 #urc-home .season-table td{padding:8px 4px;font-size:13px}
 #urc-home .feedstatus{font-size:11px;margin:0}
-#myclub .link{display:inline-block;margin-top:10px}
-#myclub h2{font-size:18px}
 #home-news,#news-feed,#saved-articles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;border:0;padding:0;background:none}
 :is(#home-news,#news-feed,#saved-articles) .newsitem{display:block;position:relative;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);margin:0;padding:0;overflow:hidden}
 :is(#home-news,#news-feed,#saved-articles) .newsitem a{display:block;height:100%}
@@ -223,7 +223,7 @@ body .filters button[aria-pressed=true],body .news-controls button[aria-pressed=
  .tools .tickets{padding:0 10px;font-size:12px;margin-left:4px;height:36px}
  .tools .tickets svg{width:16px}
  .home-grid{grid-template-columns:minmax(0,1.55fr) minmax(270px,1fr);gap:22px 18px}
- .score-rail,.table-block,.club-block{padding:16px}
+ .score-rail,.table-block{padding:16px}
  #next-match .team-crest{width:66px;height:66px}
  #next-match .match-when b{font-size:44px}
  #next-match .match-side strong{font-size:24px}

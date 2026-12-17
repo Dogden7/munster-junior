@@ -115,6 +115,15 @@ try{
  assert.equal(await page.locator('#club').inputValue(),'Bandon RFC 1st XV');
  await page.reload();await page.locator('#domestic-board table').waitFor();
  assert.equal(await page.locator('#club').inputValue(),'Bandon RFC 1st XV');
+ await page.locator('nav [data-nav=home]').click();
+ const home=page.locator('[data-page=home]');
+ await home.waitFor();
+ assert.doesNotMatch(await home.innerText(),/My club|Follow your club/i);
+ assert.equal(await home.locator('#following,#myclub,#home-club,.followed-club').count(),0);
+ await page.locator('nav [data-nav=clubs]').click();
+ await page.locator('[data-domestic-view=club]').click();
+ await page.locator('#club-profile h2').filter({hasText:'Bandon'}).waitFor();
+ assert.equal(await page.locator('#club').inputValue(),'Bandon RFC 1st XV');
  await page.locator('[data-domestic-view=fixtures]').click();await page.waitForFunction(()=>window.HubDomestic.getView()==='fixtures');assert.match(await page.locator('#domestic-board').innerText(),/14:30/);
  await page.locator('[data-domestic-view=results]').click();await page.waitForFunction(()=>window.HubDomestic.getView()==='results');
  await result.locator('summary').click();await result.getByText('First Home Player',{exact:true}).waitFor();

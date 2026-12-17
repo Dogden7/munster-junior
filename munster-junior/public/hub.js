@@ -12,24 +12,28 @@ const pages=['home','matches','clubs','teams','news','media','more','match','pla
 let data=null,div='1',domesticState={club:''};
 const fav=()=>domesticState.club||'';
 function dateLabel(d){const t=new Date(d);return Number.isNaN(t.getTime())?'Unknown update time':t.toLocaleString('en-IE',{dateStyle:'medium',timeStyle:'short'})}
-function update(){const select=$('#club'),f=fav();select.replaceChildren(new Option('All clubs',''));for(const r of [...(data?.table||[])].sort((a,b)=>a.team.localeCompare(b.team)))select.add(new Option(r.team,r.team));select.value=f;select.disabled=!data;const label=data?(data.stale?'Saved data · ':'Source checked · ')+dateLabel(data.checkedAt):'No data available. Reconnect and refresh.';$('#status').textContent=label;const home=$('#myclub'),recent=$('#recent');home.replaceChildren();recent.replaceChildren(el('p',label,'muted'));const r=data?.table.find(x=>x.team===f);window.MatchNotes.follow($("#following"),r,data);if(r){const header=el('div',null,'club-header'),details=el('div');details.append(el('h2',r.team),el('p',(r.group?r.group+' · position ':'League position ')+r.position+' · '+r.points+' points','muted'));header.append(window.HubDomestic.clubName(r.team).firstElementChild,details);const actions=el('div',null,'club-actions');for(const [title,href] of [['Fixtures','#clubs?view=fixtures'],['Results','#clubs?view=results'],['League table','#clubs?view=table']]){const a=el('a',title);a.href=href;actions.append(a)}home.append(header,actions,el('p',label,'feedstatus'))}else{const league=$('#division');
- home.append(el('h2','Follow your club'),el('p',league.selectedOptions[0].textContent,'muted'));
- if(data?.table.length){
-  const picker=select.cloneNode(true);
-  picker.id='home-club';
-  picker.setAttribute('aria-label','Follow a club');
-  picker.options[0].textContent='Choose your club';
-  picker.value='';
-  picker.onchange=()=>{
-   select.value=picker.value;
-   select.dispatchEvent(new Event('change',{bubbles:true}));
-   home.tabIndex=-1;
-   home.focus({preventScroll:true});
-  };
-  home.append(picker);
+function update(){
+ const select=$('#club'),selected=fav();
+ select.replaceChildren(new Option('All clubs',''));
+ for(const row of [...(data?.table||[])].sort((a,b)=>a.team.localeCompare(b.team))){
+  select.add(new Option(row.team,row.team));
  }
- const a=el('a','Browse all competitions →','link');a.href='#clubs';home.append(a)
- }const matches=(data?.matches||[]).filter(m=>m.type==='results'&&(!f||m.home===f||m.away===f)).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,4);for(const m of matches)recent.append(window.HubDomestic.matchRow(m,div,{teamSheet:false}));if(!matches.length)recent.append(el('p','No results available for this selection.','muted'));renderClubProfile(r,label);window.HubDomestic?.update({...domesticState,label})}
+ select.value=selected;
+ select.disabled=!data;
+ const label=data?(data.stale?'Saved data · ':'Source checked · ')+dateLabel(data.checkedAt):'No data available. Reconnect and refresh.';
+ $('#status').textContent=label;
+ renderClubProfile(data?.table.find(row=>row.team===selected),label);
+ window.HubDomestic?.update({...domesticState,label});
+
+ // Home shows the latest results for the competition, independent of the followed club.
+ const recent=$('#recent');
+ const competition=$('#division').selectedOptions[0]?.textContent;
+ recent.replaceChildren(el('p',[competition,label].filter(Boolean).join(' · '),'muted'));
+ const matches=(data?.matches||[]).filter(m=>m.type==='results')
+  .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,4);
+ for(const match of matches)recent.append(window.HubDomestic.matchRow(match,div,{teamSheet:false}));
+ if(!matches.length)recent.append(el('p','No results available for this competition.','muted'));
+}
 document.addEventListener('hub-domestic-update',event=>{domesticState=event.detail;data=domesticState.data;div=domesticState.division;update()});
 const checks=['Check kick-off and venue','Download match ticket','Plan travel and parking','Pack scarf or jersey','Check matchday information'];function checklist(){const saved=read('hub-checklist',{});$('#checklist').replaceChildren(...checks.map((s,i)=>{const l=el('label',null,'checkrow'),input=el('input');input.type='checkbox';input.checked=!!saved[i];input.onchange=()=>{const state=read('hub-checklist',{});state[i]=input.checked;write('hub-checklist',state)};l.append(input,el('span',s));return l}))}$('#reset').onclick=()=>{write('hub-checklist',{});checklist()};checklist();
 const reminderChoice=$('#reminder-choice');

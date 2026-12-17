@@ -37,30 +37,6 @@ function latest(rows){
  a.setAttribute('aria-label',f.home+' '+f.homeScore+', '+f.away+' '+f.awayScore+'. Match centre');
  box.replaceChildren(head,a);
 }
-function follow(box,club,data){
- box.replaceChildren();
- box.hidden=!club;
- if(!club)return;
- const games=data.matches.filter(m=>[m.home,m.away].includes(club.team)).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
- const upcoming=games.find(m=>m.type==='fixtures'&&Date.parse(m.date)+86400000>Date.now());
- const f=upcoming||games.reverse().find(m=>m.type==='results');
- const card=link('','#clubs?view=club');
- card.className='followed-club';
- const label=node('div');
- label.append(node('small',data.stale?'My club · Saved':'My club'),node('strong',club.team));
- card.append(label);
- if(f){
-  const match=node('div');
-  const current=f.home===club.team;
-  const opponent=current?f.away:f.home;
-  const points=s=>String(s??'–').split('(')[0].trim();
-  const score=current?[f.homeScore,f.awayScore]:[f.awayScore,f.homeScore];
-  match.append(node('small',(upcoming?'Next':'FT')+' · '+f.date),node('strong',(upcoming?f.time||'TBC':score.map(points).join(' – '))+'  v  '+opponent));
-  card.append(match);
- }
- card.append(node('span','›'));
- box.append(card);
-}
 function comparison(root,title,names,rows){
  const section=node('section',null,'comparison');
  section.append(node('h2',title));
@@ -108,5 +84,5 @@ function details(root,f,sides,final){
  if(names.includes('Munster'))more.append(link('Munster squad →','#teams'));
  root.append(more);
 }
-window.MatchNotes={latest,follow,details,ground};
+window.MatchNotes={latest,details,ground};
 })();
