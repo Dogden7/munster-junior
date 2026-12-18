@@ -1,0 +1,462 @@
+@font-face{font-family:Terrace;src:url(/display.woff2);font-weight:800;font-display:swap}
+@font-face{font-family:Inter;src:url(/inter.woff2);font-weight:100 900;font-display:swap}
+#match-detail{padding:0;background:none;border:0}
+.scoreboard{isolation:isolate;position:relative;overflow:hidden;padding:22px 10px 17px;text-align:center;border-radius:10px;color:white;background:var(--night)}
+.scoreboard .team-crest{background:white;border-radius:50%;padding:5px}
+.scoreboard :is(.match-venue,.match-when small,.section-label,.feedstatus,.match-when b){color:white}
+.scoreboard .match-side strong{font:800 22px/1.1 Terrace,sans-serif;text-transform:uppercase}
+.scoreboard .match-when b{font:800 38px/1 Terrace,sans-serif;white-space:nowrap}
+.scoreboard .match-venue{margin:20px 0 10px;font-weight:bold}
+.scoreboard .feedstatus{font-size:11px}
+.scoreboard .pill{background:none;color:white;letter-spacing:2px}
+#match-detail .announcement-link{display:block;width:100%;min-height:44px;background:#b4102d;color:white;font-weight:750;border:none;border-radius:8px;cursor:pointer}
+#match-detail .announcement-link:hover{background:#940d26}
+#match-detail:has([data-insight="lineups"][aria-pressed="true"]) .announcement-link{display:none}
+#match-detail .match-insights{scroll-margin-top:100px}
+@media(max-width:700px){#match-detail .match-insights{scroll-margin-top:65px}}
+#match-detail .match-utility{margin:12px 0}
+.comparison,.match-links{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:16px 0;padding:18px}
+.comparison h2{font:800 24px/1.1 Terrace,sans-serif;text-transform:uppercase;text-align:center;margin:0 0 20px}
+.compare-teams,.stat-line{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:14px}
+.stat-line{margin-top:16px;font-variant-numeric:tabular-nums}
+.stat-line span{font-size:12px;color:var(--muted)}
+.split{margin-top:6px;height:6px;border-radius:3px;background:linear-gradient(to right,#627ca2 var(--share),#d5193b var(--share))}
+.split.zero{background:var(--line)}
+.compare-teams strong:first-child{border-left:4px solid #627ca2;padding-left:8px}
+.compare-teams strong:last-child{border-right:4px solid #d5193b;padding-right:8px}
+.comparison small{display:block;margin-top:20px}
+.match-links:empty{display:none}
+.match-links a{display:block;padding:13px 0;cursor:pointer;font-size:14px;font-weight:700}
+
+/* Global frame */
+:root{--night:#0b1528;--radius:15px;--gutter:clamp(16px,4vw,48px);--scarlet:#c41336}
+:root:not([data-theme=dark]){--paper:#f4f5f7;--surface:#fff;--line:#e2e5eb;--ink:#131d32;--muted:#606d80;--accent:#bb1131}
+body{font-family:Inter,system-ui,sans-serif;letter-spacing:-.13px}
+body :is(button,input,select,a){touch-action:manipulation}
+button:disabled{cursor:default}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body header{background:var(--surface);color:var(--ink);height:calc(78px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(var(--gutter),calc((100vw - 1176px)/2)) 0;border-bottom:1px solid var(--line);justify-content:space-between}
+header .brand{gap:9px;font:800 30px/.95 Terrace,sans-serif;text-transform:uppercase;letter-spacing:.15px;color:var(--ink)}
+header .brand small{font:800 9px Inter,sans-serif;color:var(--accent);letter-spacing:1.55px;margin-top:3px}
+header .team-crest{width:48px;height:48px;border-radius:50%;background:white}
+header .team-crest img{width:100%;height:100%;object-fit:contain}
+.tools{display:flex;align-items:center;gap:6px}
+.tools a,.tools button{background:none;color:var(--ink);height:42px;width:42px;display:grid;place-items:center;position:relative;padding:0;border:0;border-radius:50%}
+.tools .tickets{width:auto;padding:0 18px;font-size:14px;display:flex;gap:9px;align-items:center;border-radius:9px;background:var(--scarlet);color:white;margin-left:10px;font-weight:650}
+.tools .has-saved:after{content:'';position:absolute;top:6px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--scarlet);border:2px solid var(--surface)}
+body nav{box-shadow:0 -4px 16px #13213b08}
+body nav a[aria-current=page]{box-shadow:inset 0 3px var(--accent);background:none;border-radius:0}
+body main{max-width:calc(1176px + 2 * var(--gutter));padding:28px var(--gutter) calc(96px + env(safe-area-inset-bottom))}
+main>[data-page]:not([data-page=home]){max-width:880px;margin:auto}
+body .heading{gap:10px;margin:0 0 15px}
+body .heading h2,body .pagehead h1{color:var(--ink);font:750 22px/1.2 Inter,sans-serif;letter-spacing:-.85px}
+body .heading a{color:var(--accent);font-weight:650;font-size:13px}
+.card,.menu-group,.source,.video-card,.tile{border-radius:var(--radius);box-shadow:none}
+.home-grid{display:grid;grid-template-columns:minmax(0,1.97fr) minmax(320px,1fr);grid-template-areas:'stage results' 'news table' 'video around' 'local local';gap:32px 26px;align-items:start}
+.home-grid>*{min-width:0}
+.spotlight{grid-area:stage}
+.score-rail{grid-area:results}
+.home-stories{grid-area:news}
+.table-block{grid-area:table}
+.home-video{grid-area:video}
+.local-block{grid-area:local}
+@media(min-width:940px){
+ #recent{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ #recent>p{grid-column:1/-1;margin:0}
+ #recent .domestic-game{margin:0;gap:12px;padding:14px}
+ #recent .domestic-score{font-size:19px}
+ #recent .domestic-team{font-size:14px}
+}
+.discover{grid-area:around}
+.home-grid .card{margin:0}
+/* Fixture stage */
+.match-stage{position:relative;overflow:hidden;border-radius:18px;background:var(--night);isolation:isolate;color:white;touch-action:pan-y pinch-zoom}
+.match-stage:before,.scoreboard:before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,#0a1325de,#14091e62 46%,#0b102395 74%,#060b18eb),var(--stadium,url("https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-09/84150_2154965.jpg?h=77b383b2&itok=r2NtsLW6")) center 60%/cover}
+.match-stage:has([data-ground=cork]),[data-ground=cork] .scoreboard{--stadium:url("https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-11/90705_2632146.jpg?h=23ef4303&itok=7bEkgjtn")}
+.match-stage:has([data-ground=away]),[data-ground=away] .scoreboard{--stadium:url("https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-12/92849_2805269%20%283%29.jpg?h=434ec123&itok=zBYJf4mO")}
+.match-stage:after{content:'';pointer-events:none;position:absolute;z-index:-1;inset:0;background:linear-gradient(116deg,#b60028a6 0%,#7206284f 38%,transparent 80%)}
+body .fixture-title{display:flex;align-items:center;justify-content:space-between;margin:0;padding:16px 22px 0}
+#fixture-label{font:750 11px Inter,sans-serif;letter-spacing:1.45px;text-transform:uppercase;color:white;display:flex;align-items:center;gap:9px}
+#fixture-label:before{content:'';width:5px;height:14px;transform:skew(-16deg);background:#ff4865}
+body .fixture-title .all-scores{margin-left:auto;color:white;font:650 12px Inter,sans-serif;display:flex;align-items:center;min-height:40px;padding:0 3px}
+body .fixture-title .all-scores:hover{text-decoration:underline}
+#fixture-label.on-air:before{border-radius:50%;width:9px;height:9px;transform:none;background:#ff435e;box-shadow:0 0 0 4px #ff435e38}
+.browse{display:flex;gap:9px;margin-left:12px}
+.browse button{display:grid;place-items:center;border:1px solid #ffffff70;background:#ffffff0b;color:white;border-radius:50%;width:39px;height:39px;padding:0}
+.browse button:disabled{opacity:.42}
+#next-match{margin:0;padding:0 20px 35px;text-align:center;color:#fff;background:none;border:none}
+#next-match .pill{color:#fff;font-size:13px;font-weight:600;letter-spacing:.15px;padding:0;background:none}
+#next-match .match-hero{margin:17px auto 16px;max-width:570px;display:grid;grid-template-columns:1fr .95fr 1fr;gap:5px;align-items:start}
+#next-match .match-side{gap:10px;display:flex;min-width:0;align-items:center;flex-direction:column}
+#next-match .team-crest{border-radius:50%;background:white;width:84px;height:84px;padding:8px;display:grid;place-items:center;box-shadow:0 5px 16px #08071840}
+#next-match .team-crest img{width:100%;height:100%;object-fit:contain}
+#next-match .match-side strong{color:white;font:800 31px/1.05 Terrace,sans-serif;letter-spacing:.3px;text-transform:uppercase;text-shadow:0 2px 6px #0006}
+#next-match .match-when{display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:6px}
+#next-match .match-when b{font:800 58px/1 Terrace,sans-serif;letter-spacing:-1px;color:white}
+#next-match .match-when small{font-size:15px;font-weight:600;color:white}
+#next-match .match-when small:last-child{font-size:12px;color:#ffffffda;font-weight:500}
+#next-match .match-venue{color:white;font-size:14px;font-weight:600;text-shadow:0 1px 5px #000;margin:0 auto 20px;display:flex;justify-content:center;align-items:center;gap:6px}
+.match-venue:before{content:'';display:inline-block;width:16px;height:16px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' fill='none' stroke-width='2'%3E%3Cpath d='M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E") center/contain no-repeat;vertical-align:-3px}
+#next-match .match-actions{max-width:350px;margin:0 auto;grid-template-columns:1.15fr 1fr}
+#next-match .match-actions a:only-child{grid-column:1/-1;justify-self:center;min-width:55%}
+#next-match .match-actions a.home-lineups{background:#12192b75;border:1px solid #ffffff99;color:white}
+#next-match .match-actions a.home-lineups:after{content:none}
+#next-match .match-when b{white-space:nowrap}
+#next-match .match-actions>*{display:flex;align-items:center;justify-content:center;border-radius:9px;height:45px;padding:0 23px;font:670 14px Inter,sans-serif}
+#next-match .match-actions a{background:#fff;color:var(--night);border:0;gap:14px}
+#next-match .match-actions a:after{content:'→';font-size:18px}
+.save-news:before{content:'';display:block;width:17px;height:18px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 4Q5 3 6 3H18Q19 3 19 4V21L12 16L5 21Z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.fixture-info{position:absolute;bottom:9px;right:16px;color:#fff;text-align:right}
+.fixture-info summary{font-size:11px;cursor:pointer;color:#ffffffd9}
+.fixture-info p{margin:0 0 6px;padding:12px;background:#0b1326;border-radius:8px;color:white;font-size:12px;position:absolute;bottom:100%;right:0;width:min(270px,75vw)}
+.shortcuts{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 0}
+.shortcuts a{min-height:40px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:14px;font-weight:650}
+.shortcuts a+a{border-left:1px solid var(--line)}
+.shortcuts svg{color:var(--accent)}
+/* Scores and news */
+.score-rail,.table-block{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:21px}
+.score-rail .heading h2,.table-block h2{font-size:19px}
+.score-rail{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.final-board{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center}
+.final-board>span{display:flex;align-items:center;gap:10px;font-weight:640;font-size:15px;grid-column:span 2}
+.final-board>span>b{margin-left:auto;font-size:19px;letter-spacing:-.4px}
+.final-board>small{color:var(--muted);font-size:12px;grid-column:span 2;display:flex;justify-content:space-between;align-items:center}
+.score-rail .team-crest{width:32px;height:32px}
+#schedule-mini{border-top:1px solid var(--line);padding-top:18px}
+#schedule-mini .heading{margin-bottom:5px}
+.mini-game{display:flex;gap:10px;align-items:center;padding:11px 0 0}
+.mini-game+.mini-game{margin-top:5px}
+.mini-game div{display:grid;gap:3px}
+.mini-game div:last-child{margin-left:auto;text-align:right}
+.mini-game strong{font-size:14px}
+.mini-game small{color:var(--muted);font-size:12px}
+#urc-home{border:0;padding:0}
+#urc-home{display:flex;flex-direction:column}
+#urc-home .season-table-scroll{order:-1}
+#urc-home .formstrip{display:none}
+#urc-home .season-stat{padding:9px 3px}
+#urc-home .season-stat b{font:750 17px Inter,sans-serif}
+#urc-home .season-stat small{font-size:10px}
+#urc-home .season-table td{padding:8px 4px;font-size:13px}
+#urc-home .feedstatus{font-size:11px;margin:0}
+#home-news,#news-feed,#saved-articles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;border:0;padding:0;background:none}
+:is(#home-news,#news-feed,#saved-articles) .newsitem{display:block;position:relative;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);margin:0;padding:0;overflow:hidden}
+:is(#home-news,#news-feed,#saved-articles) .newsitem a{display:block;height:100%}
+:is(#home-news,#news-feed,#saved-articles) .newsitem img{width:100%;height:auto;max-height:none;aspect-ratio:1.88;object-fit:cover;display:block;margin:0;border-radius:0}
+.newsitem .article-copy{display:grid;padding:15px 16px 20px;gap:7px}
+.newsitem .article-copy strong{font-size:17px;line-height:1.32;letter-spacing:-.5px}
+.newsitem .article-copy small{color:var(--muted);font-size:12px;font-weight:550;margin:0}
+.newsitem button.save-news{position:absolute;top:11px;right:11px;display:grid;place-items:center;background:white;color:var(--night);width:36px;height:36px;padding:0;font-size:0;border-radius:50%;border:0;box-shadow:0 1px 7px #0002}
+.newsitem:not(:has(img)) .article-copy{padding-right:58px}
+.newsitem button.save-news[aria-pressed=true]{background:var(--scarlet);color:white}
+#home-news>.feedstatus,#news-feed>.feedstatus{order:10;grid-column:1/-1;color:var(--muted);font-size:11px;margin:0}
+.home-video .video-rail{grid-auto-columns:calc(50% - 6px);gap:12px}
+.video-cover{background:#091121 url("https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-09/84150_2154965.jpg?h=77b383b2&itok=r2NtsLW6") center/cover}
+.video-cover .play-icon{font-size:0;color:white;display:grid;place-items:center;background:#bd1131;width:42px;height:42px;border-radius:50%}
+.play-icon:before{content:'';border-block:7px solid transparent;border-left:11px solid white;margin-left:3px}
+.competition-grid{margin-top:12px}
+.home-grid .tiles,.competition-grid{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.home-grid .tile{min-height:0;padding:14px}
+.home-grid .tile strong{font-size:15px}
+.home-grid .tile .tag,.home-grid .comp-mark{display:none}
+/* Search */
+body:has(dialog[open]){overflow:hidden}
+dialog{background:var(--surface);color:var(--ink);border:0;padding:0;width:min(560px,94%);border-radius:18px;margin:10vh auto 0;box-shadow:0 20px 70px #0003}
+dialog::backdrop{background:#0b1528a3;backdrop-filter:blur(4px)}
+.search-bar{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.search-bar input{border:0;padding:8px 0;background:none;color:inherit;min-width:0;flex:1;font-size:16px;outline:none}
+.search-bar button{border:0;color:var(--accent);background:none;min-height:44px;font-size:14px;font-weight:650}
+#found{overflow:auto;max-height:62dvh;padding:8px 14px 16px}
+#found h3{margin:12px 8px 6px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+#found a{display:flex;padding:13px 10px;justify-content:space-between;align-items:center;gap:8px;font-size:14px;border-radius:8px}
+#found small{color:var(--muted);flex-shrink:0}
+/* Pages */
+body .pagehead h1{font-size:32px;letter-spacing:-1.3px}
+body .pagehead p{font-size:14px}
+body .pagehead{margin-bottom:13px}
+body .match-tabs{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;gap:12px;margin:0 0 16px}
+body .match-tabs button{font-size:15px;min-height:47px;font-weight:640;color:var(--muted);border-radius:0}
+body .match-tabs button[aria-pressed=true]{background:none;color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+body .filters{gap:7px;margin:16px 0}
+body .filters button,.news-controls button,.news-controls .media-shortcut{border-radius:40px;padding:9px 17px;font-size:13px;min-height:38px;flex:none}
+body .filters button[aria-pressed=true],body .news-controls button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:transparent}
+.news-controls .media-shortcut{order:3;margin-left:auto}
+#fixture-panel,#season-results,#domestic-content{padding:18px}
+#fixture-panel .fixture-toolbar{justify-content:space-between}
+#fixtures .matchcard,#result-list .result-line{padding:17px 4px;border:0;border-top:1px solid var(--line);border-radius:0;margin:0}
+#fixtures .matchcard{grid-template-columns:58px 1fr;gap:15px}
+#fixtures .datebox{padding:12px 4px;border-radius:10px}
+#fixtures .datebox b{font-size:24px}
+#fixtures .fixture-team{margin:6px 0;gap:9px}
+.fixture-team strong,.result-team strong{font-size:15px}
+#fixtures .matchcard .tag,.result-line .tag{font-size:11px;letter-spacing:.35px}
+#fixtures .matchcard small{font-size:12px}
+#fixtures .fixture-team .team-crest{width:26px;height:26px}
+#fixtures .form-dots span{width:18px;height:18px;font-size:10px}
+#fixtures .fixture-team .form-dots{margin-left:auto}
+#fixture-status,#form-status,#result-status,.card .feedstatus{font-size:12px;line-height:1.55}
+[data-page=clubs]>.heading h2{font-size:18px}
+[data-page=clubs]>.heading{margin-bottom:9px}
+[data-page=clubs] label{min-width:0}
+.season-table td:last-child{font-weight:750}
+.season-table .munster-row td{background:var(--tint)}
+#match-detail{max-width:740px;margin:auto}
+.scoreboard .match-venue{background:#091321ad;border-radius:6px;padding:5px;width:fit-content;margin-inline:auto}
+.scoreboard .feedstatus{font-size:12px}
+#match-detail .comparison h2,.menu-group h2{font:730 18px Inter,sans-serif;text-transform:none;letter-spacing:-.4px}
+#match-detail .match-utility>*{min-height:44px}
+.menu-group h2{padding:10px 0;background:none;color:var(--ink)}
+.menu-row{padding:15px 0}
+.menu-row strong{font-size:15px}
+.menu-row small{font-size:12px}
+[data-page=more] .pagehead{display:flex;align-items:center;justify-content:space-between}
+#refresh{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 13px Inter,sans-serif;display:flex;gap:7px;padding:10px 14px;align-items:center;border-radius:9px}
+.source .tag{display:none}
+.source .arrow{font-size:21px}
+#squad-list .player{display:grid;grid-template-columns:40px 1fr;gap:3px 10px;align-items:center}
+#squad-list .player-initials{grid-row:span 2;margin:0;background:var(--tint);color:var(--accent);width:40px;height:40px;border-radius:50%}
+@media(min-width:940px){
+ body header nav{position:static;background:none;box-shadow:none;padding:0;border:0;height:100%;gap:clamp(20px,2.4vw,36px)}
+ body header nav a{font-size:14px;flex:auto;font-weight:630;min-width:auto;height:100%;padding:0 2px}
+ body header nav a[aria-current=page]{box-shadow:inset 0 -3px var(--accent)}
+ body header nav svg{display:none}
+ body main{padding-bottom:40px}
+}
+@media(max-width:939px){
+ body header{height:calc(65px + env(safe-area-inset-top))}
+ header .brand{font-size:25px;gap:6px}
+ header .brand small{font-size:8px;letter-spacing:1px}
+ header .team-crest{width:40px;height:40px}
+ body nav a{font-size:11px;max-width:none;gap:4px}
+ .tools{gap:0}
+ .tools .tickets{padding:0 10px;font-size:12px;margin-left:4px;height:36px}
+ .tools .tickets svg{width:16px}
+ .home-grid{grid-template-columns:minmax(0,1.55fr) minmax(270px,1fr);gap:22px 18px}
+ .score-rail,.table-block{padding:16px}
+ #next-match .team-crest{width:66px;height:66px}
+ #next-match .match-when b{font-size:44px}
+ #next-match .match-side strong{font-size:24px}
+ .shortcuts a{font-size:12px;flex-direction:column;gap:4px}
+ #home-news{gap:10px}
+}
+@media(max-width:759px){
+ body main{padding-top:16px}
+ .home-grid{display:flex;flex-direction:column;gap:24px;align-items:stretch}
+ .spotlight+.score-rail{margin-top:-12px}
+ .match-stage{border-radius:15px}
+ body .fixture-title{padding:12px 14px 0}
+ .browse button{height:36px;width:36px}
+ #fixture-label{font-size:10px}
+ #next-match{padding:5px 12px 33px}
+ #next-match .pill{font-size:11px}
+ #next-match .match-hero{margin:15px auto;grid-template-columns:1fr 88px 1fr}
+ #next-match .match-when small{font-size:12px}
+ #next-match .match-when small:last-child{font-size:10px}
+ #next-match .match-when b{font-size:38px}
+ #next-match .match-venue{font-size:12px;margin-bottom:16px}
+ #next-match .match-side strong{font-size:22px}
+ #next-match .match-actions>*{font-size:13px;padding:0 12px;height:45px}
+ #next-match .match-actions a{gap:6px}
+ .shortcuts{margin-top:11px}
+ .shortcuts a{font-size:11px}
+ .score-rail{padding:0;display:block;border:0;background:none}
+ #last-result .heading,#schedule-mini{display:none}
+ .final-board{display:flex;justify-content:center;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 8px}
+ .final-board>small{font-size:0}
+ .final-board>small:after{content:'FT';font-size:10px;font-weight:700;color:var(--muted)}
+ .final-board>span{display:contents;font-size:12px}
+ .final-board .team-crest{display:none}
+ .final-board>span>b{margin:0;font-size:16px;white-space:nowrap;letter-spacing:-.6px}
+ .final-board>span:nth-of-type(2)>strong{order:1}
+ .final-board>span:nth-of-type(2)>b:before{content:'–';margin-right:7px;color:var(--muted)}
+ .final-board:after{content:'›';font-size:19px;color:var(--muted);order:2}
+ body .heading{margin-bottom:12px}
+ body .heading h2{font-size:20px;letter-spacing:-.65px}
+ body .heading a{font-size:12px}
+ #home-news,#news-feed,#saved-articles{grid-template-columns:1fr;gap:12px}
+ .newsitem .article-copy{padding:13px 14px 16px}
+ .newsitem .article-copy strong{font-size:16px}
+ :is(#home-news,#news-feed,#saved-articles) .newsitem:not(:first-of-type) a{display:flex;align-items:center;padding:10px 43px 10px 10px;gap:11px}
+ :is(#home-news,#news-feed,#saved-articles) .newsitem:not(:first-of-type) img{width:29%;aspect-ratio:1.1;border-radius:7px}
+ .newsitem:not(:first-of-type) .article-copy{padding:0}
+ .newsitem:not(:first-of-type) .article-copy strong{font-size:14px}
+ .newsitem:not(:first-of-type) .article-copy small{font-size:11px}
+ .newsitem:not(:first-of-type) button.save-news{right:4px;box-shadow:none}
+ .home-grid .table-block{order:1}
+ .home-grid .discover{order:2}
+ #squad-list{grid-template-columns:1fr}
+ body .pagehead h1{font-size:28px}
+ body .pagehead{margin-bottom:4px}
+ body .match-tabs{gap:4px}
+ body .match-tabs button{font-size:13px;padding-inline:0}
+ body .filters button,.news-controls button,.news-controls .media-shortcut{padding:9px 13px;font-size:12px}
+ #fixture-panel,#domestic-content,#season-results{padding:13px}
+ #fixtures .matchcard{grid-template-columns:43px 1fr;gap:10px}
+ #fixtures .fixture-team strong{font-size:13px}
+ #fixtures .form-dots span{width:14px;height:14px;font-size:9px}
+ #fixtures .fixture-team{gap:5px}
+ #match-detail .match-when b{font-size:30px}
+ .tools .tickets svg{display:none}
+}
+@media(max-width:365px){
+ header .team-crest{width:32px;height:32px}
+ .tools .tickets{display:none}
+ .tools button,.tools a{width:39px}
+ #next-match .team-crest{width:55px;height:55px}
+ #next-match .match-side strong{font-size:19px}
+ #next-match .match-actions>*{padding:0 6px;font-size:12px}
+ body .fixture-title{padding-inline:10px;gap:4px}
+ body .fixture-title .all-scores{font-size:11px}
+ .browse{gap:4px;margin-left:2px}
+ #fixture-label{letter-spacing:.7px;gap:5px}
+ .final-board>span{font-size:11px}
+ body .filters button,.news-controls button,.news-controls .media-shortcut{padding-inline:10px}
+ body .match-tabs button{font-size:12px}
+}
+@media(hover:hover){
+ #found a:hover,.tools a:not(.tickets):hover,.tools button:hover,.mini-game:hover,.final-board:hover{background:var(--paper)}
+ .heading a:hover,.newsitem a:hover strong,nav a:hover,.shortcuts a:hover{color:var(--accent)}
+ .tickets:hover{background:#a10f2d}
+ .browse button:enabled:hover{background:#ffffff33}
+ #next-match .match-actions>*:hover{opacity:.9}
+}
+@media(prefers-reduced-motion:no-preference){
+ .match-stage .match-hero{animation:arrival .23s ease-out}
+ dialog[open]{animation:arrival .15s ease-out}
+ @keyframes arrival{from{transform:translateY(4px);opacity:.5}to{transform:none;opacity:1}}
+}
+.recent-form{border-top:1px solid var(--line);margin-top:14px;padding-top:14px;display:flex;justify-content:space-between;font-size:13px}
+#form-strip span span{width:20px;height:20px;font-size:11px}
+#home-form-status{color:var(--muted);font-size:11px;line-height:1.55;margin-bottom:0}
+.menu-group h2{padding:16px 16px 10px}
+.menu-group .menu-row{padding:15px 16px}
+.previous-fixtures{margin:14px 0}
+.previous-fixtures summary{font-weight:650;color:var(--accent);font-size:14px;cursor:pointer}
+.media-hero{margin:10px 0 24px;background:linear-gradient(90deg,#0d1934 0%,#111b36a3 68%,#0002),url("https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-12/DJOM5845.jpg?h=a3f1e2bc&itok=-pmUmHlq") center 30%/cover}
+.media-hero p{max-width:65%}
+.media-hero .section-action{width:fit-content;padding-inline:16px}
+#media-videos, #home-videos{margin-bottom:20px}
+.video-card:nth-child(even) .video-cover{background-image:url("https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-12/DJOM5845.jpg?h=a3f1e2bc&itok=-pmUmHlq")}
+.video-card:nth-child(3n) .video-cover{background-image:url("https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-12/92849_2805269%20%283%29.jpg?h=434ec123&itok=zBYJf4mO")}
+.match-stage:has([data-ground=cork]){--stadium:url("https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-12/92849_2805269%20%283%29.jpg?h=434ec123&itok=zBYJf4mO")}
+.match-stage:before{background:linear-gradient(180deg,#0a1427cf,#0b1429aa 51%,#130d1bb3 70%,#060b18ed),var(--stadium,url("https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-09/84150_2154965.jpg?h=77b383b2&itok=r2NtsLW6")) center 53%/cover}
+.match-stage:after{background:linear-gradient(112deg,#bb002c94 0%,#7001253a 49%,#01081d52)}
+@media(max-width:759px){
+ #next-match .match-venue{margin-bottom:18px}
+ #next-match .team-crest{width:64px;height:64px}
+ .scoreboard .match-hero{gap:5px}
+ .scoreboard .match-side{min-width:0}
+}
+.loading-lines{height:124px;background:repeating-linear-gradient(180deg,var(--paper) 0 18px,transparent 18px 34px);border-radius:8px;margin-top:12px}
+#domestic-board-status{display:none}
+
+.domestic-update{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.domestic-update #status{margin:0}
+#domestic-refresh{padding:10px 4px;color:var(--red);font:700 13px Inter,sans-serif;background:none;border:0;cursor:pointer}
+@media(max-width:540px){
+ #domestic-board .domestic-game{padding:10px 7px;column-gap:5px}
+ #domestic-board .domestic-score{font-size:17px}
+ #domestic-board .domestic-result-score>span:not(.score-separator){display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle}
+ #domestic-board .try-count{font-size:11px}
+}
+
+/* Domestic match centre */
+[data-page=clubs] .pagehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+[data-page=clubs] .pagehead h1{margin:0}
+[data-page=clubs] .pagehead a{color:var(--accent);font-size:13px;font-weight:650}
+.domestic-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:24px;align-items:start}
+.domestic-controls.card{display:grid;gap:16px;margin:0;padding:18px}
+.domestic-controls label,.domestic-controls select{width:100%;margin:0;min-width:0}
+.domestic-controls .domestic-update{margin:0;border-top:1px solid var(--line);padding-top:8px;line-height:1.5}
+.domestic-controls #status{font-size:12px}
+#domestic-refresh{color:var(--accent)}
+.domestic-main{min-width:0}
+.domestic-main .match-tabs{margin:0 0 12px}
+.domestic-main .match-tabs button{border:0}
+#domestic-board .domestic-date{
+ scroll-margin-top:155px;background:var(--paper);color:var(--ink);
+ padding:10px 14px;font-size:14px;margin:16px 0 0;border-radius:7px;
+}
+#domestic-board .domestic-date:first-child{margin-top:0}
+#domestic-board .domestic-team{min-width:0;overflow-wrap:break-word}
+#domestic-board .club-name>span:last-child{overflow-wrap:break-word}
+#domestic-board .domestic-game{scroll-margin-top:155px}
+#domestic-board .domestic-sheet summary{color:var(--accent)}
+#domestic-board .sheet-row{padding-inline:10px}
+#domestic-board .sheet-row:nth-child(even){background:var(--paper);border-radius:5px}
+#domestic-board .sheet-row.sheet-headings{background:none}
+#domestic-board .sheet-headings h4{font-size:14px}
+#domestic-board .sheet-player{padding-block:7px}
+:root[data-theme=dark] #domestic-board .score-win{color:#56da9a}
+:root[data-theme=dark] #domestic-board .score-loss{color:#ff879d}
+:root[data-theme=dark] #domestic-board :is(.score-separator,.score-draw){color:var(--ink)}
+@media(min-width:541px){
+ #domestic-board .domestic-game{
+  grid-template-columns:minmax(0,1fr) 154px minmax(0,1fr);
+  gap:4px 12px;border:0;border-bottom:1px solid var(--line);
+  padding:15px 10px 11px;margin:0;border-radius:0;
+ }
+ #domestic-board .domestic-game:last-child{border-bottom:0}
+ #domestic-board .domestic-score{text-align:center;font-size:21px}
+ #domestic-board .domestic-team{text-align:right}
+ #domestic-board .domestic-team .club-name{flex-direction:row-reverse;gap:12px}
+ #domestic-board .domestic-team.away{text-align:left}
+ #domestic-board .domestic-team.away .club-name{flex-direction:row}
+ #domestic-board .domestic-meta{grid-row:2;border:0;align-self:start;padding:5px 0;font-size:12px}
+ #domestic-board .domestic-game:has(details) .domestic-meta{margin-inline:104px}
+ #domestic-board .domestic-sheet{grid-row:2;border:0;padding:0}
+ #domestic-board .domestic-sheet summary{width:fit-content;margin-left:auto;padding:5px 0;font-size:12px}
+ #domestic-board .domestic-sheet[open] .sheet-content{margin-top:12px;border-top:1px solid var(--line);padding-top:16px}
+ #domestic-board .domestic-game:hover{background:color-mix(in srgb,var(--paper) 50%,var(--surface))}
+}
+@media(min-width:760px) and (max-width:939px){
+ .domestic-controls.card{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+}
+@media(min-width:940px){
+ body main>[data-page=clubs]:not([hidden]){max-width:1176px}
+ [data-page=clubs] .pagehead{margin-bottom:20px;padding:0}
+ .domestic-layout{grid-template-columns:clamp(268px,26vw,312px) minmax(0,1fr);gap:24px}
+ .domestic-controls.card{padding:21px;gap:20px}
+ .domestic-controls select{height:45px}
+ .domestic-main .match-tabs{position:sticky;top:calc(78px + env(safe-area-inset-top));z-index:3;background:var(--paper)}
+ .domestic-main .match-tabs button:not([aria-pressed=true]):hover{color:var(--ink);background:var(--surface)}
+ #domestic-board .domestic-date{font-size:15px}
+ #domestic-board .domestic-table td{font-size:14px}
+ #domestic-board .domestic-table th{font-size:12px}
+ #domestic-board .domestic-table tbody tr:hover{background:var(--paper)}
+}
+@media(min-width:940px) and (min-height:540px){
+ .domestic-controls.card{position:sticky;top:calc(96px + env(safe-area-inset-top))}
+}
+@media(max-width:759px){
+ [data-page=clubs] .pagehead a{font-size:12px}
+ .domestic-controls.card{padding:14px;gap:12px}
+ #date-picker{display:none}
+ #domestic-board .sheet-row{padding-inline:3px}
+}
+
+[data-page=player]>.heading{position:sticky;top:calc(78px + env(safe-area-inset-top));z-index:3;background:var(--paper);margin:0;padding:2px 0}
+[data-page=player] #player-back{display:inline-flex;align-items:center;min-height:44px;font-size:15px}
+@media(max-width:939px){
+ [data-page=player]>.heading{top:calc(65px + env(safe-area-inset-top))}
+}
+
+.women-block .heading{margin:0 0 10px}
+.women-block .heading h2{font-size:20px}
+.women-block .heading a,.women-block .link{color:var(--accent);font-size:13px;font-weight:650}
+.women-block .muted,.women-notice{margin:5px 0 12px;color:var(--muted);font-size:14px}
+.women-game{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.women-meta,.women-links{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.women-meta .tag{font-size:11px;color:var(--accent);letter-spacing:.6px}
+.women-sides{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;margin:12px 0}
+.women-sides>div{grid-column:1;display:flex;gap:10px;align-items:center;font-size:16px}
+.women-sides .team-crest{flex:0 0 29px;height:29px;width:29px}
+.women-sides b{margin-left:auto;font-size:18px;font-variant-numeric:tabular-nums}
+.women-ko{grid-column:2;grid-row:1/3;align-self:center;text-align:right;font-size:20px;color:var(--accent)}
+.women-links{justify-content:flex-start;gap:2px 20px;margin-top:8px}
+.women-links a{padding:7px 0}
+.women-block .feedstatus{margin:14px 0 0}
+@media(min-width:940px){
+ #women-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+}
+.women-external::after{content:'';display:inline-block;width:7px;height:7px;margin:0 2px 2px 6px;border-top:1.5px solid;border-right:1.5px solid;background:linear-gradient(135deg,transparent 42%,currentColor 43% 56%,transparent 57%)}

@@ -1,12 +1,32 @@
+import {startNotifications} from './notifications.mjs';
 import {createServer} from 'node:http';
 import {readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {parse} from './data.mjs';
 import {getDivision} from './divisions.mjs';
 import {parseTeamsheet} from './teamsheets.mjs';
+import {createSeniorLoader,savedEurope,datedNews} from './senior.mjs';
+import {publishedWomen,womenLoader} from './women.mjs';
+import {calendarEvent} from './calendar.mjs';
+import {snapshot} from './senior-snapshot.mjs';
+import {createStandingsLoader} from './standings.mjs';
+import {createFormLoader} from './form.mjs';
+import {createLiveLoader} from './live-rugby.mjs';
+import {createESPNLoader,createESPNHistoryLoader,createESPNScheduleLoader,createESPNSummaryLoader} from './espn-rugby.mjs';
+import {createMediaLoader} from './media.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
-export function createAppServer({fetchImpl=fetch,snapshotRoot=root}={}){
+export function createAppServer({fetchImpl=fetch,snapshotRoot=root,liveOptions={}}={}){
 const caches=new Map(),requests=new Map();
+const loadMedia=createMediaLoader(fetchImpl);
+const provider=liveOptions.provider??process.env.RUGBY_DATA_PROVIDER??'espn';
+const scheduleLoader=createESPNScheduleLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false,fixtures:[...snapshot.schedule,...savedEurope.map(f=>({...f,timeKnown:true}))]});
+const loadWomen=womenLoader(fetchImpl);
+const loadSenior=createSeniorLoader(fetchImpl,{scheduleLoader});
+const loadSummary=createESPNSummaryLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false});
+const loadLive=provider==='api-sports'||Object.hasOwn(liveOptions,'key')?createLiveLoader({fetchImpl,...liveOptions}):createESPNLoader({fetchImpl,...liveOptions});
+const loadHistory=provider==='espn'&&!Object.hasOwn(liveOptions,'key')?createESPNHistoryLoader({fetchImpl,fixtures:[...snapshot.schedule,...savedEurope],...liveOptions}):async()=>[];
+const loadStandings=createStandingsLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false,urcFallback:{name:'United Rugby Championship',season:'2026-2027',source:'Published URC table',status:'saved',checkedAt:snapshot.asOf,rows:snapshot.table}});
+const loadForm=createFormLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false});
 async function load(division='1'){
  const competition=getDivision(division);
  let cache=caches.get(division);
@@ -48,11 +68,32 @@ async function loadSheet(id,division){
  })();
  sheetRequests.set(key,request);return request;
 }
-return createServer(async(req,res)=>{
+const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
  const path=url.pathname;
  const division=url.searchParams.get('division')??'1';
  try{
+  if(path==='/api/notifications'){
+   if(!notifications){res.writeHead(503,{'Cache-Control':'no-store'});return res.end('{}')}
+   return await notifications.handle(req,res);
+  }
+  if(path==='/match.ics'){
+   if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}
+   let event;try{event=calendarEvent(url.searchParams);}catch{res.writeHead(400,{'Content-Type':'text/plain; charset=utf-8'});return res.end('Invalid calendar event details');}
+   res.writeHead(200,{'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="munster-match.ics"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(event);
+  }
+  if(path==='/api/senior-match'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const comp=url.searchParams.get('competition'),id=url.searchParams.get('id');if(!['urc','europe'].includes(comp)||!/^\d{1,12}$/.test(id||'')){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({error:'Invalid match'}));}const data=await loadSummary(comp,id);res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(data));}
+  if(path==='/api/media'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const data=await loadMedia();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(data));}
+  if(path==='/api/live-rugby'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const [data,history]=await Promise.all([loadLive(),loadHistory()]);res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify({...data,history}));}
+  if(path==='/api/form'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const data=await loadForm();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(data));}
+  if(path==='/api/standings'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const standings=await loadStandings();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify({standings}));}
+  if(path==='/api/senior-season'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(snapshot));}
+  if(path==='/api/women'){
+   const data=await loadWomen();
+   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
+   return res.end(JSON.stringify(data));
+  }
+  if(path==='/api/senior'){const data=await loadSenior();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(data));}
   if(path==='/api/league'||path==='/api/teamsheet'){
    try{getDivision(division);}catch{res.writeHead(400);return res.end('Invalid division');}
   }
@@ -62,11 +103,26 @@ return createServer(async(req,res)=>{
    const sheet=await loadSheet(id,division);res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(sheet));
   }
   if(path==='/api/league'){const data=await load(division);res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(data));}
-  const files={'/icons/munster-share.png':'icons/munster-share.png','/':'index.html','/index.html':'index.html','/app.js':'app.js','/pwa.js':'pwa.js','/style.css':'style.css','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icons/icon-192.png':'icons/icon-192.png','/icons/icon-512.png':'icons/icon-512.png','/icons/icon-maskable-512.png':'icons/icon-maskable-512.png','/icons/apple-touch-icon.png':'icons/apple-touch-icon.png'};
+  if(path==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'});return res.end('OK');}
+  const files={'/notifications.js':'notifications.js','/notifications.css':'notifications.css','/women.js':'women.js','/match-notes.js':'match-notes.js','/matchday.css':'matchday.css','/display.woff2':'display.woff2','/inter.woff2':'inter.woff2','/icons/munster-share.png':'icons/munster-share.png','/':'hub.html','/hub.html':'hub.html','/hub.js':'hub.js','/match-records.js':'match-records.js','/match-insights.js':'match-insights.js','/published-team-data.js':'published-team-data.js','/team-data.js':'team-data.js','/live.js':'live.js','/score-freshness.js':'score-freshness.js','/media.js':'media.js','/domestic-data.js':'domestic-data.js','/domestic-controller.js':'domestic-controller.js','/domestic.css':'domestic.css','/domestic-hub.js':'domestic-hub.js','/senior.js':'senior.js','/crests.js':'crests.js','/season.js':'season.js','/domestic':'index.html','/index.html':'index.html','/app.js':'app.js','/pwa.js':'pwa.js','/style.css':'style.css','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icons/icon-192.png':'icons/icon-192.png','/icons/icon-512.png':'icons/icon-512.png','/icons/icon-maskable-512.png':'icons/icon-maskable-512.png','/icons/apple-touch-icon.png':'icons/apple-touch-icon.png'};
   if(!files[path]){res.writeHead(404);return res.end('Not found');}
-  const type=path.endsWith('.png')?'image/png':path.endsWith('.webmanifest')?'application/manifest+json':path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html';
-  res.writeHead(200,{'Content-Type':type,'Cache-Control':path==='/sw.js'?'no-cache':'no-store'});res.end(await readFile(root+'public/'+files[path]));
+  const type=path.endsWith('.woff2')?'font/woff2':path.endsWith('.png')?'image/png':path.endsWith('.webmanifest')?'application/manifest+json':path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html';
+  let content=await readFile(root+'public/'+files[path]);
+  if(files[path]==='hub.html'){
+   const seed={
+    women:publishedWomen,
+    urc:{items:snapshot.schedule,checkedAt:snapshot.asOf,status:'published-schedule'},
+    europe:{items:savedEurope.map(f=>({...f,timeKnown:true})),checkedAt:'2026-07-10',status:'published-schedule'},
+    news:{items:datedNews,checkedAt:'2026-12-16',status:'published-news'}
+   };
+   const json=JSON.stringify(seed).replaceAll('<','\\u003c');
+   content=content.toString('utf8').replace('</head>',()=>'<script id="published" type="application/json">'+json+'</script></head>');
+  }
+  if(files[path]==='index.html')content=content.toString('utf8').replace(/<body([^>]*)>/i,'<body$1><a href="/#clubs" style="display:block;background:#222326;color:white;padding:12px 16px;text-decoration:none;font-weight:700;font-family:system-ui">← Munster Rugby supporter hub</a>');
+  res.writeHead(200,{'Content-Type':type,'Cache-Control':path==='/sw.js'?'no-cache':'no-store'});res.end(content);
  }catch(e){res.writeHead(503,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'League data is temporarily unavailable. Please try again.'}));}
 });
+const notifications=process.argv[1]===fileURLToPath(import.meta.url)?startNotifications(server,{loadLive,loadSummary,loadSenior}):null;
+return server;
 }
 if(process.argv[1]===fileURLToPath(import.meta.url))createAppServer().listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('Munster Junior app: http://localhost:'+(process.env.PORT||3000)));

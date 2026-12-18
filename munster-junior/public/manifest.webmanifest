@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Munster Junior Rugby",
-  "short_name": "Munster Junior",
-  "description": "Junior League Division 1 and South Junior 2 fixtures, results and league tables.",
+  "name": "Munster Rugby Supporter Hub",
+  "short_name": "Munster Rugby",
+  "description": "Senior rugby resources and domestic junior fixtures, results, tables and team sheets.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
