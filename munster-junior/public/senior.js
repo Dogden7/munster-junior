@@ -21,31 +21,74 @@ function fixtureTime(f){return dt(f.date,{weekday:'short',day:'numeric',month:'s
 function teamSides(f){const opp=window.MunsterCrests.opponent(f),mun=window.MunsterCrests.resolve('Munster'),first=String(f.home||f.title.split(/\s+(?:v\.?|vs\.?|versus|@|at|–|—)\s+/i)[0]);return window.MunsterCrests.resolve(first)?.name==='Munster'?[mun,opp]:[opp,mun]}
 function formDots(team,before=Date.now()){const n=node('span',null,'form-dots');n.dataset.team=team;const rows=window.HubForm?.(team,before)||[],label=team+' · last '+rows.length+' recorded matches, oldest first';n.title=rows.length?label:'Form unavailable';n.setAttribute('aria-label',n.title);for(let i=rows.length;i<3;i++){const d=node('span','–','form-unknown');d.title='No verified result';d.setAttribute('aria-label','No verified result');n.append(d)}for(const f of rows){const d=node('span',f.result,'form-'+f.result);d.title=f.title;d.setAttribute('aria-label',f.title);n.append(d)}return n}
 function opponentCrest(f,large=false){return window.MunsterCrests.badge(window.MunsterCrests.opponent(f),large)}
-let selectedDate=null;
-function upcoming(){return [...new Map(fixtures().map(x=>{const f=window.HubMatch.get(x);return [window.HubMatch.identity(f),f]})).values()].filter(x=>window.HubMatchRecords.upcoming(x)).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))}
+let selectedFixture=null;
+const matchId=f=>window.HubMatch.identity(f);
+const localDay=d=>dt(d,{year:'numeric',month:'numeric',day:'numeric'});
+function homeMatches(){
+ const now=Date.now(),today=localDay(now),matches=new Map();
+ // Keep the advertised fixture in place while waiting for the first score.
+ // A clock passing kick-off alone cannot establish that play has started.
+ for(const row of [...fixtures(),...(window.HubMatchday||[])]){
+  const game=window.HubMatch.get(row);
+  if(window.HubMatchRecords.final(game))continue;
+  const todayGame=localDay(game.date)===today;
+  if(window.HubMatchRecords.changed(game)){
+   if(!todayGame)continue;
+  }else if(game.live){
+   if(!todayGame&&game.feedStatus!=='source')continue;
+  }else if(!window.HubMatchRecords.upcoming(game,now)){
+   const sinceKickoff=now-Date.parse(game.date);
+   if(!todayGame||(game.timeKnown&&sinceKickoff>=3*3600000))continue;
+  }
+  matches.set(matchId(game),game);
+ }
+ return [...matches.values()].sort((a,b)=>Number(!!b.live)-Number(!!a.live)||Date.parse(a.date)-Date.parse(b.date));
+}
+function selectedIndex(list){
+ return Math.max(0,list.findIndex(game=>matchId(game)===selectedFixture));
+}
 function moveFixture(step){
- const list=upcoming(),index=Math.max(0,list.findIndex(x=>x.date===selectedDate));
- const next=list[index+step];
- if(next){selectedDate=next.date;renderNext()}
+ const list=homeMatches(),next=list[selectedIndex(list)+step];
+ if(next){selectedFixture=matchId(next);renderNext()}
 }
 q('#earlier').onclick=()=>moveFixture(-1);
 q('#later').onclick=()=>moveFixture(1);
 function renderNext(){
- const target=q('#next-match'),list=upcoming();miniFixtures();
+ const target=q('#next-match'),list=homeMatches();
  q('#form-strip').replaceChildren(formDots('Munster'));
- const index=Math.max(0,list.findIndex(x=>x.date===selectedDate)),f=list[index];
- if(!index)selectedDate=null;
+ const index=selectedIndex(list),f=list[index];
+ if(!index)selectedFixture=null;
+ miniFixtures(list.filter(game=>game!==f&&window.HubMatchRecords.upcoming(game)));
  q('.browse').hidden=list.length<2;
  q('#earlier').disabled=!index;
  q('#later').disabled=index>=list.length-1;
- q('#fixture-label').textContent=index?'Upcoming match':'Next match';
+ const label=q('#fixture-label');
+ label.classList.remove('on-air');
+ label.textContent=index?'Upcoming match':'Next match';
  target.replaceChildren();if(!f){if(busy){target.append(node('h2','Checking fixtures…'));return}target.append(node('h2','No upcoming fixture available'),node('p','Check the official match centre for the current schedule.','muted'));return}
+ const changed=window.HubMatchRecords.changed(f);
+ const playing=!!f.live&&!changed,active=playing&&window.HubScoreFreshness.live(f);
+ const today=localDay(f.date)===localDay(Date.now());
+ const waiting=!changed&&!playing&&f.timeKnown&&Date.parse(f.date)<=Date.now();
+ if(changed)label.textContent=window.HubMatchRecords.label(f);
+ else if(playing)label.textContent=active?'Live':'Last score';
+ else if(today)label.textContent='Match today';
+ if(active)label.classList.add('on-air');
  target.dataset.ground=window.MatchNotes.ground(f);
  const title=(compName[f.competition]||'Senior rugby')+(f.round?' · Round '+f.round:'');
  const competition=node('span',title,'pill');
  const hero=node('div',null,'match-hero'),when=node('div',null,'match-when');
  const kick=f.timeKnown?dt(f.date,{hour:'2-digit',minute:'2-digit',hour12:false}):'TBC';
- when.append(node('small',dt(f.date,{weekday:'short',day:'numeric',month:'short'})),node('b',kick),node('small',f.timeKnown?'Irish time':f.publishedTime?'Timezone TBC':'Kick-off'));
+ const day=dt(f.date,{weekday:'short',day:'numeric',month:'short'});
+ if(playing||changed){
+  const phase={HT:'Half time',ET:'Extra time',BT:'Break',PT:'Penalties','1H':'First half','2H':'Second half'}[f.status];
+  const clock=changed?day:!active?'Last recorded':phase||'In play';
+  const score=Number.isInteger(f.homeScore)&&Number.isInteger(f.awayScore)?f.homeScore+'–'+f.awayScore:'VS';
+  const minute=active&&f.minute!=null&&f.status!=='HT'?f.minute+'′':'';
+  when.append(node('small',clock),node('b',score),node('small',minute));
+ }else{
+  when.append(node('small',day),node('b',kick),node('small',waiting?'Awaiting score':f.timeKnown?'Irish time':f.publishedTime?'Timezone TBC':'Kick-off'));
+ }
  function side(team){
   const n=node('div',null,'match-side');
   n.append(window.MunsterCrests.badge(team,true),node('strong',team.name));
@@ -56,14 +99,26 @@ function renderNext(){
  const actions=node('div',null,'match-actions'),centre=node('a','Match centre');
  centre.href=window.HubMatch.href(f);
  actions.append(centre);
+ const sides=[home.name,away.name];
+ if(!changed&&window.HubTeamData.lookup(f,sides)){
+  const teams=node('a','Lineups','home-lineups');
+  teams.href=centre.getAttribute('href')+'&lineup=teams';
+  actions.append(teams);
+ }
  const info=node('details',null,'fixture-info');
- info.append(node('summary','Schedule details'),node('p',f.provider?(f.source||'Score provider')+' · '+(f.feedStatus==='source'?'checked ':'saved ')+(f.asOf?dt(f.asOf,{dateStyle:'medium',timeStyle:'short'}):'time unavailable'):status(senior[f.competition])));
+ const source=f.source||'Score provider';
+ const checked=f.feedStatus==='source'?'Checked':'Saved';
+ const latest=f.asOf?dt(f.asOf,{hour:'2-digit',minute:'2-digit'}):'';
+ const hint=playing||changed?source+' · '+(active?'Updated':checked)+' '+latest:'Schedule details';
+ const timestamp=f.asOf?dt(f.asOf,{dateStyle:'medium',timeStyle:'short'}):'time unavailable';
+ const details=f.provider?source+' · '+checked+' '+timestamp:status(senior[f.competition]);
+ info.append(node('summary',hint),node('p',details));
  target.append(competition,hero,node('p',f.venue||'Venue to be confirmed','match-venue'),actions,info);
 }
-function miniFixtures(){
+function miniFixtures(games){
  const box=q('#schedule-mini');
  box.replaceChildren();
- const next=upcoming().slice(1,4);
+ const next=games.slice(0,3);
  box.hidden=!next.length;
  if(!next.length)return;
  const head=node('div',null,'heading'),all=node('a','All fixtures →');
