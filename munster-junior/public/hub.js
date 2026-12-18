@@ -8,12 +8,12 @@ function comp(filter){sources('competitions',comps.filter(r=>filter==='all'||(r[
 document.querySelectorAll('[data-comp]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-comp]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));comp(b.dataset.comp)});comp('all');
 sources('domestic-links',[['Domestic news','Community rugby and competitions',root+'domestic_news/'],['Women’s fixtures','Official fixtures and results',comps[5][3]]]);sources('team-links',[['European squad','Official Champions Cup player profiles',epcr+'squad'],['URC statistics','Munster performance data',comps[3][3]],['Men’s squad','Official player profiles',root+'squad/14'],['Women’s squad','Official player profiles',root+'teams/munster-women-senior-squad/']]);sources('news-links',[['Munster Rugby','Latest news and announcements',root+'news'],['Match reports','Official match reports',root+'category/match-reports/'],['Domestic news','Clubs and community',root+'domestic_news/']]);sources('fans',[['Tickets','Official ticket information',root+'tickets/'],['Matchday information','Travel, venues and event guidance',root+'category/matchday-information/']]);
 const themeChoice=$('#theme-choice');function applyTheme(value){const theme=value==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;themeChoice.value=theme;write('hub-theme-v2',theme);document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#111827':'#ffffff'}applyTheme(read('hub-theme-v2','light'));themeChoice.onchange=()=>applyTheme(themeChoice.value);document.querySelectorAll('[data-open-comp]').forEach(a=>a.addEventListener('click',()=>{document.querySelector('[data-comp="'+a.dataset.openComp+'"]').click();window.HubMatchView?.set('fixtures')}));
-const pages=['home','matches','clubs','teams','news','media','more','match','player','saved'];
+const pages=['home','matches','clubs','teams','news','media','more','match','player','saved','notifications'];
 function route(){
  let p=location.hash.slice(1).split('?')[0];
  if(!pages.includes(p))p='home';
  const sheet=p==='player'&&new URLSearchParams(location.hash.split('?')[1]).has('match');
- const tab=sheet||p==='match'?'matches':['player','teams','saved'].includes(p)?'more':p==='media'?'news':p;
+ const tab=sheet||p==='match'?'matches':['player','teams','saved','notifications'].includes(p)?'more':p==='media'?'news':p;
  document.querySelectorAll('[data-page]').forEach(n=>n.hidden=n.dataset.page!==p);
  document.querySelectorAll('[data-nav]').forEach(n=>n.dataset.nav===tab?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
  window.scrollTo(0,0);
@@ -106,6 +106,11 @@ function renderMatch(){if(!location.hash.startsWith('#match?'))return;const root
  if(announced)window.MatchNotes.details(root,f,sides,final);
  window.HubTeamData?.matchInfo(root,f,sides.map(t=>t.name));
  if(final)actions.lastElementChild.remove();
+ if(!final){
+  const alerts=el('a','Match alerts','link');
+  alerts.href='#notifications';
+  actions.append(alerts);
+ }
  root.append(actions);
 
 }

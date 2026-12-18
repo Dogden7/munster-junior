@@ -42,3 +42,23 @@ failWrites=false;response=await run(nav('https://example.test/?retry=2'));assert
 online=false;response=await run(nav('https://example.test/?retry=3'));assert.match(await response.text(),/Online app/);
 assert.equal(await run(nav('https://example.test/not-an-app-route')),undefined);
 console.log('Navigation recovery checks passed: canonical app shell, retry page and successful network navigation despite cache write failure.');
+
+{
+ let shown,opened;
+ context.self.registration={showNotification:async(title,options)=>{shown={title,...options}}};
+ context.self.clients.matchAll=async()=>[];
+ context.self.clients.openWindow=async url=>{opened=url};
+ async function push(link){
+  let pending;
+  handlers.push({data:{json:()=>({title:'Half-time',body:'Munster 7–0 Scarlets',link})},waitUntil:v=>pending=v});
+  await pending;
+  assert.equal(shown.title,'Half-time');
+  handlers.notificationclick({notification:{...shown,close(){}},waitUntil:v=>pending=v});
+  await pending;
+ }
+ await push('#match?id=urc%7C2026-12-18%7CScarlets');
+ assert.equal(opened,'https://example.test/#match?id=urc%7C2026-12-18%7CScarlets');
+ await push('https://elsewhere.test/');
+ assert.equal(opened,'https://example.test/#home');
+ console.log('Notification display and same-origin links passed.');
+}

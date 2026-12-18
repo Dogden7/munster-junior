@@ -2,7 +2,7 @@
   "name": "munster-junior-hosting",
   "private": true,
   "scripts": {
-    "build": "npm --prefix munster-junior run build",
+    "build": "npm ci --prefix munster-junior --omit=dev --ignore-scripts && npm --prefix munster-junior run build",
     "start": "npm --prefix munster-junior start",
     "test": "npm --prefix munster-junior test"
   },
