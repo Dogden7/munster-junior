@@ -27,6 +27,11 @@ const tabs=[['overview','Overview'],['form','Form'],['h2h','H2H'],['lineups','Li
 let activeId='',active='overview',lastRoute='',pendingPlace='';
 function restorePlace(body){
  if(!pendingPlace)return;
+ if(pendingPlace==='teams'){
+  pendingPlace='';
+  body.closest('.match-insights').scrollIntoView({block:'start'});
+  return;
+ }
  const link=[...body.querySelectorAll('a[data-place]')].find(a=>a.dataset.place===pendingPlace);
  if(!link)return;
  pendingPlace='';

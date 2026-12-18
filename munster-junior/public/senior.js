@@ -102,7 +102,7 @@ function renderNews(){const feed=validFeed(senior.news)?senior.news.items:[],lat
  renderArticles(q('#saved-articles'),saved,true);
  q('#saved-link').classList.toggle('has-saved',saved.length>0);
  renderArticles(q('#home-news'),latest.slice(0,4),true);q('#home-news').prepend(node('p',status(senior.news),'feedstatus'));renderArticles(q('#news-feed'),newsMode==='saved'?saved:latest,true);q('#news-feed').prepend(node('p',newsMode==='saved'?'Saved on this device':status(senior.news),'feedstatus'))}
-function render(){window.HubMatch.register(fixtures());renderNext();renderFixtures();renderNews()}
+function render(){window.HubTeamData.applyAnnouncements(senior.news?.teamSheets);window.HubMatch.register(fixtures());renderNext();renderFixtures();renderNews()}
 async function refresh(){if(busy)return;busy=true;try{const r=await fetch('/api/senior',{signal:AbortSignal.timeout(18000)});if(!r.ok)throw Error();const next=await r.json();for(const k of ['urc','europe','news']){if(!validFeed(next[k]))continue;if(['source','partial'].includes(next[k].status)||!validFeed(senior[k])||senior[k].status!=='saved')senior[k]=next[k]}store('hub-senior-v4',senior)}catch{for(const k of ['urc','europe','news'])if(validFeed(senior[k])&&['source','partial'].includes(senior[k].status))senior[k]=markSaved(senior[k])}finally{busy=false;render()}}
 q('#fixture-period').onchange=renderFixtures;
 document.querySelectorAll('[data-comp]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.comp;renderFixtures()}));

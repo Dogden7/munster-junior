@@ -6,11 +6,34 @@ const canon=s=>norm(window.MunsterCrests?.resolve(s)?.name||s);
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
 const external=(label,url)=>{const a=el('a',label,'link');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a};
 function lookup(f,teams){return data.matches.find(m=>m.competition===f.competition&&m.date===String(f.date).slice(0,10)&&canon(m.home)===canon(teams[0])&&canon(m.away)===canon(teams[1]))||null}
+const officialNews=/^https:\/\/www\.munsterrugby\.ie\/news\/[a-z0-9-]+\/?$/i;
+function applyAnnouncements(sheets){
+ if(!Array.isArray(sheets))return;
+ for(const sheet of sheets){
+  const players=sheet?.lineups?.Munster;
+  if(!Array.isArray(players)||players.length!==23||!players.every((p,i)=>p?.number===i+1&&text(p.name,80))||new Set(players.map(p=>norm(p.name))).size!==23)continue;
+  const {date,competition,home,away,source,published}=sheet;
+  if(!officialNews.test(source)||!['urc','europe'].includes(competition)||!validTime(date)||!validTime(published)||!text(home,100)||!text(away,100)||![home,away].some(t=>canon(t)==='munster'))continue;
+  const prior=lookup(sheet,[home,away]);
+  if(prior?.published>published)continue;
+  const record={date,competition,home,away,source,published,lineups:{...prior?.lineups,Munster:players}};
+  if(prior)Object.assign(prior,record);
+  else data.matches.push(record);
+ }
+}
+function useProvider(match,players,started){
+ if(!players?.length)return false;
+ return !officialNews.test(match?.source)||(players.length===23&&started);
+}
 function profile(name){const key=Object.keys(data.profiles).find(n=>norm(n)===norm(name));return key?data.profiles[key]:null}
 function selectionRecords(){
  const key=m=>[m.competition,String(m.date).slice(0,10),canon(m.home),canon(m.away)].join('|');
  const matches=new Map(data.matches.map(m=>[key(m),{match:m,players:m.lineups.Munster||[]}]));
- for(const entry of selections){if(!entry?.match||!Array.isArray(entry.players))continue;matches.set(key(entry.match),entry)}
+ for(const entry of selections){
+  if(!entry?.match||!Array.isArray(entry.players))continue;
+  const id=key(entry.match);
+  if(useProvider(matches.get(id)?.match,entry.players,entry.started))matches.set(id,entry);
+ }
  return [...matches.values()];
 }
 function selected(name){return selectionRecords().flatMap(({match,players})=>players.filter(p=>norm(p.name)===norm(name)).map(p=>({...p,match}))).sort((a,b)=>String(b.match.date).localeCompare(String(a.match.date)))}
@@ -32,15 +55,32 @@ function playerLink(p,team,part='list'){
  return a;
 }
 const positions=['Loosehead prop','Hooker','Tighthead prop','Lock','Lock','Blindside flanker','Openside flanker','Number 8','Scrum-half','Fly-half','Left wing','Inside centre','Outside centre','Right wing','Full-back'];
+let lastFixture='',lastTeam='';
 function renderLineups(root,f,teams){
- const original=lookup(f,teams),v=summary(f,teams);const hasProvider=v&&Object.keys(v.lineups).length;
- const m=hasProvider?{...original,lineups:{...(original?.lineups||{}),...Object.fromEntries(Object.entries(v.lineups).map(([name,players])=>[teams.find(t=>canon(t)===canon(name))||name,players]))}}:original;if(!m)return false;
- root.append(el('h3','Announced teams'),el('p',hasProvider?'ESPN · '+(v.status==='source'?'checked ':'saved ')+new Date(v.checkedAt).toLocaleString('en-IE',{timeZone:'Europe/Dublin'})+' · named players, not substitution minutes.':'Published '+m.published+' · starting XV and named replacements, not a record of substitutions.','feedstatus'));
- const tabs=el('div',null,'insight-tabs'),content=el('div');let chosen=teams.find(t=>canon(t)==='munster')||teams[0];
+ const original=lookup(f,teams),v=summary(f,teams);
+ if(!original&&!Object.values(v?.lineups||{}).some(p=>p.length))return false;
+ const info=el('p',null,'feedstatus');
+ root.append(el('h3','Announced teams'),info);
+ const tabs=el('div',null,'insight-tabs'),content=el('div');
+ const fixture=[f.competition,String(f.date).slice(0,10),...teams].join('|');
+ if(fixture!==lastFixture){lastFixture=fixture;lastTeam=''}
+ let chosen=lastTeam||teams.find(t=>canon(t)==='munster')||teams[0];
  function draw(){
-  content.replaceChildren();for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.team===chosen));
-  const team=Object.keys(m.lineups).find(t=>canon(t)===canon(chosen));const players=m.lineups[team]||[];if(!players.length){content.append(el('p','This team’s lineup has not been supplied.','muted'));return}
-  if(hasProvider&&!Object.keys(v.lineups).some(t=>canon(t)===canon(chosen)))content.append(el('p','Published fallback lineup.','feedstatus'));
+  content.replaceChildren();info.replaceChildren();
+  for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.team===chosen));
+  const team=chosen;
+  const findSide=lineups=>Object.entries(lineups||{}).find(([name])=>canon(name)===canon(team))?.[1];
+  const published=findSide(original?.lineups),provider=findSide(v?.lineups);
+  const fromProvider=useProvider(published?.length?original:null,provider,v?.live||v?.final||f.live||f.final);
+  const players=fromProvider?provider:published;
+  if(!players?.length){content.append(el('p','This team’s lineup has not been supplied.','muted'));return}
+  if(fromProvider){
+   info.append(external('ESPN ↗',v.url),' · '+(v.status==='source'?'checked ':'saved ')+new Date(v.checkedAt).toLocaleString('en-IE',{timeZone:'Europe/Dublin'}));
+  }else{
+   const munster=canon(team)==='munster',url=munster?original.source:original.opponentSource||original.source;
+   const source=officialNews.test(url)?'Munster Rugby':!munster&&original.opponentSource?team:'Published';
+   info.append(external(source+' team announcement',url),' · '+new Date(original.published).toLocaleDateString('en-IE',{day:'numeric',month:'short',year:'numeric'}));
+  }
   const pitch=el('div',null,'lineup-pitch');
   for(const group of [[1,2,3],[4,5],[6,8,7],[9,10],[11,12,13,14],[15]]){
    const row=el('div',null,'lineup-pitch-row');
@@ -51,10 +91,10 @@ function renderLineups(root,f,teams){
   content.append(el('h3','Replacements'));
   for(const p of players.filter(p=>p.number>15)){const line=el('div',null,'lineup-list-row');line.append(el('b',p.number),playerLink(p,team));content.append(line)}
  }
- for(const t of teams){const b=el('button',t);b.type='button';b.dataset.team=t;b.onclick=()=>{chosen=t;draw()};tabs.append(b)}
- root.append(tabs,content);if(hasProvider)root.append(external('ESPN match lineup ↗',v.url));if(original?.source)root.append(external('Published team announcement ↗',original.source));if(original?.crossCheck)root.append(external('Match report ↗',original.crossCheck));draw();return true
+ for(const t of teams){const b=el('button',t);b.type='button';b.dataset.team=t;b.onclick=()=>{lastTeam=chosen=t;draw()};tabs.append(b)}
+ root.append(tabs,content);if(original?.crossCheck)root.append(external('Match report ↗',original.crossCheck));draw();return true
 }
-function matchInfo(root,f,teams){const m=lookup(f,teams);if(!m)return;const box=el('div',null,'detail-section');box.append(el('h3','Broadcast & match officials'),el('p',m.broadcast),el('p','Referee: '+m.referee),external('Match highlights ↗',m.highlights),el('p','Published match information · '+m.published,'feedstatus'));root.append(box)}
+function matchInfo(root,f,teams){const m=lookup(f,teams);if(!m?.broadcast)return;const box=el('div',null,'detail-section');box.append(el('h3','Broadcast & match officials'),el('p',m.broadcast),el('p','Referee: '+m.referee),external('Match highlights ↗',m.highlights),el('p','Published match information · '+m.published,'feedstatus'));root.append(box)}
 function playerInfo(root,name){
  const player=profile(name),rows=selected(name);
  if(player){
@@ -181,7 +221,7 @@ function remember(value){
  if(!pair)return;
  const match={id:value.id,competition:value.competition,date:value.date,home:value.home,away:value.away,source:'ESPN'};
  selections=selections.filter(entry=>entry.match.id!==match.id||entry.match.competition!==match.competition);
- selections.push({match,players:pair[1],checkedAt:value.checkedAt});
+ selections.push({match,players:pair[1],started:!!(value.live||value.final),checkedAt:value.checkedAt});
  selections=selections.slice(-40);
  try{localStorage.setItem(selectionKey,JSON.stringify(selections))}catch{}
 }
@@ -245,5 +285,5 @@ function renderEvents(root,fixture,teams){
  return true;
 }
 
-window.HubTeamData={lookup,profile,selected,selectedPlayers,avatar,renderLineups,matchInfo,playerInfo,summary,requestSummary,renderStats,renderEvents};
+window.HubTeamData={applyAnnouncements,lookup,profile,selected,selectedPlayers,avatar,renderLineups,matchInfo,playerInfo,summary,requestSummary,renderStats,renderEvents};
 })();

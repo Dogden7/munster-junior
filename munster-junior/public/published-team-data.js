@@ -247,6 +247,251 @@ window.HubPublished={
         ]
       },
       "highlights": "https://www.youtube.com/watch?v=-P2sPiqIOuI"
+    },
+    {
+      "date": "2026-12-18",
+      "home": "Munster",
+      "away": "Scarlets",
+      "competition": "urc",
+      "published": "2026-12-17",
+      "source": "https://www.munsterrugby.ie/news/team-news-munster-side-face-scarlets-cork",
+      "lineups": {
+        "Munster": [
+          {
+            "number": 1,
+            "name": "Josh Wycherley",
+            "captain": false
+          },
+          {
+            "number": 2,
+            "name": "Diarmuid Barron",
+            "captain": false
+          },
+          {
+            "number": 3,
+            "name": "Kieran Brookes",
+            "captain": false
+          },
+          {
+            "number": 4,
+            "name": "Edwin Edogbo",
+            "captain": false
+          },
+          {
+            "number": 5,
+            "name": "Tadhg Beirne",
+            "captain": true
+          },
+          {
+            "number": 6,
+            "name": "Tom Ahern",
+            "captain": false
+          },
+          {
+            "number": 7,
+            "name": "John Hodnett",
+            "captain": false
+          },
+          {
+            "number": 8,
+            "name": "Brian Gleeson",
+            "captain": false
+          },
+          {
+            "number": 9,
+            "name": "Craig Casey",
+            "captain": false
+          },
+          {
+            "number": 10,
+            "name": "JJ Hanrahan",
+            "captain": false
+          },
+          {
+            "number": 11,
+            "name": "Rob Russell",
+            "captain": false
+          },
+          {
+            "number": 12,
+            "name": "Alex Nankivell",
+            "captain": false
+          },
+          {
+            "number": 13,
+            "name": "Dan Kelly",
+            "captain": false
+          },
+          {
+            "number": 14,
+            "name": "Seán O’Brien",
+            "captain": false
+          },
+          {
+            "number": 15,
+            "name": "Ben O'Connor",
+            "captain": false
+          },
+          {
+            "number": 16,
+            "name": "Max Clein",
+            "captain": false
+          },
+          {
+            "number": 17,
+            "name": "Jeremy Loughman",
+            "captain": false
+          },
+          {
+            "number": 18,
+            "name": "Jack Aungier",
+            "captain": false
+          },
+          {
+            "number": 19,
+            "name": "Fineen Wycherley",
+            "captain": false
+          },
+          {
+            "number": 20,
+            "name": "Gavin Coombes",
+            "captain": false
+          },
+          {
+            "number": 21,
+            "name": "Jake O’Riordan",
+            "captain": false
+          },
+          {
+            "number": 22,
+            "name": "Tom Farrell",
+            "captain": false
+          },
+          {
+            "number": 23,
+            "name": "Alex Kendellen",
+            "captain": false
+          }
+        ],
+        "Scarlets": [
+          {
+            "number": 1,
+            "name": "Corey Domachowski",
+            "captain": false
+          },
+          {
+            "number": 2,
+            "name": "Ryan Elias",
+            "captain": false
+          },
+          {
+            "number": 3,
+            "name": "Archer Holz",
+            "captain": false
+          },
+          {
+            "number": 4,
+            "name": "Tom Allen",
+            "captain": false
+          },
+          {
+            "number": 5,
+            "name": "Will Evans",
+            "captain": false
+          },
+          {
+            "number": 6,
+            "name": "Taine Plumtree",
+            "captain": false
+          },
+          {
+            "number": 7,
+            "name": "Josh Macleod",
+            "captain": true
+          },
+          {
+            "number": 8,
+            "name": "Fletcher Anderson",
+            "captain": false
+          },
+          {
+            "number": 9,
+            "name": "Gareth Davies",
+            "captain": false
+          },
+          {
+            "number": 10,
+            "name": "Sam Costelow",
+            "captain": false
+          },
+          {
+            "number": 11,
+            "name": "Macs Page",
+            "captain": false
+          },
+          {
+            "number": 12,
+            "name": "Joe Hawkins",
+            "captain": false
+          },
+          {
+            "number": 13,
+            "name": "Eddie James",
+            "captain": false
+          },
+          {
+            "number": 14,
+            "name": "Ellis Mee",
+            "captain": false
+          },
+          {
+            "number": 15,
+            "name": "Ioan Jones",
+            "captain": false
+          },
+          {
+            "number": 16,
+            "name": "John McKee",
+            "captain": false
+          },
+          {
+            "number": 17,
+            "name": "Josh Morse",
+            "captain": false
+          },
+          {
+            "number": 18,
+            "name": "Joe Apikotoa",
+            "captain": false
+          },
+          {
+            "number": 19,
+            "name": "Gabe Cahsay",
+            "captain": false
+          },
+          {
+            "number": 20,
+            "name": "Dan Davis",
+            "captain": false
+          },
+          {
+            "number": 21,
+            "name": "Archie Hughes",
+            "captain": false
+          },
+          {
+            "number": 22,
+            "name": "Johnny Williams",
+            "captain": false
+          },
+          {
+            "number": 23,
+            "name": "Ioan Nicholas",
+            "captain": false
+          }
+        ]
+      },
+      "opponentSource": "https://www.scarlets.wales/article/scarlets-ready-for-munster-challenge-as-crucial-festive-block-begins/"
     }
   ],
   "profiles": {

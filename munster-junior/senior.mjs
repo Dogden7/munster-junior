@@ -1,5 +1,5 @@
 import {snapshot} from './senior-snapshot.mjs';
-import {parseOfficialNews} from './official-site.mjs';
+import {parseOfficialNews,teamNewsLoader} from './official-site.mjs';
 const newsPage='https://www.munsterrugby.ie/news';
 export const datedNews=[
   {
@@ -100,5 +100,10 @@ export function createSeniorLoader(fetchImpl=fetch,{scheduleLoader=async()=>null
    const value=old?{...old,status:'saved'}:kind==='urc'?{items:snapshot.schedule,checkedAt:snapshot.asOf,status:'published-schedule',source:snapshot.fixtureSource}:kind==='europe'?{items:savedEurope.map(x=>({...x,timeKnown:true})),checkedAt:'2026-07-10',status:'published-schedule',source:published}:{items:datedNews,checkedAt:'2026-12-16',status:'published-news',source:newsPage};retry.set(kind,{until:Date.now()+300000,value});return value;
   }finally{pending.delete(kind)}})();pending.set(kind,p);return p;
  }
- return async()=>Object.fromEntries(await Promise.all(Object.keys(feeds).map(async kind=>[kind,await get(kind)])));
+ const loadTeamNews=teamNewsLoader(fetchImpl);
+ return async()=>{
+  const feedsNow=Object.fromEntries(await Promise.all(Object.keys(feeds).map(async kind=>[kind,await get(kind)])));
+  const teamSheets=await loadTeamNews(feedsNow);
+  return {...feedsNow,news:{...feedsNow.news,teamSheets}};
+ };
 }

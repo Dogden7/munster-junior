@@ -9,6 +9,11 @@
 .scoreboard .match-venue{margin:20px 0 10px;font-weight:bold}
 .scoreboard .feedstatus{font-size:11px}
 .scoreboard .pill{background:none;color:white;letter-spacing:2px}
+#match-detail .announcement-link{display:block;width:100%;min-height:44px;background:#b4102d;color:white;font-weight:750;border:none;border-radius:8px;cursor:pointer}
+#match-detail .announcement-link:hover{background:#940d26}
+#match-detail:has([data-insight="lineups"][aria-pressed="true"]) .announcement-link{display:none}
+#match-detail .match-insights{scroll-margin-top:100px}
+@media(max-width:700px){#match-detail .match-insights{scroll-margin-top:65px}}
 #match-detail .match-utility{margin:12px 0}
 .comparison,.match-links{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:16px 0;padding:18px}
 .comparison h2{font:800 24px/1.1 Terrace,sans-serif;text-transform:uppercase;text-align:center;margin:0 0 20px}

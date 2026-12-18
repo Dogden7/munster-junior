@@ -50,14 +50,14 @@ test('hybrid redesign retains all route targets, controls and versioned assets',
  for(const page of ['home','matches','clubs','teams','news','more'])assert.ok(html.includes('data-page="'+page+'"'),page);
  assert.equal((html.match(/data-nav=/g)||[]).length,5);
  assert.match(html,/data-open-comp="urc"/);assert.match(html,/data-open-comp="europe"/);assert.match(html,/data-open-comp="women"/);
- assert.match(html,/hub\.js\?v=58/);assert.match(html,/senior\.js\?v=58/);assert.match(html,/href="\/domestic"/);
- for(const path of ['/hub.js?v=58','/senior.js?v=58','/sw.js']){const source=await(await fetch(url+path)).text();assert.doesNotThrow(()=>new vm.Script(source));}
+ assert.match(html,/hub\.js\?v=59/);assert.match(html,/senior\.js\?v=59/);assert.match(html,/href="\/domestic"/);
+ for(const path of ['/hub.js?v=59','/senior.js?v=59','/sw.js']){const source=await(await fetch(url+path)).text();assert.doesNotThrow(()=>new vm.Script(source));}
  const domestic=await(await fetch(url+'/domestic')).text();assert.match(domestic,/MJ_DIVISIONS/);
 });
 
- test('Classic Munster is the default, with optional dark theme and updated offline shell',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const html=await(await fetch(url+'/')).text();assert.match(html,/:root\{color-scheme:light;--red:#b5102c/);assert.match(html,/--paper:#f5f5f5;--surface:#ffffff/);assert.match(html,/:root\[data-theme=dark\]/);assert.match(html,/<option value="light">Classic Munster<\/option>/);const script=await(await fetch(url+'/hub.js?v=58')).text();assert.match(script,/read\('hub-theme-v2','light'\)/);const sw=await(await fetch(url+'/sw.js')).text();assert.match(sw,/munster-junior-v58-hub/);assert.match(sw,/hub\.js\?v=58/);});
+ test('Classic Munster is the default, with optional dark theme and updated offline shell',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const html=await(await fetch(url+'/')).text();assert.match(html,/:root\{color-scheme:light;--red:#b5102c/);assert.match(html,/--paper:#f5f5f5;--surface:#ffffff/);assert.match(html,/:root\[data-theme=dark\]/);assert.match(html,/<option value="light">Classic Munster<\/option>/);const script=await(await fetch(url+'/hub.js?v=59')).text();assert.match(script,/read\('hub-theme-v2','light'\)/);const sw=await(await fetch(url+'/sw.js')).text();assert.match(sw,/munster-junior-v59-hub/);assert.match(sw,/hub\.js\?v=59/);});
 
-test('expanded competitions and dedicated match, club and player views are served',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const html=await(await fetch(url+'/')).text();for(const id of ['match-detail','player-detail','club-profile','europe-table-panel'])assert.ok(html.includes('id="'+id+'"'));assert.match(html,/data-page="match"/);assert.match(html,/data-page="player"/);for(const id of ['junior-2','junior-3','women-1','women-2a','women-2b','senior-clubs-1','senior-clubs-2','north-1','north-2','south-junior-3'])assert.ok(html.includes('value="'+id+'"'));const domestic=await(await fetch(url+'/domestic')).text();assert.match(domestic,/value="junior-3"/);for(const path of ['/hub.js?v=58','/senior.js?v=58','/season.js?v=58']){const script=await(await fetch(url+path)).text();assert.doesNotThrow(()=>new vm.Script(script));} });
+test('expanded competitions and dedicated match, club and player views are served',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const html=await(await fetch(url+'/')).text();for(const id of ['match-detail','player-detail','club-profile','europe-table-panel'])assert.ok(html.includes('id="'+id+'"'));assert.match(html,/data-page="match"/);assert.match(html,/data-page="player"/);for(const id of ['junior-2','junior-3','women-1','women-2a','women-2b','senior-clubs-1','senior-clubs-2','north-1','north-2','south-junior-3'])assert.ok(html.includes('value="'+id+'"'));const domestic=await(await fetch(url+'/domestic')).text();assert.match(domestic,/value="junior-3"/);for(const path of ['/hub.js?v=59','/senior.js?v=59','/season.js?v=59']){const script=await(await fetch(url+path)).text();assert.doesNotThrow(()=>new vm.Script(script));} });
 
 test('clean supporter layout provides match views, commerce, media and preserved routes',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const html=await(await fetch(url+'/')).text();for(const view of ['fixtures','results','standings','live'])assert.match(html,new RegExp('data-match-view="'+view+'"'));for(const id of ['home-videos','media-videos','home-live-wrap','video-status','women-panel'])assert.ok(html.includes('id="'+id+'"'));assert.match(html,/data-page="media"/);assert.match(html,/am\.ticketmaster\.com\/mrsc1/);assert.match(html,/lifestylesports\.com\/ie\/l\/rugby\/munster/);assert.match(html,/accessmunster\.ie/);assert.doesNotThrow(()=>new vm.Script(''));const media=await(await fetch(url+'/media.js?v=55')).text();assert.doesNotThrow(()=>new vm.Script(media));});
 
@@ -142,7 +142,7 @@ test('slow schedule observations cannot overwrite an in-play scoreboard',async()
 test('retrieved team sheets supersede older selections and discover selection-only players',async()=>{
  const fs=await import('node:fs/promises'),saved=[{match:{id:'604265',competition:'europe',date:'2026-12-12T20:00:00Z',home:'Bristol Bears',away:'Munster'},players:[{number:15,name:'New Test Player'}]}],ctx={window:{},localStorage:{getItem:()=>JSON.stringify(saved)}};
  for(const p of ['published-team-data.js','team-data.js'])vm.runInNewContext(await fs.readFile(new URL('public/'+p,import.meta.url),'utf8'),ctx);
- const r=ctx.window.HubTeamData;assert.equal(r.selected("Ben O'Connor").length,0);assert.equal(r.selected('New Test Player')[0].number,15);assert.ok(r.selectedPlayers().some(p=>p.name==='New Test Player'&&p.selectionOnly));
+ const r=ctx.window.HubTeamData;assert.equal(r.selected("Ben O'Connor").filter(p=>p.match.date.startsWith("2026-12-12")).length,0);assert.equal(r.selected('New Test Player')[0].number,15);assert.ok(r.selectedPlayers().some(p=>p.name==='New Test Player'&&p.selectionOnly));
 });
 
 test('hosted hub starts with published data and serves its offline assets',async t=>{
@@ -160,4 +160,24 @@ test('hosted hub starts with published data and serves its offline assets',async
   assert.equal(res.headers.get('content-type'),type);
   assert.ok((await res.arrayBuffer()).byteLength);
  }
+});
+
+test('a later official announcement updates Munster only and preserves the Scarlets sheet',async()=>{
+ const fs=await import('node:fs/promises'),ctx={window:{}};
+ for(const p of ['published-team-data.js','team-data.js'])vm.runInNewContext(await fs.readFile(new URL('public/'+p,import.meta.url),'utf8'),ctx);
+ const team=ctx.window.HubTeamData,fixture={date:'2026-12-18',competition:'urc'},sides=['Munster','Scarlets'];
+ const match=team.lookup(fixture,sides);
+ for(const side of sides){
+  const players=match.lineups[side];
+  assert.equal(players.length,23);
+  assert.ok(players.every((p,i)=>p.number===i+1));
+  assert.equal(players.filter(p=>p.captain).length,1);
+ }
+ const update={...match,lineups:{Munster:match.lineups.Munster.map(p=>p.number===20?{...p,name:'New Replacement'}:p)}};
+ team.applyAnnouncements([{...update,source:'https://example.org/news/team'}, {...update,lineups:{Munster:update.lineups.Munster.slice(1)}}]);
+ assert.equal(team.lookup(fixture,sides).lineups.Munster[19].name,'Gavin Coombes');
+ team.applyAnnouncements([update,update]);
+ assert.equal(team.lookup(fixture,sides).lineups.Scarlets[6].name,'Josh Macleod');
+ assert.equal(team.selected('New Replacement').length,1);
+ assert.equal(team.lookup(fixture,sides.slice().reverse()),null);
 });

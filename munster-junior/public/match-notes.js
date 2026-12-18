@@ -78,7 +78,7 @@ function details(root,f,sides,final){
  }
  const more=node('div',null,'match-links');
  if(!final&&date==='2026-12-18'&&names.join('|')==='Munster|Scarlets'){
-  more.append(link('Squad update →',official+'news/squad-update-munster-v-scarlets'),link('Matchday guide →',official+'news/ticket-matchday-info-munster-v-scarlets'));
+  more.append(link('Team news →',official+'news/team-news-munster-side-face-scarlets-cork'),link('Matchday guide →',official+'news/ticket-matchday-info-munster-v-scarlets'));
  }
  if(!final&&f.venue&&!/tbc|confirm/i.test(f.venue))more.append(link('Directions to '+f.venue+' →','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(f.venue)));
  if(names.includes('Munster'))more.append(link('Munster squad →','#teams'));

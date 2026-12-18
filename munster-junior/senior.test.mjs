@@ -57,3 +57,33 @@ test('women’s schedule distinguishes an outage from an empty official listing'
  assert.deepEqual(data.munster.at(-1).score,[14,5]);
  assert.equal(data.clovers[2].date,'2026-12-20T15:00:00.000Z');
 });
+
+test('official team news attaches a full senior 23 to only the matching fixture',async()=>{
+ const {teamNewsLoader,parseTeamNews}=await import('./official-site.mjs');
+ const players=Array.from({length:23},(_,i)=>'<li>Player '+String.fromCharCode(65+i)+' (15)'+(i===4?' (C)':'')+'</li>');
+ const heading='<main><ol><li>Event times</li></ol><h5><strong>Munster Team to face Scarlets</strong></h5>';
+ const page=heading+'<ol>'+players.slice(0,15).join('')+'</ol><p><strong>Replacements:</strong></p><ol start="16">'+players.slice(15).join('')+'</ol></main>';
+ const article={title:'Team News | Munster Side To Face Scarlets In Cork',date:'2026-12-17T13:47:00Z',url:'https://www.munsterrugby.ie/news/team-news-munster-side-face-scarlets-cork'};
+ const fixture={date:'2026-12-18T19:45:00Z',competition:'urc',home:'Munster',away:'Scarlets'};
+ let calls=0;
+ const read=teamNewsLoader(async url=>{calls++;return new Response(url===article.url?page:'')});
+ const feeds=(a=article,f=fixture)=>({news:{items:[a]},urc:{items:[f]},europe:{items:[]}});
+ for(const change of [{title:'Team News | Munster A v Scarlets'},{title:'Team News | Munster Women v Scarlets'},{title:'Team News | Munster v Cardiff'},{date:'2026-12-01'},{url:'https://example.net/news/teams'}]){
+  assert.deepEqual(await read(feeds({...article,...change})),[]);
+ }
+ assert.equal(calls,0);
+ const [[sheet]]=await Promise.all([read(feeds()),read(feeds())]);
+ assert.equal(calls,1);
+ assert.equal(sheet.source,article.url);
+ assert.equal(sheet.date,'2026-12-18');
+ assert.equal(sheet.lineups.Munster.length,23);
+ assert.deepEqual(sheet.lineups.Munster[4],{number:5,name:'Player E',captain:true});
+ assert.equal(sheet.lineups.Munster[15].number,16);
+ for(const invalid of [page.replace(players[22],''),page.replace(players[22],players[0]),page.replace('start="16"','start="15"'),page.replace('Scarlets','Cardiff')]){
+  assert.equal(parseTeamNews(invalid,'Scarlets'),null);
+ }
+ const single=heading+'<ol>'+players.join('').replace('Player O (15)','Player O (15)<p><strong>Replacements</strong></p>')+'</ol></main>';
+ assert.deepEqual(parseTeamNews(single,'Scarlets'),sheet.lineups.Munster);
+ const offline=teamNewsLoader(async()=>{throw Error('offline')});
+ assert.deepEqual(await offline(feeds()),[]);
+});

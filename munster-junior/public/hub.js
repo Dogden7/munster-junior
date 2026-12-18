@@ -89,8 +89,21 @@ function renderMatch(){if(!location.hash.startsWith('#match?'))return;const root
  board.append(...root.children);
  root.append(board);
  renderUtilities(root,f,id);
- window.MatchNotes.details(root,f,sides,final);
+ const announced=!final&&window.HubTeamData.lookup(f,sides.map(t=>t.name));
+ if(announced){
+  const jump=el('button','View announced lineups ↓','announcement-link');
+  jump.type='button';
+  jump.onclick=()=>{
+   const tab=root.querySelector('[data-insight="lineups"]');
+   tab.click();
+   tab.focus({preventScroll:true});
+   tab.closest('.match-insights').scrollIntoView({block:'start'});
+  };
+  root.append(jump);
+ }
+ if(!announced)window.MatchNotes.details(root,f,sides,final);
  window.HubInsights?.render(root,f,id,sides.map(t=>t.name));
+ if(announced)window.MatchNotes.details(root,f,sides,final);
  window.HubTeamData?.matchInfo(root,f,sides.map(t=>t.name));
  if(final)actions.lastElementChild.remove();
  root.append(actions);
