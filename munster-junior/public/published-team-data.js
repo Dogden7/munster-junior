@@ -246,7 +246,7 @@ window.HubPublished={
           }
         ]
       },
-      "highlights": "https://www.youtube.com/watch?v=-P2sPiqIOuI"
+      "highlightId": "-P2sPiqIOuI"
     },
     {
       "date": "2026-12-18",

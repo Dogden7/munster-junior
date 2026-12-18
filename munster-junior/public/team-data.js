@@ -94,7 +94,21 @@ function renderLineups(root,f,teams){
  for(const t of teams){const b=el('button',t);b.type='button';b.dataset.team=t;b.onclick=()=>{lastTeam=chosen=t;draw()};tabs.append(b)}
  root.append(tabs,content);if(original?.crossCheck)root.append(external('Match report ↗',original.crossCheck));draw();return true
 }
-function matchInfo(root,f,teams){const m=lookup(f,teams);if(!m?.broadcast)return;const box=el('div',null,'detail-section');box.append(el('h3','Broadcast & match officials'),el('p',m.broadcast),el('p','Referee: '+m.referee),external('Match highlights ↗',m.highlights),el('p','Published match information · '+m.published,'feedstatus'));root.append(box)}
+function matchInfo(root,f,teams){
+ const m=lookup(f,teams);if(!m?.broadcast)return;
+ const box=el('div',null,'detail-section');
+ box.append(el('h3','Broadcast & match officials'),el('p',m.broadcast),el('p','Referee: '+m.referee));
+ if(m.highlightId){
+  const play=el('button','Watch match highlights','link match-highlights');
+  play.type='button';
+  play.dataset.video=m.highlightId;
+  play.dataset.videoTitle='Highlights | '+teams.join(' v ');
+  play.setAttribute('aria-haspopup','dialog');
+  box.append(play);
+ }
+ box.append(el('p','Published match information · '+m.published,'feedstatus'));
+ root.append(box);
+}
 function playerInfo(root,name){
  const player=profile(name),rows=selected(name);
  if(player){

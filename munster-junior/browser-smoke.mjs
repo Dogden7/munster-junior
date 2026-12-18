@@ -63,6 +63,7 @@ try{
  {id:'f5',competition:'challenge',home:'Scarlets',away:'Sharks',homeScore:20,awayScore:23,date:'2026-12-11T14:00:00Z',final:true},
  {id:'f6',competition:'challenge',home:'Scarlets',away:'Dragons',homeScore:15,awayScore:18,date:'2026-12-12T14:00:00Z',final:true}
  ]}}));
+ await page.route('https://www.youtube-nocookie.com/embed/**',route=>route.fulfill({contentType:'text/html',body:'<p>Embedded video</p>'}));
  await page.route('**/api/media',r=>r.fulfill({json:{status:'source',items:[{id:'AaQTyseYpSI',title:'Official video one',date:'2026-09-29'},{id:'eBrbm5RmQP8',title:'Official video two',date:'2026-09-21'}]}}));
  let summaryAvailable=true;
  await page.route('**/api/senior-match?*',r=>{if(!summaryAvailable)return r.fulfill({status:503,json:{error:'Source unavailable'}});const p=new URL(r.request().url()).searchParams;const id=p.get('id');if(id!=='42')return r.fulfill({json:{status:'unavailable',id,competition:p.get('competition'),lineups:{},stats:[]}});return r.fulfill({json:{status:'source',source:'ESPN',id,competition:'europe',date:'2026-12-11T20:00:00Z',home:'Bristol Bears',away:'Munster',checkedAt:new Date().toISOString(),url:'https://www.espn.com/rugby/lineups/_/gameId/42/league/271937',lineups:{Munster:Array.from({length:23},(_,i)=>({number:i+1,name:'Test Munster '+(i+1),captain:false})), 'Bristol Bears':Array.from({length:23},(_,i)=>({number:i+1,name:'Test Bristol '+(i+1),captain:false}))},stats:[{label:'Possession',home:'48%',away:'52%'}],previousMatches:[{id:'600001',competition:'europe',date:'2025-12-01T20:00:00Z',home:'Munster',away:'Bristol Bears',homeScore:31,awayScore:20,final:true}],events:[{id:'p1',minute:20,side:'home',team:'Bristol Bears',type:'Try',points:5,player:'Test Bristol 1'}],eventsReconciled:false}})});
@@ -131,7 +132,40 @@ try{
  }
  await page.setViewportSize({width:390,height:844});
 
- await page.locator('[data-match-view=live]').click();assert.equal(await page.locator('#live-panel').isVisible(),true);assert.equal(await page.locator('#fixture-panel').isVisible(),false);await page.locator('nav [data-nav=home]').click();assert.equal(await page.locator('header a.tickets').count(),1);assert.equal(await page.locator('[data-page=more] a[href*="lifestylesports.com"]').count(),1);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'home viewport overflows');await page.locator('#home-urc-link').click();await page.locator('#urc-table-panel').waitFor();assert.equal(await page.locator('#fixture-panel').isVisible(),false);await page.locator('nav [data-nav=home]').click();await page.locator('a[href="#media"]').first().click();await page.locator('[data-page=media] .video-card').first().waitFor();assert.equal(await page.locator('[data-page=media] .video-card').count(),2);await page.locator('#video-heading').filter({hasText:'Latest videos'}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'media viewport overflows');await page.locator('nav [data-nav=clubs]').click();await page.locator('#division').selectOption('junior-2');await page.locator('#club option[value="Test RFC 1st XV"]').waitFor({state:'attached'});await page.locator('#club').selectOption('Test RFC 1st XV');await page.locator('[data-domestic-view=club]').click();assert.match(await page.locator('#club-profile').innerText(),/Test Park/);await page.locator('[data-domestic-view=table]').click();await page.locator('#domestic-board table').waitFor();assert.match(await page.locator('#domestic-board').innerText(),/Test/);await page.locator('[data-domestic-view=fixtures]').click();await page.locator('#domestic-board .domestic-game').first().waitFor();assert.match(await page.locator('#domestic-board').innerText(),/Visitors RFC/);await page.locator('[data-domestic-view=results]').click();await page.locator('#domestic-board .domestic-sheet summary').waitFor();await page.locator('#domestic-board .domestic-sheet summary').click();await page.getByText('Test Player',{exact:true}).waitFor();assert.match(await page.locator('#domestic-board').innerText(),/Away Player/);
+ await page.locator('[data-match-view=live]').click();assert.equal(await page.locator('#live-panel').isVisible(),true);assert.equal(await page.locator('#fixture-panel').isVisible(),false);await page.locator('nav [data-nav=home]').click();assert.equal(await page.locator('header a.tickets').count(),1);assert.equal(await page.locator('[data-page=more] a[href*="lifestylesports.com"]').count(),1);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'home viewport overflows');await page.locator('#home-urc-link').click();await page.locator('#urc-table-panel').waitFor();assert.equal(await page.locator('#fixture-panel').isVisible(),false);await page.locator('nav [data-nav=home]').click();
+ // Home, the channel list and match highlights share one inline player.
+ const player=page.locator('#video-player'),frame=player.locator('iframe');
+ const openVideo=async(button,id)=>{
+  const before=page.url();
+  await button.click();
+  await frame.waitFor();
+  const src=new URL(await frame.getAttribute('src'));
+  assert.equal(src.origin,'https://www.youtube-nocookie.com');
+  assert.equal(src.pathname,'/embed/'+id);
+  assert.equal(src.searchParams.get('playsinline'),'1');
+  assert.equal(src.searchParams.get('origin'),url);
+  assert.equal(await frame.getAttribute('referrerpolicy'),'strict-origin-when-cross-origin');
+  assert.equal(page.url(),before);
+  assert.equal(ctx.pages().length,1);
+ };
+ const closedPlayer=async()=>{
+  await player.waitFor({state:'hidden'});
+  await page.waitForFunction(()=>!history.state?.hubVideo);
+  assert.equal(await frame.count(),0);
+ };
+ assert.equal(await frame.count(),0);
+ await openVideo(page.locator('#home-videos .video-card').first(),'AaQTyseYpSI');
+ await page.locator('#video-next').click();
+ assert.equal(await frame.count(),1);
+ assert.ok((await frame.getAttribute('src')).includes('/embed/eBrbm5RmQP8?'));
+ await page.locator('#video-close').click();
+ await closedPlayer();
+ await page.locator('a[href="#media"]').first().click();await page.locator('[data-page=media] .video-card').first().waitFor();assert.equal(await page.locator('[data-page=media] .video-card').count(),2);await page.locator('#video-heading').filter({hasText:'Latest videos'}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'media viewport overflows');
+ await openVideo(page.locator('#media-videos .video-card').first(),'AaQTyseYpSI');
+ await page.goBack({waitUntil:'commit'});
+ await closedPlayer();
+ assert.equal(page.url(),url+'/#media');
+ await page.locator('nav [data-nav=clubs]').click();await page.locator('#division').selectOption('junior-2');await page.locator('#club option[value="Test RFC 1st XV"]').waitFor({state:'attached'});await page.locator('#club').selectOption('Test RFC 1st XV');await page.locator('[data-domestic-view=club]').click();assert.match(await page.locator('#club-profile').innerText(),/Test Park/);await page.locator('[data-domestic-view=table]').click();await page.locator('#domestic-board table').waitFor();assert.match(await page.locator('#domestic-board').innerText(),/Test/);await page.locator('[data-domestic-view=fixtures]').click();await page.locator('#domestic-board .domestic-game').first().waitFor();assert.match(await page.locator('#domestic-board').innerText(),/Visitors RFC/);await page.locator('[data-domestic-view=results]').click();await page.locator('#domestic-board .domestic-sheet summary').waitFor();await page.locator('#domestic-board .domestic-sheet summary').click();await page.getByText('Test Player',{exact:true}).waitFor();assert.match(await page.locator('#domestic-board').innerText(),/Away Player/);
  await page.locator('nav [data-nav=more]').click();
  await page.getByRole('link',{name:/Notifications.*calendar reminders/i}).click();
  await page.locator('#reminder-choice').selectOption('30');
@@ -204,6 +238,9 @@ try{
  assert.equal(await page.locator('#player-detail').getByRole('link',{name:'Individual official profile ↗',exact:true}).getAttribute('href'),'https://www.munsterrugby.ie/player/210');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'mobile viewport overflows');
  matchday.games=[{...matchday.games[0],date:'2026-12-11T20:00:00Z',status:'FT',live:false,final:true,homeScore:21,awayScore:27}];await page.goto(url+'/#matches?view=results&comp=europe');await page.reload();await page.locator('#result-list .result-line').filter({hasText:'Bristol Bears'}).filter({hasText:'11 Dec 2026'}).first().waitFor();matchday.games=[];matchday.history=[{id:'604265',date:'2026-12-12T20:00:00Z',competition:'europe',home:'Bristol Bears',away:'Munster',title:'Bristol Bears v Munster',status:'FT',live:false,final:true,homeScore:14,awayScore:15,isMunster:true,venue:'Ashton Gate',provider:true,feedStatus:'source',source:'ESPN',asOf:'2026-12-13T11:28:00Z'}];await page.reload();await page.waitForFunction(()=>!!window.HubMatch&&!!window.HubMatchRecords&&!!window.MunsterCrests);assert.deepEqual(errors,[],'Errors restoring saved match records');await page.locator('#result-list .result-line').filter({hasText:'Bristol Bears'}).filter({hasText:'11 Dec 2026'}).first().waitFor();assert.match(await page.locator('#result-list .result-line').filter({hasText:'Bristol Bears'}).filter({hasText:'11 Dec 2026'}).first().innerText(),/27/);await page.locator('#result-list .result-line').filter({hasText:'12 Dec 2026'}).filter({hasText:'Bristol Bears'}).first().click();await page.locator('#match-detail .match-hero').waitFor();assert.match(await page.locator('#match-detail').innerText(),/14 – 15/);assert.match(await page.locator('#match-detail').innerText(),/FINAL SCORE/);await page.locator('[data-insight=lineups]').click();await page.locator('.lineup-pitch').waitFor();assert.equal(await page.locator('.lineup-pitch .lineup-player').count(),15);assert.equal(await page.locator('.lineup-list-row').count(),23);await page.locator('.insight-tabs [data-team="Bristol Bears"]').click();assert.match(await page.locator('.lineup-pitch').innerText(),/Glen Gammell/);
+ await openVideo(page.locator('.match-highlights'),'-P2sPiqIOuI');
+ await page.locator('#video-close').click();
+ await closedPlayer();
  // A provider correction must survive a restart and remove the obsolete result.
  const withdrawn={id:42,date:'2026-12-11T20:00:00Z',competition:'europe',home:'Bristol Bears',away:'Munster',title:'Bristol Bears v Munster',status:'CANC',live:false,final:false,homeScore:null,awayScore:null,isMunster:true,venue:'Ashton Gate'};
  matchday.games=[withdrawn];matchday.checkedAt=new Date().toISOString();
