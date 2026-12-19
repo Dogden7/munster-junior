@@ -41,19 +41,26 @@ try{
  await update();
  await home.locator('#fixture-label').filter({hasText:'Last score'}).waitFor();
  scores.status='source';
- Object.assign(game,{live:false,final:true,status:'FT',homeScore:22,awayScore:14});
+ Object.assign(scores,{status:'partial',source:'Munster Rugby'});
+ Object.assign(game,{id:'428',source:'Munster Rugby',feedStatus:'source',url:'https://www.munsterrugby.ie/fixture/view/428',live:false,final:true,status:'FT',homeScore:10,awayScore:0});
  await update();
  await home.locator('#last-result .final-board').filter({hasText:'Scarlets'}).waitFor();
  assert.doesNotMatch(await home.locator('#next-match').innerText(),/Scarlets/i);
+ await home.goto(url+'/#match?id=urc%7C2026-12-18%7CScarlets');
+ await home.locator('#match-detail .match-score-large').filter({hasText:'10 – 0'}).waitFor();
+ assert.match(await home.locator('#match-detail').innerText(),/Munster Rugby · last checked/);
+ assert.equal(await home.getByRole('link',{name:'Official match centre',exact:true}).first().getAttribute('href'),'https://www.munsterrugby.ie/fixture/view/428');
  await home.close();
  const ctx=await browser.newContext({...devices['iPhone 13'],serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];
+ // Keep the published Scarlets game upcoming for the fixture/form checks.
+ await page.clock.setFixedTime(new Date(now));
  page.on('pageerror',e=>errors.push(String(e)));
  await page.route('https://**',r=>r.abort());
  await page.route('https://cdn.munsterrugby.ie/**',r=>r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jA1sAAAAASUVORK5CYII=','base64')}));
  await page.route('**/api/senior',r=>r.fulfill({json:{urc:{items:snapshot.schedule,status:'published-schedule',checkedAt:snapshot.asOf},europe:{items:[{title:'Bristol Bears v Munster',date:'2099-12-12T20:00:00Z',venue:'Ashton Gate',competition:'europe',timeKnown:true}],status:'source',checkedAt:new Date().toISOString()},news:{items:[],status:'unavailable'}}}));
  await page.route('**/api/league?division=*',r=>{const d=new URL(r.request().url()).searchParams.get('division');return r.fulfill({json:{division:d,source:DIVISIONS[d].source,checkedAt:new Date().toISOString(),table:[{position:1,team:'Test RFC 1st XV',played:1,won:1,drawn:0,lost:0,points:5}],matches:[{id:'m1',date:'12 Dec 2099',time:'14:30',home:'Test RFC 1st XV',away:'Visitors RFC',venue:'Test Park',type:'fixtures'},{id:'m2',fixtureId:'987',date:'9 Dec 2026',home:'Test RFC 1st XV',away:'Visitors RFC',venue:'Test Park',homeScore:'26',awayScore:'21',type:'results'}]}})});
  await page.route('**/api/teamsheet?*',r=>{const p=new URL(r.request().url()).searchParams;return r.fulfill({json:{division:p.get('division'),fixtureId:p.get('id'),home:[{number:1,name:'Test Player'}],away:[{number:1,name:'Away Player'}]}})});
- const matchday={source:'ESPN',day:'2026-12-12',status:'source',checkedAt:new Date().toISOString(),pollAfter:120,games:[{id:42,date:'2026-12-11T20:00:00Z',competition:'europe',home:'Bristol Bears',away:'Munster',title:'Bristol Bears v Munster',status:'2H',live:true,final:false,minute:64,homeScore:0,awayScore:19,isMunster:true,venue:'Ashton Gate'}],standings:{}};await page.route('**/api/live-rugby',r=>r.fulfill({json:matchday}));
+ const matchday={source:'ESPN',day:'2026-12-12',status:'source',checkedAt:now,pollAfter:120,games:[{id:42,date:'2026-12-11T20:00:00Z',competition:'europe',home:'Bristol Bears',away:'Munster',title:'Bristol Bears v Munster',status:'2H',live:true,final:false,minute:64,homeScore:0,awayScore:19,isMunster:true,venue:'Ashton Gate'}],standings:{}};await page.route('**/api/live-rugby',r=>r.fulfill({json:matchday}));
  await page.route('**/api/standings',r=>r.fulfill({json:{standings:{europe:{name:'Pool 3',source:'EPCR',status:'source',checkedAt:'2026-12-13T11:40:00Z',rows:[{position:1,team:'Munster',played:2,won:2,drawn:0,lost:0,bp:0,pd:9,points:8},...['Stormers','Gloucester Rugby','Union Bordeaux Bègles','Bristol Bears','Racing 92'].map((team,i)=>({position:i+2,team,played:1,won:0,drawn:0,lost:1,bp:0,pd:-1,points:0}))]},urc:{name:'United Rugby Championship',source:'ESPN',status:'source',checkedAt:'2026-12-13T11:40:00Z',rows:snapshot.table}}}}));
  await page.route('**/api/form',r=>r.fulfill({json:{source:'ESPN',status:'source',checkedAt:'2026-12-13T12:00:00Z',matches:[
  {id:'f1',competition:'prem',home:'Bristol Bears',away:'Bath Rugby',homeScore:23,awayScore:15,date:'2026-12-01T14:00:00Z',final:true},
@@ -243,7 +250,7 @@ try{
  await closedPlayer();
  // A provider correction must survive a restart and remove the obsolete result.
  const withdrawn={id:42,date:'2026-12-11T20:00:00Z',competition:'europe',home:'Bristol Bears',away:'Munster',title:'Bristol Bears v Munster',status:'CANC',live:false,final:false,homeScore:null,awayScore:null,isMunster:true,venue:'Ashton Gate'};
- matchday.games=[withdrawn];matchday.checkedAt=new Date().toISOString();
+ matchday.games=[withdrawn];matchday.checkedAt=now;
  const correctedLink=await page.evaluate(g=>window.HubMatch.href({...g,provider:true}),withdrawn);
  await page.goto(url+'/'+correctedLink);await page.reload();
  await page.locator('#match-detail .section-label').filter({hasText:'CANCELLED'}).waitFor();
@@ -254,7 +261,7 @@ try{
  assert.equal(await page.locator('#result-list .result-line').filter({hasText:'11 Dec 2026'}).count(),0);
  // A scoreboard with an unconfirmed time must remain an all-day calendar date.
  const tbc={id:77,date:'2099-12-22T00:00:00Z',competition:'europe',home:'Munster',away:'Racing 92',title:'Munster v Racing 92',status:'NS',live:false,final:false,homeScore:null,awayScore:null,isMunster:true,timeKnown:false,venue:'Thomond Park'};
- matchday.games=[tbc];matchday.checkedAt=new Date().toISOString();
+ matchday.games=[tbc];matchday.checkedAt=now;
  await page.goto(url+'/#matches?view=live&comp=europe');await page.reload();
  const tbcRow=page.locator('#live-board .live-row').filter({hasText:'Racing 92'});
  await tbcRow.waitFor();

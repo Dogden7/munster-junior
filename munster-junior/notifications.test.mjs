@@ -81,8 +81,8 @@ test('subscription opt-in, encrypted storage, test, filtering, fresh updates and
  await tick({...live,homeScore:5,isMunster:false});
  assert.deepEqual(sent.map(s=>s.kind),['test','teams']);
  assert.match(sent[1].link,/Scarlets&lineup=teams$/);
- await tick({...live,homeScore:5});
- await tick({...live,homeScore:5});
+ await tick({...live,id:'428',source:'Munster Rugby',homeScore:5});
+ await tick({...live,home:'Munster Rugby',source:'ESPN',homeScore:5});
  assert.equal(sent[2].body,'Munster 5–0 Scarlets');
  assert.equal(await post('remove'),200);
  await tick({...live,homeScore:10});

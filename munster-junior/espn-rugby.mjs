@@ -3,7 +3,7 @@
 import {parseFormMonth} from './form.mjs';
 const leagues={urc:'270557',europe:'271937'};
 const internalIds={urc:'8331',europe:'8329'};
-const dayAt=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Dublin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(n));
+export const dayAt=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Dublin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(n));
 const integer=v=>typeof v==='number'&&Number.isInteger(v)&&v>=0?v:typeof v==='string'&&/^\d+$/.test(v)?Number(v):null;
 const aliases={'Bristol Rugby':'Bristol Bears','Cardiff Blues':'Cardiff','Bordeaux Begles':'Union Bordeaux Bègles'};
 const munster=s=>/^munster(?: rugby)?$/i.test(s.trim());
@@ -20,7 +20,7 @@ export function parseESPNEvent(e,competition){
 }
 async function fetchDay(fetchImpl,comp,day){
  const id=leagues[comp],url='https://site.api.espn.com/apis/site/v2/sports/rugby/'+id+'/scoreboard?dates='+day.replaceAll('-','')+'&limit=100';
- const r=await fetchImpl(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000),redirect:'error'});if(!r.ok)throw Error('ESPN unavailable');const b=await r.json();
+ const r=await fetchImpl(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000),redirect:'error'});if(!r.ok)throw Error('HTTP '+r.status);const b=await r.json();
  if(!Array.isArray(b.events)||!Array.isArray(b.leagues)||!b.leagues.some(l=>String(l.slug)===id||String(l.id)===id||String(l.id)===internalIds[comp]))throw Error('Unexpected competition payload');
  const games=b.events.map(e=>parseESPNEvent(e,comp)),valid=games.filter(Boolean).filter(g=>dayAt(Date.parse(g.date))===day);
  if(games.length&&!valid.length)throw Error('Unrecognised match format');
@@ -38,13 +38,20 @@ export function createESPNHistoryLoader({fetchImpl=fetch,now=Date.now,enabled=pr
 }
 export function createESPNLoader({fetchImpl=fetch,now=Date.now,enabled=process.env.ESPN_FEED_AUTHORIZED==='true',intervalSeconds=60}={}){
  let cache=null,pending=null,retryAt=0;const interval=Math.max(60,intervalSeconds)*1000;
- const unavailable=(day,status)=>({day,status,source:'ESPN',games:[],standings:{},checkedAt:null,pollAfter:600});
+ const unavailable=(day,status)=>({day,status,source:'ESPN',games:[],standings:{},checkedAt:null,pollAfter:status==='unavailable'?interval/1000:600});
  return async function load(){
   const day=dayAt(now());if(!enabled)return unavailable(day,'permission-required');
-  const stale=()=>cache?.day===day?{...cache,status:'saved',pollAfter:300}:unavailable(day,'unavailable');
+  const stale=()=>cache?.day===day?{...cache,status:'saved',pollAfter:interval/1000}:unavailable(day,'unavailable');
   if(pending)return pending;if(now()<retryAt)return stale();if(cache?.day===day&&now()-Date.parse(cache.checkedAt)<cache.ttl)return cache;
   pending=(async()=>{try{
    const settled=await Promise.allSettled(Object.keys(leagues).map(async comp=>({comp,...await fetchDay(fetchImpl,comp,day)})));
+   settled.forEach((result,i)=>{
+    if(result.status==='rejected'){
+     const e=result.reason;
+     const cause=/^(HTTP \d{3}|Unexpected competition payload|Unrecognised match format)$/.test(e?.message)?e.message:e?.cause?.code||e?.name;
+     console.warn('Scoreboard unavailable',day,Object.keys(leagues)[i],cause);
+    }
+   });
    if(settled.every(x=>x.status==='rejected'))throw Error('Scoreboards unavailable');
    const competitionStatus={},games=[];
    for(const [i,comp] of Object.keys(leagues).entries()){const r=settled[i];if(r.status==='fulfilled'){competitionStatus[comp]=r.value.partial?'partial':'source';games.push(...r.value.games.map(g=>({...g,feedStatus:'source',asOf:new Date(now()).toISOString()})))}else{competitionStatus[comp]='unavailable';if(cache?.day===day)games.push(...cache.games.filter(g=>g.competition===comp).map(g=>({...g,feedStatus:'saved'})))}}
@@ -52,16 +59,16 @@ export function createESPNLoader({fetchImpl=fetch,now=Date.now,enabled=process.e
    const near=games.some(g=>g.status==='NS'&&Math.abs(Date.parse(g.date)-now())<3*3600000),partial=Object.values(competitionStatus).some(s=>s!=='source');
    const ttl=games.some(g=>g.live)||near?interval:partial?60000:300000;
    cache={day,status:partial?'partial':'source',source:'ESPN',games,competitionStatus,standings:{},checkedAt:new Date(now()).toISOString(),ttl,pollAfter:ttl/1000};return cache;
-  }catch{retryAt=now()+300000;return stale()}finally{pending=null}})();return pending;
+  }catch{retryAt=now()+interval;return stale()}finally{pending=null}})();return pending;
  };
 }
 
 // Refresh the published season's known fixtures using the existing authorised scoreboard.
 // Match only a unique home/away pairing within its competition; never infer a replacement
 // from an empty response or silently drop a published fixture.
-const clubAliases={'munster rugby':'munster','bristol rugby':'bristol bears','bristol':'bristol bears','cardiff blues':'cardiff','cardiff rugby':'cardiff','bordeaux begles':'union bordeaux begles','bordeaux':'union bordeaux begles','dhl stormers':'stormers','vodacom bulls':'bulls','blue bulls':'bulls','emirates lions':'lions','hollywoodbets sharks':'sharks','cell c sharks':'sharks','dragons rfc':'dragons','newport gwent dragons':'dragons','benetton rugby':'benetton','benetton treviso':'benetton','edinburgh rugby':'edinburgh','glasgow':'glasgow warriors','zebre':'zebre parma','zebre rugby':'zebre parma','connacht rugby':'connacht','leinster rugby':'leinster','ulster rugby':'ulster','gloucester':'gloucester rugby'};
+const clubAliases={'munster rugby':'munster','bristol rugby':'bristol bears','bristol':'bristol bears','cardiff blues':'cardiff','cardiff rugby':'cardiff','bordeaux begles':'union bordeaux begles','bordeaux':'union bordeaux begles','dhl stormers':'stormers','vodacom bulls':'bulls','blue bulls':'bulls','emirates lions':'lions','hollywoodbets sharks':'sharks','cell c sharks':'sharks','dragons rfc':'dragons','newport gwent dragons':'dragons','benetton rugby':'benetton','benetton treviso':'benetton','edinburgh rugby':'edinburgh','glasgow':'glasgow warriors','zebre rc':'zebre parma','vodacom bulls rugby':'bulls','zebre':'zebre parma','zebre rugby':'zebre parma','connacht rugby':'connacht','leinster rugby':'leinster','ulster rugby':'ulster','gloucester':'gloucester rugby'};
 const clubKey=s=>{const n=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return clubAliases[n]||n};
-function fixturePair(f){const [home,away]=f.home&&f.away?[f.home,f.away]:String(f.title||'').split(/\s+v(?:s)?\.?\s+/i);return home&&away?clubKey(home)+'|'+clubKey(away):''}
+export function fixturePair(f){const [home,away]=f.home&&f.away?[f.home,f.away]:String(f.title||'').split(/\s+v(?:s)?\.?\s+/i);return home&&away?clubKey(home)+'|'+clubKey(away):''}
 export function createESPNScheduleLoader({fetchImpl=fetch,now=Date.now,enabled=process.env.ESPN_FEED_AUTHORIZED==='true',fixtures=[]}={}){
  const cache=new Map(),pending=new Map();
  async function month(comp,m){

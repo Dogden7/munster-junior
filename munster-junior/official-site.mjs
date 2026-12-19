@@ -14,10 +14,15 @@ export function parseOfficialNews(html){
  if(!items.length)throw Error('Official news page format unavailable');return [...new Map(items.map(x=>[x.url,x])).values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
 }
 
+function fixtureScores(card){return ['home','away'].map(side=>entities(new RegExp('class="[^"]*js--live-fixture-score-'+side+'"[^>]*>([^<]*)<').exec(card)?.[1]));}
+
 // The senior women have a separate team ID. Reject a redirect to another squad.
 export function parseWomenPage(html,results=false){
+ return parseFixtureList(html,results,'Senior Women');
+}
+function parseFixtureList(html,results,squad){
  const title=byClass(html,'page-title','h1');
- if(title!=='Senior Women '+(results?'Results':'Fixtures')||!html.includes('o-fixture-list__main'))throw Error('Women’s listing unavailable');
+ if(title!==squad+' '+(results?'Results':'Fixtures')||!html.includes('o-fixture-list__main'))throw Error(squad+' listing unavailable');
  const items=[];
  const cards=html.split(/(?=<div\b[^>]*\bdata-display-mode="teaser")/i).slice(1);
  if(!cards.length&&html.includes('data-fixture-id='))throw Error('Unexpected fixture layout');
@@ -28,9 +33,9 @@ export function parseWomenPage(html,results=false){
   const names=[...card.matchAll(/<div class="m-fixture__team-name--full">([^<]+)<\/div>/g)].map(m=>entities(m[1]).replace(/\s+(?:Senior )?Women$/i,''));
   if(!names.length)continue;
   const item={date:new Date(stamp*1000).toISOString(),timeKnown:attr(tag,'data-tbc')==='0',venue:byClass(card,'m-fixture__venue')||'Venue TBC',
-   competition:byClass(card,'m-fixture__competition')||'Senior Women',url:base+'/fixture/view/'+id};
+   competition:byClass(card,'m-fixture__competition')||squad,url:base+'/fixture/view/'+id};
   if(results){
-   const scores=['home','away'].map(side=>entities(new RegExp('class="[^"]*js--live-fixture-score-'+side+'"[^>]*>([^<]*)<').exec(card)?.[1]));
+   const scores=fixtureScores(card);
    if(names.length!==2||!names.includes('Munster')||!scores.every(s=>/^\d{1,3}$/.test(s)))continue;
    [item.home,item.away]=names;
    item.score=scores.map(Number);
@@ -41,7 +46,7 @@ export function parseWomenPage(html,results=false){
   }
   items.push(item);
  }
- if(cards.length&&!items.length)throw Error('Unrecognised women’s fixture data');
+ if(cards.length&&!items.length)throw Error('Unrecognised fixture data');
  return items;
 }
 
@@ -137,4 +142,48 @@ export function teamNewsLoader(fetchImpl){
    return {date:f.date,home:f.home,away:f.away,competition:f.competition,published:article.date.slice(0,10),source:article.url,lineups:{Munster:players}};
   }))).filter(Boolean);
  };
+}
+
+// Resolve IDs only from the senior men's listings. Other squads also have
+// Munster in their name and can be playing on the same day.
+const competitions=new Map([['United Rugby Championship','urc'],['Champions Cup','europe'],['Investec Champions Cup','europe']]);
+function seniorGame(item){
+ const competition=competitions.get(item.competition);
+ if(!competition)return null;
+ const id=item.url.split('/').pop();
+ const clean=name=>({'Munster Rugby':'Munster','Zebre RC':'Zebre Parma','Hollywoodbets The Sharks':'Sharks','Benetton Treviso':'Benetton'}[name]||name);
+ const home=clean(item.home),away=clean(item.away);
+ if(![home,away].includes('Munster')||home===away)return null;
+ return {id,competition,home,away,title:home+' v '+away,date:item.date,timeKnown:true,
+  venue:item.venue,url:item.url,status:'FT',live:false,final:true,homeScore:item.score[0],awayScore:item.score[1],
+  minute:null,isMunster:true,provider:true,source:'Munster Rugby'};
+}
+export function parseMenResults(html){
+ return parseFixtureList(html,true,'Senior Men').map(seniorGame).filter(Boolean);
+}
+export function menMatchIds(html){
+ if(byClass(html,'page-title','h1')!=='Senior Men Fixtures')throw Error('Unexpected squad');
+ const ids=new Map();
+ for(const [tag] of html.matchAll(/<div\b[^>]*data-display-mode="(?:fixtures_hero|teaser)"[^>]*>/gi)){
+  const id=attr(tag,'data-fixture-id'),stamp=attr(tag,'data-start-time');
+  if(/^\d{1,10}$/.test(id)&&/^\d{10}$/.test(stamp))ids.set(id,Number(stamp)*1000);
+ }
+ return [...ids].map(([id,kickoff])=>({id,kickoff}));
+}
+export function parseMenCentre(html,id){
+ const tag=/<div\b[^>]*data-display-mode="match_centre_hero"[^>]*>/i.exec(html)?.[0];
+ if(!tag||attr(tag,'data-fixture-id')!==id)return null;
+ const stamp=attr(tag,'data-start-time'),state=attr(tag,'data-match-status');
+ const final=state==='Played';
+ const live=attr(tag,'data-live')==='1'&&/^(?:live|in[ _-]?play|playing|in progress|first half|second half|half[ -]?time)$/i.test(state);
+ if(!/^\d{10}$/.test(stamp)||(!final&&!live))return null;
+ const card=html.slice(html.indexOf(tag)).split(/(?=<div\b[^>]*data-display-mode=")/i)[0];
+ const names=[...card.matchAll(/<span class="m-match-centre-hero__team-name--short">([^<]+)<\/span>/g)].map(m=>entities(m[1]));
+ const scores=fixtureScores(card);
+ const competition=entities(/__list-item-label">Competition<\/span>\s*<span class="m-match-fixture-details__list-item-value">([^<]+)/i.exec(html)?.[1]);
+ if(names.length!==2||!scores.every(s=>/^\d{1,3}$/.test(s)))return null;
+ const game=seniorGame({home:names[0],away:names[1],date:new Date(Number(stamp)*1000).toISOString(),
+  competition,score:scores.map(Number),venue:byClass(card,'m-match-centre-hero__venue'),url:base+'/fixture/view/'+id});
+ if(!game)return null;
+ return {...game,final,live,status:final?'FT':/^half[ -]?time$/i.test(state)?'HT':'LIVE'};
 }

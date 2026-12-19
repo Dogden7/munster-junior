@@ -37,14 +37,14 @@ export function matchChanges(old,game,events){
  const link=matchLink(game),alerts=[];
  const add=(kind,title,body)=>alerts.push({kind,title,body,link});
  const next={status,started:!!(old?.started||game.live),half:!!(old?.half||status==='HT'),final:!!game.final,
-  score:scored?score:old?.score,cards:old?.cards};
+  score:scored?score:old?.score,points:scored?[homeScore,awayScore]:old?.points,cards:old?.cards};
  if(old?.final)return {next:old,alerts};
  if(old){
   if(game.final&&scored)add('full','Full time',score);
   else if(game.live){
    if(!old.started&&old.status==='NS')add('kickoff','Kick-off',home+' v '+away);
    if(status==='HT'&&!old.half)add('half','Half-time',score);
-   else if(scored&&score!==old.score&&(old.score||homeScore+awayScore>0)){
+   else if(scored&&(old.points?homeScore!==old.points[0]||awayScore!==old.points[1]:score!==old.score)&&(old.score||homeScore+awayScore>0)){
     add('scores','Score update'+(minute!=null?' · '+minute+'′':''),score);
    }
   }
@@ -148,10 +148,11 @@ export function createNotifications({db,privateKey,origin,loadLive,loadSummary,l
   if(['source','partial'].includes(feed?.status)){
    for(const game of feed.games){
     if(!game.isMunster||game.feedStatus!=='source'||!recent(game.asOf||feed.checkedAt,now(),180000))continue;
-    const stateKey='hub:push:game:'+game.competition+':'+game.id;
+    // One senior Munster match per competition per day, across both providers.
+    const stateKey='hub:push:game:'+game.competition+':'+game.date.slice(0,10);
     const old=JSON.parse(await db.get(stateKey)||'null');
     let events;
-    if(game.live&&wanted('cards')){
+    if(game.live&&game.source!=='Munster Rugby'&&wanted('cards')){
      const detail=await loadSummary(game.competition,String(game.id)).catch(()=>null);
      if(detail?.eventsStatus==='source'&&recent(detail.eventsCheckedAt,now(),180000))events=detail.events;
     }
