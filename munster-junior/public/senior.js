@@ -8,6 +8,10 @@ const compName={urc:'United Rugby Championship',europe:'Champions Cup'};
 const validFeed=f=>f&&Array.isArray(f.items);
 let senior=load('hub-senior-v4',{}),filter='all',newsMode='latest',busy=false;
 const published=JSON.parse(q('#published')?.textContent||'{}');
+// The last confirmed result is available before the network refresh. A newer
+// observation or correction in the match registry still takes precedence.
+const confirmedResults=(published.confirmedResults||[]).filter(f=>Date.parse(f.asOf)<=Date.now()&&window.HubMatchRecords.final(f));
+if(confirmedResults.length)window.HubMatch.register(confirmedResults);
 for(const [key,feed] of Object.entries(published)){
  if(!validFeed(feed))continue;
  if(!validFeed(senior[key])||!senior[key].items.length||Date.parse(senior[key].checkedAt)<Date.parse(feed.checkedAt))senior[key]=feed;

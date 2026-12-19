@@ -17,7 +17,7 @@ import {createESPNLoader,createESPNHistoryLoader,createESPNScheduleLoader,create
 import {createURCLoader} from './urc-scores.mjs';
 import {createURCStats} from './urc-stats.mjs';
 import {createScoreMemory,reconcileScores} from './scoreboard.mjs';
-import {createClubScores} from './munster-scores.mjs';
+import {createClubScores,confirmed} from './munster-scores.mjs';
 import {createMediaLoader} from './media.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 export function createAppServer({fetchImpl=fetch,snapshotRoot=root,liveOptions={}}={}){
@@ -94,6 +94,7 @@ async function loadSheet(id,division){
 }
 const files={'/notifications.js':'notifications.js','/notifications.css':'notifications.css','/women.js':'women.js','/match-notes.js':'match-notes.js','/matchday.css':'matchday.css','/display.woff2':'display.woff2','/inter.woff2':'inter.woff2','/icons/munster-share.png':'icons/munster-share.png','/':'hub.html','/hub.html':'hub.html','/hub.js':'hub.js','/match-records.js':'match-records.js','/match-insights.js':'match-insights.js','/published-team-data.js':'published-team-data.js','/team-data.js':'team-data.js','/live.js':'live.js','/score-freshness.js':'score-freshness.js','/media.js':'media.js','/domestic-lite.js':'domestic-lite.js','/support.js':'support.js','/support.css':'support.css','/domestic-data.js':'domestic-data.js','/domestic-controller.js':'domestic-controller.js','/domestic.css':'domestic.css','/domestic-hub.js':'domestic-hub.js','/senior.js':'senior.js','/crests.js':'crests.js','/season.js':'season.js','/domestic':'index.html','/index.html':'index.html','/app.js':'app.js','/pwa.js':'pwa.js','/style.css':'style.css','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icons/icon-192.png':'icons/icon-192.png','/icons/icon-512.png':'icons/icon-512.png','/icons/icon-maskable-512.png':'icons/icon-maskable-512.png','/icons/apple-touch-icon.png':'icons/apple-touch-icon.png'};
 const seed={
+    confirmedResults:[confirmed],
     women:publishedWomen,
     urc:{items:snapshot.schedule,checkedAt:snapshot.asOf,status:'published-schedule'},
     europe:{items:savedEurope.map(f=>({...f,timeKnown:true})),checkedAt:'2026-07-10',status:'published-schedule'},

@@ -21,7 +21,11 @@ function ground(f){
 function latest(rows){
  const box=document.querySelector('#last-result');
  const f=rows.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))[0];
- box.hidden=!f;
+ // Don't link to last week's game while checking a more recent fixture.
+ const awaiting=f&&!window.HubScoreState&&navigator.onLine&&window.HubMatch.records().some(g=>
+  !g.live&&!window.HubMatchRecords.changed(g)&&!window.HubMatchRecords.final(g)&&
+  (g.isMunster||/\bMunster\b/i.test(g.title))&&Date.parse(g.date)>Date.parse(f.date)&&Date.parse(g.date)<Date.now()-2*3600000);
+ box.hidden=!f||!!awaiting;
  document.querySelector('.compact-result')?.remove();
  if(!f)return;
  const head=node('div',null,'heading'),a=link('',window.HubMatch.href(f));

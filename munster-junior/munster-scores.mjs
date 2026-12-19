@@ -7,7 +7,7 @@ const scored=g=>Number.isInteger(g.homeScore)&&Number.isInteger(g.awayScore);
 const saved=g=>({...g,feedStatus:'saved'});
 // Confirmed at https://www.munsterrugby.ie/fixture/view/428. Retain the
 // result on cold starts even if both upstream sites are unavailable.
-const confirmed={id:'428',competition:'urc',home:'Munster',away:'Scarlets',title:'Munster v Scarlets',
+export const confirmed={id:'428',urcId:'292633',competition:'urc',home:'Munster',away:'Scarlets',title:'Munster v Scarlets',
  date:'2026-12-18T19:45:00.000Z',timeKnown:true,venue:'Virgin Media Park',status:'FT',live:false,final:true,
  homeScore:10,awayScore:0,minute:null,isMunster:true,provider:true,source:'Munster Rugby',
  url:'https://www.munsterrugby.ie/fixture/view/428',feedStatus:'saved',asOf:'2026-12-18T22:16:21.000Z'};
