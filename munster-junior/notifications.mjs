@@ -121,7 +121,7 @@ export function createNotifications({db,privateKey,origin,loadLive,loadSummary,l
   reply(200);
  }
  async function tick(){
-  if(!db.isReady||!await db.hLen(devices)||!await db.set('hub:push:poll','1',{NX:true,EX:50}))return;
+  if(!db.isReady||!await db.hLen(devices)||!await db.set('hub:push:poll','1',{NX:true,EX:process.env.RUGBY_API_KEY?25:50}))return;
   const users=[];
   for(const [id,value] of Object.entries(await db.hGetAll(devices))){
    let record;
@@ -186,7 +186,7 @@ export function startNotifications(server,loaders,onStore){
   try{await service.tick()}catch{console.warn('Notification check unavailable')}finally{running=false}
  };
  db.connect().then(run).catch(()=>{});
- const interval=setInterval(run,60000);
+ const interval=setInterval(run,process.env.RUGBY_API_KEY?30000:60000);
  interval.unref();
  server.once('close',()=>{clearInterval(interval);if(db.isOpen)db.destroy()});
  return service;

@@ -21,13 +21,15 @@ export function normalizeStandings(payload,comp){
  return groups.filter(g=>g.rows.some(r=>munster(r.team))&&g.rows.every(r=>r.points!==null&&r.played!==null)&&new Set(g.rows.map(r=>r.position)).size===g.rows.length&&(comp==='urc'?g.rows.length===16:g.rows.length>=4)).sort((a,b)=>b.rows.length-a.rows.length)[0]??null;
 }
 const dayOf=(n,zone='UTC')=>new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(n));
-export function createLiveLoader({fetchImpl=fetch,key=process.env.RUGBY_API_KEY,now=Date.now,dailyLimit=Number(process.env.RUGBY_API_DAILY_LIMIT)||100,liveInterval=Number(process.env.RUGBY_API_LIVE_INTERVAL_SECONDS)||180}={}){
+export function createLiveLoader({fetchImpl=fetch,key=process.env.RUGBY_API_KEY,now=Date.now,matchOnly=false,dailyLimit=Number(process.env.RUGBY_API_DAILY_LIMIT)||100,liveInterval=Number(process.env.RUGBY_API_LIVE_INTERVAL_SECONDS)||90}={}){
  const limit=Math.max(1,Math.min(7500,Math.floor(dailyLimit)-5)),interval=Math.max(15,Math.min(600,liveInterval))*1000;
  let budgetDay='',used=0,cache=null,pending=null,retryAt=0,metaDay='',leagues={},tables={},tableAttempt={};
  async function request(path,params){
   const day=dayOf(now());if(day!==budgetDay){budgetDay=day;used=0}
   if(used>=limit)throw Error('budget');used++;
   const r=await fetchImpl(BASE+path+'?'+new URLSearchParams(params),{headers:{'x-apisports-key':key,Accept:'application/json'},signal:AbortSignal.timeout(8000)});
+  const remaining=r.headers?.get?.('x-ratelimit-requests-remaining');
+  if(remaining!=null&&/^\d+$/.test(remaining))used=Math.max(used,dailyLimit-Number(remaining));
   if(!r.ok)throw Error('provider');const body=await r.json();
   if(!Array.isArray(body.response)||(body.errors&&Object.keys(body.errors).length))throw Error('provider');
   return body.response;
@@ -47,7 +49,7 @@ export function createLiveLoader({fetchImpl=fetch,key=process.env.RUGBY_API_KEY,
   }
   return tables;
  }
- function fallback(day,reason){return cache?.day===day?{...cache,status:'saved',reason,standings:Object.fromEntries(Object.entries(tables).map(([k,v])=>[k,{...v,status:'saved'}])),pollAfter:300}:{day,status:'unavailable',reason,games:[],standings:{},checkedAt:null,pollAfter:300}}
+ function fallback(day,reason){return cache?.day===day?{...cache,games:cache.games.map(g=>({...g,feedStatus:'saved'})),status:'saved',reason,standings:Object.fromEntries(Object.entries(tables).map(([k,v])=>[k,{...v,status:'saved'}])),pollAfter:300}:{day,status:'unavailable',reason,games:[],standings:{},checkedAt:null,pollAfter:300}}
  return async function load(){
   const day=dayOf(now(),'Europe/Dublin');if(!key)return {day,status:'not-configured',games:[],standings:{},checkedAt:null,pollAfter:600};
   if(pending)return pending;
@@ -57,10 +59,20 @@ export function createLiveLoader({fetchImpl=fetch,key=process.env.RUGBY_API_KEY,
    const raw=await request('games',{date:day,timezone:'Europe/Dublin'});
    const games=raw.map(normalizeGame).filter(Boolean).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
    const inPlay=games.some(g=>g.live),near=games.some(g=>g.status==='NS'&&Math.abs(Date.parse(g.date)-now())<3*3600000);
-   const ttl=inPlay?interval:near?600000:3600000;
+   let ttl=inPlay?interval:near?600000:3600000;
+   if(matchOnly){
+    // Discover today's fixture sparingly, then wake at kick-off. Other teams
+    // must not consume the match budget even on a busy European weekend.
+    ttl=3*3600000;
+    for(const g of games.filter(g=>g.isMunster)){
+     const until=Date.parse(g.date)-now();
+     if(g.live||g.status==='NS'&&until<=0&&until>-7200000)ttl=Math.min(ttl,Math.max(90000,interval));
+     else if(g.status==='NS'&&until>0)ttl=Math.min(ttl,Math.max(15000,until));
+    }
+   }
    const checkedAt=new Date(now()).toISOString();
-   const standingsData=await standings(games,day);
-   cache={day,status:'source',games,checkedAt,standings:standingsData,ttl,pollAfter:ttl/1000};return cache;
+   const standingsData=matchOnly?{}:await standings(games,day);
+   cache={day,status:'source',source:'API-Sports',games:games.map(g=>({...g,source:'API-Sports',asOf:checkedAt,feedStatus:'source'})),checkedAt,standings:standingsData,ttl,pollAfter:ttl/1000};return cache;
   }catch{retryAt=now()+300000;return fallback(day,'Provider temporarily unavailable or daily request budget reached')}finally{pending=null}})();return pending;
  };
 }

@@ -14,3 +14,50 @@ test('concurrent fans share cache; provider error becomes saved not live, quota 
  t+=86400000;assert.equal((await load()).status,'unavailable');assert.equal((await load()).games.length,0);
 });
 test('HTTP live endpoint and script served without credentials',async t=>{const s=createAppServer({liveOptions:{key:''}});await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const base='http://127.0.0.1:'+s.address().port;const r=await fetch(base+'/api/live-rugby');assert.equal(r.headers.get('cache-control'),'no-store');assert.equal((await r.json()).status,'not-configured');assert.equal((await fetch(base+'/api/live-rugby',{method:'POST'})).status,405);assert.match(await(await fetch(base+'/')).text(),/live\.js\?v=66/);assert.match(await(await fetch(base+'/live.js?v=66')).text(),/api\/live-rugby/)});
+
+import {withApiSports} from './scoreboard.mjs';
+test('match-only polling shares 90s checks and reserves the free budget for Munster',async()=>{
+ let t=Date.parse(date)-18*3600000,calls=0;
+ const other=game();other.teams.away.name='Leinster';
+ const load=createLiveLoader({now:()=>t,key:'mock',matchOnly:true,fetchImpl:async url=>{
+  calls++;
+  assert.match(url,/\/games\?/);
+  return Response.json({response:[other,game(t<Date.parse(date)?'NS':'2H')]});
+ }});
+ for(;t<Date.parse(date);t+=60000)await load();
+ assert.equal(calls,6);
+ for(let i=0;i<240;i++,t+=30000)await Promise.all([load(),load()]);
+ assert.equal(calls,86);
+ for(let i=0;i<30;i++,t+=90000)await load();
+ assert.equal(calls,95);
+ assert.equal((await load()).games[1].feedStatus,'saved');
+});
+test('Munster score fills an outage, preserves ESPN stats and ignores failed or incomplete feeds',async()=>{
+ const api=await createLiveLoader({key:'mock',now:()=>Date.parse(date),matchOnly:true,
+  fetchImpl:async()=>Response.json({response:[game()]})})();
+ const board={day:api.day,status:'unavailable',games:[]};
+ const restored=withApiSports(board,api);
+ assert.equal(restored.status,'partial');
+ assert.equal(restored.games[0].feedStatus,'source');
+ const old={...api.games[0],source:'ESPN',id:'604265',awayScore:10};
+ board.games=[old];board.status='source';
+ const result=withApiSports(board,api);
+ assert.equal(result.games.length,1);
+ assert.equal(result.games[0].espnId,old.id);
+ assert.equal(result.games[0].awayScore,19);
+ assert.equal(withApiSports(board,{...api,status:'saved'}).games[0],old);
+ api.games[0].homeScore=null;
+ assert.equal(withApiSports(board,api).games[0],old);
+});
+test('Hub serves an API-Sports match through an ESPN outage without exposing the key',async t=>{
+ const s=createAppServer({liveOptions:{apiSportsKey:'mock-private',enabled:true,provider:'espn',now:()=>Date.parse(date)},fetchImpl:async(url,opts)=>{
+  if(String(url).startsWith('https://v1.rugby.api-sports.io/games?')&&opts.headers['x-apisports-key']==='mock-private')return Response.json({response:[game()]});
+  return new Response('',{status:503});
+ }});
+ await new Promise(resolve=>s.listen(0,'127.0.0.1',resolve));
+ t.after(()=>s.close());
+ const feed=await (await fetch('http://127.0.0.1:'+s.address().port+'/api/live-rugby')).json();
+ assert.equal(feed.checks.apiSports,'source');
+ assert.equal(feed.games.find(g=>g.source==='API-Sports').awayScore,19);
+ assert.ok(!JSON.stringify(feed).includes('mock-private'));
+});

@@ -16,7 +16,7 @@ import {createLiveLoader} from './live-rugby.mjs';
 import {createESPNLoader,createESPNHistoryLoader,createESPNScheduleLoader,createESPNSummaryLoader} from './espn-rugby.mjs';
 import {createURCLoader} from './urc-scores.mjs';
 import {createURCStats} from './urc-stats.mjs';
-import {createScoreMemory,reconcileScores} from './scoreboard.mjs';
+import {withApiSports,createScoreMemory,reconcileScores} from './scoreboard.mjs';
 import {createClubScores,confirmed} from './munster-scores.mjs';
 import {createMediaLoader} from './media.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
@@ -28,6 +28,9 @@ const scheduleLoader=createESPNScheduleLoader({fetchImpl,...liveOptions,enabled:
 const loadWomen=womenLoader(fetchImpl);
 const loadSenior=createSeniorLoader(fetchImpl,{scheduleLoader});
 const loadSummary=createESPNSummaryLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false});
+const apiKey=liveOptions.apiSportsKey??(process.env.NODE_TEST_CONTEXT?undefined:process.env.RUGBY_API_KEY);
+const loadMatch=provider==='espn'&&apiKey&&!Object.hasOwn(liveOptions,'key')
+ ?createLiveLoader({fetchImpl,...liveOptions,key:apiKey,matchOnly:true}):null;
 const loadBoard=provider==='api-sports'||Object.hasOwn(liveOptions,'key')?createLiveLoader({fetchImpl,...liveOptions}):createESPNLoader({fetchImpl,...liveOptions});
 const loadHistory=provider==='espn'&&!Object.hasOwn(liveOptions,'key')?createESPNHistoryLoader({fetchImpl,fixtures:[...snapshot.schedule,...savedEurope],...liveOptions}):async()=>[];
 const useScores=provider==='espn'&&!Object.hasOwn(liveOptions,'key')&&(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true');
@@ -37,9 +40,10 @@ const urcStats=createURCStats({fetchImpl,...liveOptions,rounds:urcScores});
 let scoreStore;
 const remember=createScoreMemory({now:liveOptions.now,store:()=>scoreStore});
 async function loadLive(includeHistory=false){
+ if(!useScores&&loadMatch)return {...await loadMatch(),history:[]};
  if(!useScores)return {...await loadBoard(),history:[]};
- const [board,club,urc,history]=await Promise.all([loadBoard(),clubScores(),urcScores(),includeHistory?loadHistory():[]]);
- return remember(reconcileScores({...board,history},urc,club));
+ const [board,club,urc,history,api]=await Promise.all([loadBoard(),clubScores(),urcScores(),includeHistory?loadHistory():[],loadMatch?.()]);
+ return remember(withApiSports(reconcileScores({...board,history},urc,club),api));
 }
 const loadStandings=createStandingsLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false,urcFallback:{name:'United Rugby Championship',season:'2026-2027',source:'Published URC table',status:'saved',checkedAt:snapshot.asOf,rows:snapshot.table}});
 const loadForm=createFormLoader({fetchImpl,...liveOptions,enabled:provider==='espn'&&!Object.hasOwn(liveOptions,'key')?(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true'):false});

@@ -240,7 +240,7 @@ function remember(value){
  try{localStorage.setItem(selectionKey,JSON.stringify(selections))}catch{}
 }
 function statsFixture(fixture){
- if(['URC','Munster Rugby'].includes(fixture?.source)&&/^\d{1,12}$/.test(fixture.espnId))
+ if(['URC','Munster Rugby','API-Sports'].includes(fixture?.source)&&/^\d{1,12}$/.test(fixture.espnId))
   return {...fixture,source:'ESPN',id:fixture.espnId};
  return fixture;
 }

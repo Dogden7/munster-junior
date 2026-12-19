@@ -65,7 +65,7 @@ export function createScoreMemory({now=Date.now,store}={}){
  let day,previous=[],restored=false,reading,written;
  const prefix='hub:scores:v1:';
  function valid(g,today){
-  return g&&['urc','europe'].includes(g.competition)&&['ESPN','Munster Rugby','URC'].includes(g.source)&&
+  return g&&['urc','europe'].includes(g.competition)&&['ESPN','Munster Rugby','URC','API-Sports'].includes(g.source)&&
    typeof g.home==='string'&&typeof g.away==='string'&&typeof g.title==='string'&&
    Number.isFinite(Date.parse(g.date))&&dayAt(Date.parse(g.date))===today&&
    Number.isFinite(Date.parse(g.asOf))&&Date.parse(g.asOf)<=now()+60000&&
@@ -132,4 +132,31 @@ export function createScoreMemory({now=Date.now,store}={}){
   return {...board,games,status,checkedAt,source:sources.join(' + ')||board.source,
    pollAfter:missing||games.some(g=>g.live)?60:board.pollAfter};
  };
+}
+
+
+// Only overlay verified Munster rows. Preserve the other providers' match IDs
+// for cards, lineups and statistics, which use different ID namespaces.
+export function withApiSports(board,api){
+ if(!api||api.day!==board.day)return board;
+ const out={...board,checks:{...board.checks,apiSports:api.status}};
+ if(api.status!=='source')return out;
+ const rows=new Map(board.games.map(g=>[key(g),g]));
+ for(const g of api.games){
+  if(!g.isMunster||(!g.live&&!g.final)||!scored(g))continue;
+  const old=rows.get(key(g));
+  if(old){
+   if(stopped(old)||old.final&&!g.final||old.final&&Date.parse(old.asOf)>Date.parse(g.asOf)&&old.feedStatus==='source')continue;
+   if(old.live&&g.live&&old.feedStatus==='source'&&
+      (rank(old)>rank(g)||old.homeScore>g.homeScore||old.awayScore>g.awayScore))continue;
+  }
+  rows.set(key(g),{...g,espnId:old?.source==='ESPN'?old.id:old?.espnId,
+    urcId:old?.source==='URC'?old.id:old?.urcId});
+  if(board.status!=='source')out.status='partial';
+  if(!out.checkedAt||out.checkedAt<g.asOf)out.checkedAt=g.asOf;
+  out.pollAfter=Math.min(board.pollAfter||90,90);
+  out.competitionStatus={...board.competitionStatus,[g.competition]:board.competitionStatus?.[g.competition]==='source'?'source':'partial'};
+ }
+ out.games=[...rows.values()].sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+ return out;
 }
