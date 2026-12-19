@@ -12,14 +12,14 @@ const handlers={},store=new Map();
 const key=r=>typeof r==='string'?r:r.url;
 const cache={addAll:async()=>{},put:async(r,v)=>{if(failWrites)throw Error('Quota exceeded');store.set(key(r),v.clone())},match:async r=>store.get(key(r))?.clone()};
 let online=true,failWrites=false;
-const context=vm.createContext({URL,Response,Array,JSON,Error,
+const context=vm.createContext({setTimeout,clearTimeout,URL,Response,Array,JSON,Error,
  self:{location:{href:'https://example.test/sw.js'},skipWaiting:async()=>{},clients:{claim:async()=>{}},addEventListener:(name,fn)=>handlers[name]=fn},
  caches:{open:async()=>cache,keys:async()=>[],delete:async()=>{},match:async r=>cache.match(r)},
  fetch:async req=>{if(!online)throw Error('Offline');if(req.mode==='navigate')return new Response('<h1>Online app</h1>',{headers:{'Content-Type':'text/html'}});return Response.json({matches:[{id:'match'}],table:[{team:key(req).includes('south-junior-2')?'South Club':'Bandon'}],checkedAt:'2026-10-05T12:00:00Z'});}
 });
 vm.runInContext(await readFile(new URL('public/sw.js',import.meta.url),'utf8'),context);
 const request={url:'https://example.test/api/league',method:'GET'};
-async function run(req){let p;handlers.fetch({request:req,respondWith:v=>p=v});return p;}
+async function run(req){let p;handlers.fetch({request:req,waitUntil:()=>{},respondWith:v=>p=v});return p;}
 let response=await run(request);assert.equal((await response.json()).matches.length,1);
 online=false;response=await run(request);const offline=await response.json();
 assert.equal(offline.stale,true);assert.equal(offline.checkedAt,'2026-10-05T12:00:00Z');assert.equal(offline.matches.length,1);
@@ -62,3 +62,23 @@ console.log('Navigation recovery checks passed: canonical app shell, retry page 
  assert.equal(opened,'https://example.test/#home');
  console.log('Notification display and same-origin links passed.');
 }
+
+// Simulate a host taking longer than the navigation deadline to wake up.
+const originalFetch=context.fetch;
+let complete,background;
+context.fetch=()=>new Promise(resolve=>{complete=resolve});
+context.setTimeout=(fn,ms)=>{assert.equal(ms,1800);return setTimeout(fn,1)};
+store.set('https://example.test/',new Response('Saved shell'));
+let navigation;
+handlers.fetch({request:nav('https://example.test/'),respondWith:p=>navigation=p,waitUntil:p=>background=p});
+assert.equal(await (await navigation).text(),'Saved shell');
+complete(new Response('Refreshed shell'));
+await background;
+assert.equal(await (await cache.match('https://example.test/')).text(),'Refreshed shell');
+store.clear();
+const firstVisit=run(nav('https://example.test/'));
+await new Promise(resolve=>setTimeout(resolve,10));
+complete(new Response('First visit'));
+assert.equal(await (await firstVisit).text(),'First visit');
+context.fetch=originalFetch;
+console.log('Slow navigation serves the cached interface and refreshes it in the background.');

@@ -104,6 +104,10 @@ function renderNext(){
   const teams=node('a','Lineups','home-lineups');
   teams.href=centre.getAttribute('href')+'&lineup=teams';
   actions.append(teams);
+ }else if(!changed&&window.HubMatchRecords.upcoming(f)){
+  const alerts=node('a','Match alerts','home-alerts');
+  alerts.href='#notifications';
+  actions.append(alerts);
  }
  const info=node('details',null,'fixture-info');
  const source=f.source||'Score provider';
@@ -152,7 +156,31 @@ function renderFixtures(){const target=q('#fixtures');target.replaceChildren();i
 const past=q('#fixture-period').value==='past';let items=[...new Map(fixtures().map(x=>{const f=window.HubMatch.get(x);return [window.HubMatch.identity(f),f]})).values()].filter(x=>(filter==='all'||x.competition===filter)&&(past?Date.parse(x.date)<=Date.now()||window.HubMatchRecords.final(x):Date.parse(x.date)>Date.now()&&!window.HubMatchRecords.final(x)));if(past)items.reverse();
 if(!items.length){target.append(node('p','No fixtures available for this selection.','muted'));return}
 if(past)target.append(node('p','Past calendar entries. Confirmed scores are available in the Results tab.','feedstatus'));
-for(const f of items){const row=node('a',null,'matchcard'),date=node('div',null,'datebox'),meta=node('div');date.append(node('b',dt(f.date,{day:'2-digit'})),node('span',dt(f.date,{month:'short'})));meta.append(node('span',(compName[f.competition]||'Senior')+(f.round?' · R'+f.round:''),'tag'));const sides=node('div',null,'fixture-sides');for(const t of teamSides(f)){const line=node('div',null,'fixture-team');line.append(window.MunsterCrests.badge(t),node('strong',t.name),formDots(t.name,Math.min(Date.now(),Date.parse(f.date))));sides.append(line)}meta.append(sides,node('small',fixtureTime(f)),node('small',f.venue||'Venue TBC'));meta.append(node('small',f.feedStatus==='source'?'Source checked':f.feedStatus==='saved'?'Saved update':'Published schedule · check for changes','feedstatus'));const state=window.HubMatchRecords.label(f);if(state)meta.append(node('small',state+(window.HubMatchRecords.final(f)?' · '+f.homeScore+'–'+f.awayScore:''),'tag'));row.href=window.HubMatch.href(f);row.append(date,meta);target.append(row)}}
+for(const f of items){
+ const row=node('a',null,'matchcard'),date=node('div',null,'datebox'),meta=node('div');
+ const teams=teamSides(f),state=window.HubMatchRecords.label(f);
+ const time=f.timeKnown?dt(f.date,{hour:'2-digit',minute:'2-digit',hour12:false}):'TBC';
+ date.append(node('span',dt(f.date,{weekday:'short'})),node('b',dt(f.date,{day:'2-digit'})),node('span',dt(f.date,{month:'short'})));
+ const header=node('div',null,'game-meta');
+ const tag=(f.competition==='urc'?'URC':compName[f.competition]||'Senior')+(f.round?' · R'+f.round:'');
+ header.append(node('span',tag,'tag'),node('span',teams[0].name==='Munster'?'Home':'Away','game-side'));
+ const sides=node('div',null,'fixture-sides');
+ for(const t of teams){
+  const line=node('div',null,'fixture-team');
+  line.append(window.MunsterCrests.badge(t),node('strong',t.name),formDots(t.name,Math.min(Date.now(),Date.parse(f.date))));
+  sides.append(line);
+ }
+ meta.append(header,sides,node('small',f.venue||'Venue TBC'));
+ if(!f.timeKnown&&f.publishedTime)meta.append(node('small',f.publishedTime+' (timezone unconfirmed)'));
+ if(state)meta.append(node('small',state+(window.HubMatchRecords.final(f)?' · '+f.homeScore+'–'+f.awayScore:''),'tag'));
+ const kickoff=node('strong',time,'fixture-kickoff');
+ kickoff.title=fixtureTime(f);
+ date.append(kickoff);
+ row.href=window.HubMatch.href(f);
+ row.append(date,meta);
+ target.append(row);
+}
+}
 function savedStories(){const x=load('hub-saved-stories',{});return x&&typeof x==='object'?x:{}}
 function articleOK(x){try{return x.title&&Number.isFinite(Date.parse(x.date))&&new URL(x.url).protocol==='https:'&&['www.munsterrugby.ie','munsterrugby.ie'].includes(new URL(x.url).hostname)}catch{return false}}
 function renderArticles(target,articles,allowSave){target.replaceChildren();if(!articles.length){target.append(node('p',target.id==='saved-articles'||allowSave&&newsMode==='saved'?'Save a story in News to read it later.':'No news available. Open the official Munster news website.','muted'));if(target.id!=='saved-articles'&&(newsMode!=='saved'||!allowSave)){const a=node('a','Official Munster news','link');a.href='https://www.munsterrugby.ie/news';a.target='_blank';a.rel='noopener noreferrer';target.append(a)}return}

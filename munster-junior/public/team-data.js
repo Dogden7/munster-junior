@@ -50,7 +50,7 @@ function playerLink(p,team,part='list'){
   if(event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   // Keep the original match entry in history so native Back and the app agree.
   const hash='#match?'+new URLSearchParams({id:match,lineup:place});
-  history.replaceState({lineupOffset:a.getBoundingClientRect().top},'',hash);
+  history.replaceState({...history.state,lineupOffset:a.getBoundingClientRect().top},'',hash);
  };
  return a;
 }

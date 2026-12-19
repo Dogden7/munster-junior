@@ -112,6 +112,7 @@ try{
  const pitchLink=page.locator('.lineup-pitch a[data-place="pitch-1"]');
  await pitchLink.waitFor();
  assert.equal(await page.locator('[data-insight=lineups]').getAttribute('aria-pressed'),'true');
+ assert.match(await page.locator('#match-back').innerText(),/Back to home/);
  assert.ok(await pitchLink.evaluate(a=>a.getBoundingClientRect().top>60&&a.getBoundingClientRect().bottom<innerHeight-65));
  const listLink=page.locator('.lineup-list-row a[data-place="list-1"]');
  await listLink.click();
@@ -133,7 +134,15 @@ try{
  assert.equal(await page.locator('#match-detail .lineup-list-row').count(),23);
  assert.match(await page.locator('.insight-body .feedstatus a').first().getAttribute('href'),/scarlets\.wales/);
  await page.locator('nav [data-nav=matches]').click();await page.locator('[data-match-view=results]').click();await page.locator('#result-list .result-line').first().waitFor();
+ const originResult=page.locator('#result-list .result-line').first();
+ await originResult.evaluate(a=>a.scrollIntoView({block:'center'}));
+ const originalTop=await originResult.evaluate(a=>a.getBoundingClientRect().top);
  await page.locator('#result-list .result-line').first().click();await page.locator('#match-detail .match-hero').waitFor();assert.match(await page.locator('#match-detail').innerText(),/FINAL SCORE/);
+ assert.match(await page.locator('#match-back').innerText(),/Back to results/);
+ await page.locator('#match-back').click();
+ await originResult.waitFor();
+ await page.waitForFunction(y=>Math.abs(document.querySelector('#result-list .result-line').getBoundingClientRect().top-y)<4,originalTop);
+ assert.equal(await page.locator('[data-match-view=results]').getAttribute('aria-pressed'),'true');
  await page.locator('nav [data-nav=matches]').click();await page.locator('[data-match-view=standings]').click();await page.locator('[data-comp=europe]').click();assert.equal(await page.locator('#europe-table-panel').isVisible(),true);await page.locator('#europe-table-panel .feedstatus').filter({hasText:'EPCR standings · checked'}).waitFor();assert.equal(await page.locator('#europe-table-panel .munster-row td').last().innerText(),'8');assert.equal(await page.locator('#europe-table-panel .munster-row td').first().innerText(),'1');assert.equal(await page.locator('#urc-table-panel').isVisible(),false);
  // Check the actual scroll container and the points cells, not only page overflow.
  const assertTableFits=async(selector,width)=>{

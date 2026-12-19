@@ -91,6 +91,8 @@ function fillBoard(items){
 }
 function render(){
  feed=window.HubScoreFreshness.qualify(feed);
+ window.HubScoreState=feed?{status:feed.status,source:feed.source,checkedAt:feed.checkedAt}:null;
+ window.dispatchEvent(new Event('hub-score-state'));
  const games=feed?.games||[];
  fillBoard(games.filter(g=>filter==='all'||g.competition===filter));
  window.HubLiveTables=feed?.standings||{};
@@ -106,6 +108,7 @@ function controls(){
   b.setAttribute('aria-busy',String(busy));
   b.querySelector('span').textContent=busy?'Checking…':'Refresh';
  }
+ window.dispatchEvent(new Event('hub-score-state'));
 }
 window.HubScoreButton=()=>{
  const b=q('#score-refresh').cloneNode(true);

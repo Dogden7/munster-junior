@@ -18,7 +18,7 @@ test('calendar route returns a native calendar event on a single GET',async t=>{
  assert.equal((await fetch(url+'/match.ics?'+new URLSearchParams({...fixture,reminder:'30\r\nATTENDEE:x'}))).status,400);
  const escaped=await(await fetch(url+'/match.ics?'+new URLSearchParams({...fixture,title:'Munster\r\nATTENDEE:example@example.com'}))).text();assert.doesNotMatch(escaped,/\r\nATTENDEE:/);
  assert.equal((await fetch(url+'/match.ics?'+new URLSearchParams({...fixture,start:'invalid'}))).status,400);
- const client=await(await fetch(url+'/senior.js?v=64')).text();assert.doesNotThrow(()=>new vm.Script(client));assert.match(client,/teamSides\(f\)/);assert.doesNotMatch(client,/function eventButton\(/);
+ const client=await(await fetch(url+'/senior.js?v=65')).text();assert.doesNotThrow(()=>new vm.Script(client));assert.match(client,/teamSides\(f\)/);assert.doesNotMatch(client,/function eventButton\(/);
 });
 
 test('senior season data and new UI routes are available',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const data=await(await fetch(url+'/api/senior-season')).json();assert.equal(data.schedule.length,12);assert.equal(data.table.length,16);assert.ok(data.results.length>=8);assert.ok(data.results.some(r=>r.home==='Bristol Bears'&&r.homeScore===14&&r.awayScore===15));assert.equal(data.squad.length,42);const html=await(await fetch(url+'/')).text();assert.match(html,/id="urc-table"/);assert.match(html,/id="result-list"/);assert.match(html,/id="squad-list"/);const js=await(await fetch(url+'/season.js?v=22')).text();assert.doesNotThrow(()=>new vm.Script(js));});
@@ -36,7 +36,7 @@ test('senior fixture and table crests resolve to the correct team assets',async 
  assert.equal(c.opponent({home:'Munster',away:'DHL Stormers'}).id,413);
  assert.equal(c.resolve('Leinster Rugby').id,309);
  const html=await(await fetch(url+'/')).text();assert.match(html,/crests\.js\?v=64/);assert.doesNotMatch(html,/use Add to calendar directly on the fixture card/);
- const senior=await(await fetch(url+'/senior.js?v=64')).text();assert.doesNotThrow(()=>new vm.Script(senior));assert.doesNotMatch(senior,/eventButton/);
+ const senior=await(await fetch(url+'/senior.js?v=65')).text();assert.doesNotThrow(()=>new vm.Script(senior));assert.doesNotMatch(senior,/eventButton/);
  const seasonJS=await(await fetch(url+'/season.js?v=23')).text();assert.doesNotThrow(()=>new vm.Script(seasonJS));
 });
 
@@ -50,14 +50,14 @@ test('hybrid redesign retains all route targets, controls and versioned assets',
  for(const page of ['home','matches','clubs','teams','news','more'])assert.ok(html.includes('data-page="'+page+'"'),page);
  assert.equal((html.match(/data-nav=/g)||[]).length,5);
  assert.match(html,/data-open-comp="urc"/);assert.match(html,/data-open-comp="europe"/);assert.match(html,/data-open-comp="women"/);
- assert.match(html,/hub\.js\?v=64/);assert.match(html,/senior\.js\?v=64/);assert.match(html,/href="\/domestic"/);
- for(const path of ['/hub.js?v=64','/senior.js?v=64','/sw.js']){const source=await(await fetch(url+path)).text();assert.doesNotThrow(()=>new vm.Script(source));}
+ assert.match(html,/hub\.js\?v=65/);assert.match(html,/senior\.js\?v=65/);assert.match(html,/href="\/domestic"/);
+ for(const path of ['/hub.js?v=65','/senior.js?v=65','/sw.js']){const source=await(await fetch(url+path)).text();assert.doesNotThrow(()=>new vm.Script(source));}
  const domestic=await(await fetch(url+'/domestic')).text();assert.match(domestic,/MJ_DIVISIONS/);
 });
 
- test('Classic Munster is the default, with optional dark theme and updated offline shell',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const html=await(await fetch(url+'/')).text();assert.match(html,/:root\{color-scheme:light;--red:#b5102c/);assert.match(html,/--paper:#f5f5f5;--surface:#ffffff/);assert.match(html,/:root\[data-theme=dark\]/);assert.match(html,/<option value="light">Classic Munster<\/option>/);const script=await(await fetch(url+'/hub.js?v=64')).text();assert.match(script,/read\('hub-theme-v2','light'\)/);const sw=await(await fetch(url+'/sw.js')).text();assert.match(sw,/munster-junior-v64-hub/);assert.match(sw,/hub\.js\?v=64/);});
+ test('Classic Munster is the default, with optional dark theme and updated offline shell',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const html=await(await fetch(url+'/')).text();assert.match(html,/:root\{color-scheme:light;--red:#b5102c/);assert.match(html,/--paper:#f5f5f5;--surface:#ffffff/);assert.match(html,/:root\[data-theme=dark\]/);assert.match(html,/<option value="light">Classic Munster<\/option>/);const script=await(await fetch(url+'/hub.js?v=65')).text();assert.match(script,/read\('hub-theme-v2','light'\)/);const sw=await(await fetch(url+'/sw.js')).text();assert.match(sw,/munster-junior-v65-hub/);assert.match(sw,/hub\.js\?v=65/);});
 
-test('expanded competitions and dedicated match, club and player views are served',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const html=await(await fetch(url+'/')).text();for(const id of ['match-detail','player-detail','club-profile','europe-table-panel'])assert.ok(html.includes('id="'+id+'"'));assert.match(html,/data-page="match"/);assert.match(html,/data-page="player"/);for(const id of ['junior-2','junior-3','women-1','women-2a','women-2b','senior-clubs-1','senior-clubs-2','north-1','north-2','south-junior-3'])assert.ok(html.includes('value="'+id+'"'));const domestic=await(await fetch(url+'/domestic')).text();assert.match(domestic,/value="junior-3"/);for(const path of ['/hub.js?v=64','/senior.js?v=64','/season.js?v=59']){const script=await(await fetch(url+path)).text();assert.doesNotThrow(()=>new vm.Script(script));} });
+test('expanded competitions and dedicated match, club and player views are served',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const html=await(await fetch(url+'/')).text();for(const id of ['match-detail','player-detail','club-profile','europe-table-panel'])assert.ok(html.includes('id="'+id+'"'));assert.match(html,/data-page="match"/);assert.match(html,/data-page="player"/);for(const id of ['junior-2','junior-3','women-1','women-2a','women-2b','senior-clubs-1','senior-clubs-2','north-1','north-2','south-junior-3'])assert.ok(html.includes('value="'+id+'"'));const domestic=await(await fetch(url+'/domestic')).text();assert.match(domestic,/value="junior-3"/);for(const path of ['/hub.js?v=65','/senior.js?v=65','/season.js?v=65']){const script=await(await fetch(url+path)).text();assert.doesNotThrow(()=>new vm.Script(script));} });
 
 test('clean supporter layout provides match views, commerce, media and preserved routes',async t=>{const s=createAppServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const url='http://127.0.0.1:'+s.address().port;const html=await(await fetch(url+'/')).text();for(const view of ['fixtures','results','standings','live'])assert.match(html,new RegExp('data-match-view="'+view+'"'));for(const id of ['home-videos','media-videos','fixture-label','video-status','women-panel'])assert.ok(html.includes('id="'+id+'"'));assert.match(html,/data-page="media"/);assert.match(html,/am\.ticketmaster\.com\/mrsc1/);assert.match(html,/lifestylesports\.com\/ie\/l\/rugby\/munster/);assert.match(html,/accessmunster\.ie/);assert.doesNotThrow(()=>new vm.Script(''));const media=await(await fetch(url+'/media.js?v=62')).text();assert.doesNotThrow(()=>new vm.Script(media));});
 
@@ -181,4 +181,34 @@ test('a later official announcement updates Munster only and preserves the Scarl
  assert.equal(team.lookup(fixture,sides).lineups.Scarlets[6].name,'Josh Macleod');
  assert.equal(team.selected('New Replacement').length,1);
  assert.equal(team.lookup(fixture,sides.slice().reverse()),null);
+});
+
+test('the compact club data preserves all teams and divisions with a smaller first load',async t=>{
+ const s=createAppServer();
+ await new Promise(r=>s.listen(0,'127.0.0.1',r));
+ t.after(()=>s.close());
+ const url='http://127.0.0.1:'+s.address().port;
+ const full=await (await fetch(url+'/domestic-data.js')).text();
+ const compact=await fetch(url+'/domestic-lite.js',{headers:{'Accept-Encoding':'gzip'}});
+ assert.equal(compact.headers.get('content-encoding'),'gzip');
+ assert.ok(Number(compact.headers.get('content-length'))<125000);
+ const source=await compact.text();
+ assert.ok(source.length<full.length/5);
+ const data=script=>{
+  const ctx={window:{}};
+  vm.runInNewContext(script,ctx);
+  const {MJ_LOGOS,...rest}=ctx.window;
+  return {teams:Object.keys(MJ_LOGOS).sort(),records:JSON.stringify(rest)};
+ };
+ assert.deepEqual(data(source),data(full));
+ const etag=compact.headers.get('etag');
+ assert.ok(etag);
+ const unchanged=await fetch(url+'/domestic-lite.js',{headers:{'If-None-Match':etag}});
+ assert.equal(unchanged.status,304);
+ const home=await fetch(url+'/',{method:'HEAD'});
+ assert.equal(home.status,200);
+ assert.match(home.headers.get('content-security-policy'),/frame-src https:\/\/www.youtube-nocookie.com/);
+ assert.equal(home.headers.get('x-content-type-options'),'nosniff');
+ assert.equal((await fetch(url+'/unknown')).status,404);
+ assert.equal((await fetch(url+'/',{method:'POST'})).status,405);
 });

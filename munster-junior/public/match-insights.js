@@ -23,7 +23,7 @@ function summarize(rows,fixture,teams,now=Date.now()){
 }
 const elem=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
 const fmt=d=>new Date(d).toLocaleDateString('en-IE',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Dublin'});
-const tabs=[['overview','Overview'],['form','Form'],['h2h','H2H'],['lineups','Lineups'],['stats','Stats'],['events','Events']];
+const tabs=[['overview','Overview'],['lineups','Lineups'],['events','Events'],['stats','Stats'],['form','Form'],['h2h','H2H']];
 let activeId='',active='overview',lastRoute='',pendingPlace='';
 function restorePlace(body){
  if(!pendingPlace)return;
@@ -37,10 +37,10 @@ function restorePlace(body){
  pendingPlace='';
  link.focus({preventScroll:true});
  const y=history.state?.lineupOffset;
- if(Number.isFinite(y)&&y>70&&y<innerHeight-90)window.scrollBy(0,link.getBoundingClientRect().top-y);
+ if(Number.isFinite(y)&&y>130&&y<innerHeight-90)window.scrollBy(0,link.getBoundingClientRect().top-y);
  else link.scrollIntoView({block:'center'});
 }
-function render(root,f,id,teams){
+function render(root,f,id,teams,overview){
  if(id!==activeId||location.hash!==lastRoute){
   activeId=id;
   lastRoute=location.hash;
@@ -65,7 +65,7 @@ function render(root,f,id,teams){
   body.append(elem('h3','Latest competition standings'));
   const grid=elem('div',null,'insight-comparison');
   for(let i=0;i<2;i++){const col=elem('div',null,'insight-team');col.append(elem('strong',teams[i]),elem('b','#'+rows[i].position,'insight-big'),elem('small',rows[i].points+' points'));grid.append(col)}
-  body.append(grid,note((table.status==='source'?'Source checked ':'Saved standings · ')+(table.checkedAt?fmt(table.checkedAt):'date unavailable')+' · '+(table.source||'Competition table')+' · not historical standings at kick-off.'));
+  body.append(grid,note((table.status==='source'?'Source checked ':'Standings as of ')+(table.checkedAt?fmt(table.checkedAt):'date unavailable')+' · '+(table.source||'Competition table')));
  }
  function draw(){
   for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.insight===active));
@@ -75,19 +75,22 @@ function render(root,f,id,teams){
   const summary=summarize([...previousMatches,...(data.matches||[])],f,teams);
   const loading=window.HubTeamData?.requestSummary(f,teams,()=>{if(body.isConnected)draw()});
   if(loading)body.append(note('Checking match data…'));
-  if(active==='overview'){body.append(elem('h3','Match overview'));compare();body.append(elem('h3','Recent form before this fixture'));const grid=elem('div',null,'insight-comparison');for(const [team,rows] of [[teams[0],summary.home],[teams[1],summary.away]]){const col=elem('div',null,'insight-team');col.append(elem('strong',team));const dots=elem('div',null,'formstrip');for(const r of rows.slice().reverse())dots.append(elem('span',r.result,'form-'+r.result));col.append(dots,elem('small',rows.length?rows.length+' recorded games':'No results available'));grid.append(col)}body.append(grid,note('Available final scores only · up to five matches per team · oldest to newest. Coverage may be incomplete.'))}
+  if(active==='overview'){compare();body.append(elem('h3','Recent form before this fixture'));const grid=elem('div',null,'insight-comparison');for(const [team,rows] of [[teams[0],summary.home],[teams[1],summary.away]]){const col=elem('div',null,'insight-team');col.append(elem('strong',team));const dots=elem('div',null,'formstrip');for(const r of rows.slice().reverse())dots.append(elem('span',r.result,'form-'+r.result));col.append(dots,elem('small',rows.length?rows.length+' recorded games':'No results available'));grid.append(col)}body.append(grid,note('Available final scores only · up to five matches per team · oldest to newest. Coverage may be incomplete.'))}
   else if(active==='form'){body.append(elem('h3','Recent results'),note('Up to five recorded final scores before this fixture; scores shown from each team’s perspective.'));body.append(formCard(teams[0],summary.home),formCard(teams[1],summary.away))}
   else if(active==='h2h'){body.append(elem('h3','Previous meetings'),note('Only previous meetings present in our available results. This is not a complete historical record.'));if(!summary.h2h.length)body.append(elem('p','No previous meetings available in our current data.','muted'));else{const grid=elem('div',null,'insight-comparison');for(const [label,n] of [[teams[0]+' wins',summary.h2h.filter(r=>r.result==='W').length],[teams[1]+' wins',summary.h2h.filter(r=>r.result==='L').length],['Draws',summary.h2h.filter(r=>r.result==='D').length]]){const col=elem('div',null,'insight-team');col.append(elem('b',n,'insight-big'),elem('small',label));grid.append(col)}body.append(grid);for(const r of summary.h2h){const line=elem('div',null,'insight-result'),info=elem('div');info.append(elem('strong',r.home+' v '+r.away),elem('small',fmt(r.date)));line.append(info,elem('b',r.homeScore+'–'+r.awayScore));body.append(line)}}}
   else {const lineup=active==='lineups',events=active==='events',loaded=lineup?window.HubTeamData?.renderLineups(body,f,teams):events?window.HubTeamData?.renderEvents(body,f,teams):window.HubTeamData?.renderStats(body,f,teams);if(loaded){if(lineup)restorePlace(body);return}body.append(elem('h3',lineup?'Starting XV & replacements':events?'Match events':'Match statistics'),elem('p',lineup?'Confirmed team sheets are not supplied for this fixture yet.':events?'Scoring events and cards are not supplied for this fixture yet.':'Match statistics are not supplied for this fixture yet.','muted'));const a=elem('a',lineup?'Official team announcements ↗':'Official competition match centre ↗','link');a.href=lineup?'https://www.munsterrugby.ie/news':f.competition==='europe'?'https://www.epcrugby.com/champions-cup/matches':'https://stats.unitedrugby.com/match-centre/2026-27/';a.target='_blank';a.rel='noopener noreferrer';body.append(a)}
+  if(active==='overview')overview?.(body);
   if(['overview','form','h2h'].includes(active))body.append(note(data.formStatus==='source'||matchSummary?.status==='source'?'Results include available provider feeds, match summaries and saved results.':data.formStatus==='partial'?'Partial provider coverage; some results may be missing.':'Saved or limited results; provider coverage unavailable or not yet loaded.'));
  }
  for(const [value,label] of tabs){const b=elem('button',label);b.type='button';b.dataset.insight=value;b.onclick=()=>{
   pendingPlace='';
   if(lastRoute.includes('&lineup=')){
    lastRoute='#match?'+new URLSearchParams({id});
-   history.replaceState(null,'',lastRoute);
+   history.replaceState({...history.state,lineupOffset:null},'',lastRoute);
   }
-  active=value;draw()
+  active=value;draw();
+  // Only a deliberate tap can move the page. Background updates keep the reader's place.
+  if(bar.getBoundingClientRect().bottom>innerHeight*.42)panel.scrollIntoView({block:'start'});
  };bar.append(b)}draw();
 }
 window.addEventListener?.('hashchange',()=>{if(!location.hash.startsWith('#match?'))lastRoute=''});

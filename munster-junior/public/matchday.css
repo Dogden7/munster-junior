@@ -560,3 +560,60 @@ button[data-score-refresh] svg{width:17px;height:17px}
  #live-board .score-group .live-row:nth-of-type(odd):last-child{grid-column:1/-1}
  #live-board .score-group .live-row:nth-of-type(odd):nth-last-child(2){border-bottom:0}
 }
+
+/* Keep the match and its controls together on a phone. */
+#next-match .match-actions a.home-alerts{background:#12192b90;border:1px solid #ffffff99;color:white}
+#next-match .match-actions a.home-alerts:after{content:none}
+#next-match .match-actions a.home-alerts:before{content:"";width:17px;height:17px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 8a6 6 0 0 0-12 0c0 6-3 6-3 9h18c0-3-3-3-3-9M10 21q2 2 4 0M12 1v1'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-page=match] .match-return{position:sticky;top:calc(78px + env(safe-area-inset-top));z-index:5;max-width:740px;margin:0 auto;background:var(--paper)}
+#match-back{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
+#match-detail .scoreboard{padding:15px 10px 12px}
+#match-detail .scoreboard .section-label,#match-detail .scoreboard .pill{display:inline;padding:0;letter-spacing:1px;font-size:12px}
+#match-detail .scoreboard .section-label:before{content:" · ";margin:0 4px}
+#match-detail .scoreboard[data-playing] .section-label:before{content:"";margin:0 8px 2px 12px}
+#match-detail .scoreboard .match-hero{margin:12px auto}
+#match-detail .match-venue{margin:10px auto 4px}
+#match-detail .scoreboard .feedstatus{margin:5px 0}
+#match-detail .match-utility{margin:10px 0}
+#match-detail .match-utility>*{display:flex;align-items:center;justify-content:center;line-height:1.25}
+#match-detail .match-insights{scroll-margin-top:calc(122px + env(safe-area-inset-top));border:0;padding:0}
+#match-detail .insight-tabs button{min-height:42px}
+#match-detail .match-insights>.insight-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#match-detail .insight-body{padding-bottom:10px}
+#found small{max-width:42%;text-align:right}
+#found strong{overflow-wrap:anywhere}
+@media(max-width:939px){
+ [data-page=match] .match-return{top:calc(65px + env(safe-area-inset-top))}
+ #match-detail .match-insights{scroll-margin-top:calc(109px + env(safe-area-inset-top))}
+}
+@media(max-width:540px){
+ #match-detail .match-insights>.insight-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #match-detail .insight-tabs button{font-size:13px}
+}
+@media(max-width:359px){
+ #next-match .match-actions a.home-alerts:before{display:none}
+}
+.game-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.game-side{color:var(--muted);background:var(--paper);font-size:11px;font-weight:720;padding:3px 8px;border-radius:6px}
+.outcome-W{color:#0a613f;background:#e0f6ea}
+.outcome-L{color:#981634;background:#fce7eb}
+#fixtures .matchcard{grid-template-columns:64px minmax(0,1fr);gap:14px;padding:13px 0}
+#fixtures .datebox{gap:2px;padding:7px 4px;font-size:11px}
+#fixtures .datebox .fixture-kickoff{letter-spacing:0;border-top:1px solid var(--line);margin-top:4px;padding-top:4px;width:100%;text-align:center;color:var(--ink);font-size:15px}
+#fixtures .fixture-sides{margin:4px 0}
+#fixtures .fixture-team{margin:0}
+#fixtures .fixture-team strong,#result-list .result-team strong{font-size:15px}
+#result-list .result-line{padding:13px 0;gap:5px}
+#result-list .result-team{margin:0}
+#result-list .result-team b{font-size:19px}
+#result-list small{margin:2px 0 0;font-size:12px}
+.match-sources{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.match-sources summary{cursor:pointer;padding:14px 0 4px;font-weight:650}
+@media(min-width:850px){
+ #fixtures,#result-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:35px}
+ #fixtures>p,#result-list>p{grid-column:1/-1}
+}
+@media(max-width:365px){
+ #fixtures .matchcard{grid-template-columns:53px minmax(0,1fr);gap:9px}
+ #fixtures .fixture-team strong{font-size:13px}
+}
