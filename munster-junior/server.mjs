@@ -15,6 +15,7 @@ import {createFormLoader} from './form.mjs';
 import {createLiveLoader} from './live-rugby.mjs';
 import {createESPNLoader,createESPNHistoryLoader,createESPNScheduleLoader,createESPNSummaryLoader} from './espn-rugby.mjs';
 import {createURCLoader} from './urc-scores.mjs';
+import {createURCStats} from './urc-stats.mjs';
 import {createScoreMemory,reconcileScores} from './scoreboard.mjs';
 import {createClubScores} from './munster-scores.mjs';
 import {createMediaLoader} from './media.mjs';
@@ -32,6 +33,7 @@ const loadHistory=provider==='espn'&&!Object.hasOwn(liveOptions,'key')?createESP
 const useScores=provider==='espn'&&!Object.hasOwn(liveOptions,'key')&&(liveOptions.enabled??process.env.ESPN_FEED_AUTHORIZED==='true');
 const clubScores=createClubScores({fetchImpl,...liveOptions});
 const urcScores=createURCLoader({fetchImpl,...liveOptions});
+const urcStats=createURCStats({fetchImpl,...liveOptions,rounds:urcScores});
 let scoreStore;
 const remember=createScoreMemory({now:liveOptions.now,store:()=>scoreStore});
 async function loadLive(includeHistory=false){
@@ -119,6 +121,13 @@ const server=createServer({requestTimeout:30000,headersTimeout:12000},async(req,
    if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}
    let event;try{event=calendarEvent(url.searchParams);}catch{res.writeHead(400,{'Content-Type':'text/plain; charset=utf-8'});return res.end('Invalid calendar event details');}
    res.writeHead(200,{'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="munster-match.ics"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(event);
+  }
+  if(path==='/api/urc-stats'){
+   const id=url.searchParams.get('id');
+   if(!/^\d{1,10}$/.test(id||'')){res.writeHead(400);return res.end('Invalid match')}
+   const stats=useScores?await urcStats(id):null;
+   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
+   return res.end(JSON.stringify(stats||{status:'unavailable',stats:[]}));
   }
   if(path==='/api/senior-match'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const comp=url.searchParams.get('competition'),id=url.searchParams.get('id');if(!['urc','europe'].includes(comp)||!/^\d{1,12}$/.test(id||'')){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({error:'Invalid match'}));}const data=await loadSummary(comp,id);res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(data));}
   if(path==='/api/media'){if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Method not allowed');}const data=await loadMedia();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(data));}

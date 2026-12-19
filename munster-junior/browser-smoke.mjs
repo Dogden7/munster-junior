@@ -59,10 +59,20 @@ try{
  await home.locator('#fixture-label').filter({hasText:'Last score'}).waitFor();
  scores.status='source';
  Object.assign(scores,{status:'partial',source:'Munster Rugby'});
- Object.assign(game,{id:'428',source:'Munster Rugby',feedStatus:'source',url:'https://www.munsterrugby.ie/fixture/view/428',live:false,final:true,status:'FT',homeScore:10,awayScore:0});
+ Object.assign(game,{id:'428',urcId:'292633',source:'Munster Rugby',feedStatus:'source',url:'https://www.munsterrugby.ie/fixture/view/428',live:false,final:true,status:'FT',homeScore:10,awayScore:0});
  await update();
  await home.locator('#last-result .final-board').filter({hasText:'Scarlets'}).waitFor();
  assert.doesNotMatch(await home.locator('#next-match').innerText(),/Scarlets/i);
+ await home.route('**/api/urc-stats?id=292633',r=>r.fulfill({json:{
+  id:'292633',competition:'urc',home:'Munster',away:'Scarlets',date:game.date,source:'URC',status:'source',
+  homeScore:10,awayScore:0,final:true,checkedAt:now,stats:[{label:'Possession',home:'61%',away:'39%'}]
+ }}));
+ await home.locator('.result-stats').click();
+ await home.locator('.stat-panel').filter({hasText:'Possession'}).waitFor();
+ assert.match(await home.locator('.stat-panel').innerText(),/61%[\s\S]*39%/);
+ assert.equal(await home.locator('[data-insight=stats]').getAttribute('aria-pressed'),'true');
+ await home.locator('#match-back').click();
+ await home.locator('#next-match').waitFor();
  await home.goto(url+'/#match?id=urc%7C2026-12-18%7CScarlets');
  await home.locator('#match-detail .match-score-large').filter({hasText:'10 – 0'}).waitFor();
  assert.match(await home.locator('#match-detail').innerText(),/Munster Rugby · last checked/);

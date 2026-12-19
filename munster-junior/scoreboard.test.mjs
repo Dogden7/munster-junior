@@ -104,3 +104,47 @@ test('a calendar response timestamp cannot outrank the first verified score',asy
  assert.equal(first.games[0].live,true);
  assert.equal(first.games[0].homeScore,7);
 });
+
+test('URC statistics require both sides, a matching score and meaningful measurements',async()=>{
+ const {comparisons}=await import('./urc-stats.mjs');
+ const home={scoring:{points:10,tryScored:1},possession:{percentPossession:61.29},attack:{metresMade:405}};
+ const away={scoring:{points:0,tryScored:0},possession:{percentPossession:38.71},attack:{metresMade:null}};
+ assert.deepEqual(comparisons(ft,home,away),[
+  {label:'Possession',home:'61%',away:'39%'},{label:'Tries',home:'1',away:'0'}
+ ]);
+ assert.deepEqual(comparisons(g,home,away),[]);
+ assert.deepEqual(comparisons(ft,home,null),[]);
+ assert.deepEqual(comparisons({...ft,final:false},home,away),[]);
+ assert.deepEqual(comparisons(ft,home,{...away,possession:{percentPossession:67}}),[{label:'Tries',home:'1',away:'0'}]);
+ assert.deepEqual(comparisons({...g,homeScore:0},away,away),[]);
+ assert.equal(reconcileScores(board(espn),league(g)).games[0].urcId,g.id);
+});
+
+test('match statistics only fetch listed games, share requests and follow the current score',async()=>{
+ const {createURCStats}=await import('./urc-stats.mjs');
+ let clock=now(),score=7,fail=false,requests=0;
+ const read=createURCStats({rounds:async()=>league({...g,homeScore:score}),now:()=>clock,fetchImpl:async url=>{
+  requests++;
+  const q=new URL(url).searchParams;
+  assert.equal(q.get('variables'),'{"match_id":292633}');
+  const home=q.get('operationName')==='GetHomeTeamStatsQuery';
+  if(fail&&!home)throw Error('offline');
+  const teamStats={scoring:{points:home?7:0,tryScored:home?1:0}};
+  return Response.json({data:{matchstats:[{stats_data:{[home?'homeTeam':'awayTeam']:{teamStats}}}]}});
+ }});
+ assert.equal(await read('292630'),null);
+ assert.equal(requests,0);
+ const [first,again]=await Promise.all([read(g.id),read(g.id)]);
+ assert.equal(first.status,'source');
+ assert.equal(first,again);
+ assert.equal(requests,2);
+ clock+=61000;
+ fail=true;
+ const saved=await read(g.id);
+ assert.equal(saved.checkedAt,first.checkedAt);
+ assert.equal(saved.status,'saved');
+ score=10;
+ fail=false;
+ assert.equal(await read(g.id),null);
+ assert.equal(requests,6);
+});

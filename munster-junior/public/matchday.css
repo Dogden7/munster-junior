@@ -617,3 +617,25 @@ button[data-score-refresh] svg{width:17px;height:17px}
  #fixtures .matchcard{grid-template-columns:53px minmax(0,1fr);gap:9px}
  #fixtures .fixture-team strong{font-size:13px}
 }
+
+/* The scoreboard and stats share the same left-to-right team order. */
+.stat-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 16px 10px}
+#match-detail .stat-panel h3{margin-bottom:3px;font-size:19px}
+.stat-panel .feedstatus{margin:0 0 10px}
+.stat-panel .stat-compare-row{grid-template-columns:1fr minmax(0,2.4fr) 1fr;gap:6px;border:0;padding:9px 0}
+.stat-panel .stat-compare-row>:first-child{text-align:left}
+.stat-panel .stat-compare-row>:nth-child(3){text-align:right}
+.stat-panel .stat-compare-row b{font-size:16px;color:var(--ink)}
+.stat-panel .stat-compare-row span{color:var(--ink);font-weight:550}
+.stat-panel .stat-head{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);border-bottom:1px solid var(--line);overflow-wrap:anywhere;position:sticky;top:calc(109px + env(safe-area-inset-top));background:var(--surface)}
+.stat-panel .stat-head span{font-size:11px;color:var(--muted)}
+.stat-panel .stat-head strong:first-child{color:var(--accent)}
+.stat-bar{height:5px;border-radius:4px;grid-column:1/-1;background:linear-gradient(to right,var(--accent) var(--share),#7291bc var(--share))}
+#last-result .result-stats{display:flex;align-items:center;justify-content:center;min-height:44px;font-size:13px;font-weight:720;color:var(--accent);border-top:1px solid var(--line);margin-top:9px}
+@media(min-width:940px){.stat-panel .stat-head{top:calc(122px + env(safe-area-inset-top))}}
+@media(max-width:939px){
+ #last-result:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch}
+ #last-result .result-stats{margin:0;border:1px solid var(--line);border-left:0;background:var(--surface);border-radius:0 12px 12px 0;padding:0 12px}
+ #last-result .final-board{border-radius:12px 0 0 12px;min-width:0;overflow-wrap:anywhere}
+ #last-result .final-board:after{display:none}
+}

@@ -182,7 +182,8 @@ function renderUtilities(root,f,id){
  const share=el('button','Share match');
  share.onclick=async()=>{
   const url=new URL(location.href);
-  url.hash='match?'+new URLSearchParams({id});
+  const stats=root.querySelector('[data-insight=stats][aria-pressed=true]');
+  url.hash='match?'+new URLSearchParams(stats?{id,tab:'stats'}:{id});
   try{
    if(navigator.share){await navigator.share({title:f.title,url:url.href});return}
    await navigator.clipboard.writeText(url.href);

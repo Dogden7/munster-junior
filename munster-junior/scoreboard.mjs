@@ -47,7 +47,10 @@ export function reconcileScores(board,urc,club){
  out.checks={espn:board.status,urc:urc?.day===board.day?urc.asOf:null,
   munster:club?.current?.feedStatus==='source'?club.current.asOf:null};
  // Keep ESPN summary IDs distinct from the providers' own match IDs.
+ const urcIds=new Map(urc?.day===board.day?[...urc.games,...urc.history].map(g=>[key(g),g.id]):[]);
  const identify=g=>{
+  const urcId=urcIds.get(key(g));
+  if(urcId&&g.source!=='URC')g={...g,urcId};
   const id=espn.get(key(g));
   return id&&g.source!=='ESPN'?{...g,espnId:id}:g;
  };

@@ -35,7 +35,10 @@ function latest(rows){
   a.append(row);
  }
  a.setAttribute('aria-label',f.home+' '+f.homeScore+', '+f.away+' '+f.awayScore+'. Match centre');
- box.replaceChildren(head,a);
+ const stats=link('Stats ›',a.getAttribute('href')+'&tab=stats');
+ stats.className='result-stats';
+ stats.setAttribute('aria-label',f.home+' v '+f.away+' match statistics');
+ box.replaceChildren(head,a,stats);
 }
 function comparison(root,title,names,rows){
  const section=node('section',null,'comparison');

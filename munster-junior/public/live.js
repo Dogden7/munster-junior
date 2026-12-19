@@ -34,6 +34,7 @@ function sourceLabel(){
 function liveRow(g){
  const active=window.HubScoreFreshness.live(g),a=el('a',null,'live-row');
  a.href=window.HubMatch.href({...g,provider:true});
+ if(active||g.final)a.href+='&tab=stats';
  a.classList.toggle('is-playing',active);
  a.classList.toggle('is-munster',!!g.isMunster);
  const sides=el('div',null,'score-sides'),state=el('div',null,'score-state');
