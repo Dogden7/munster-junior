@@ -3,7 +3,8 @@
 import {parseFormMonth} from './form.mjs';
 const leagues={urc:'270557',europe:'271937'};
 const internalIds={urc:'8331',europe:'8329'};
-export const dayAt=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Dublin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(n));
+const dublinDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Dublin',year:'numeric',month:'2-digit',day:'2-digit'});
+export const dayAt=n=>dublinDate.format(new Date(n));
 const integer=v=>typeof v==='number'&&Number.isInteger(v)&&v>=0?v:typeof v==='string'&&/^\d+$/.test(v)?Number(v):null;
 const aliases={'Bristol Rugby':'Bristol Bears','Cardiff Blues':'Cardiff','Bordeaux Begles':'Union Bordeaux Bègles'};
 const munster=s=>/^munster(?: rugby)?$/i.test(s.trim());
@@ -66,7 +67,7 @@ export function createESPNLoader({fetchImpl=fetch,now=Date.now,enabled=process.e
 // Refresh the published season's known fixtures using the existing authorised scoreboard.
 // Match only a unique home/away pairing within its competition; never infer a replacement
 // from an empty response or silently drop a published fixture.
-const clubAliases={'munster rugby':'munster','bristol rugby':'bristol bears','bristol':'bristol bears','cardiff blues':'cardiff','cardiff rugby':'cardiff','bordeaux begles':'union bordeaux begles','bordeaux':'union bordeaux begles','dhl stormers':'stormers','vodacom bulls':'bulls','blue bulls':'bulls','emirates lions':'lions','hollywoodbets sharks':'sharks','cell c sharks':'sharks','dragons rfc':'dragons','newport gwent dragons':'dragons','benetton rugby':'benetton','benetton treviso':'benetton','edinburgh rugby':'edinburgh','glasgow':'glasgow warriors','zebre rc':'zebre parma','vodacom bulls rugby':'bulls','zebre':'zebre parma','zebre rugby':'zebre parma','connacht rugby':'connacht','leinster rugby':'leinster','ulster rugby':'ulster','gloucester':'gloucester rugby'};
+const clubAliases={'munster rugby':'munster','bristol rugby':'bristol bears','bristol':'bristol bears','cardiff blues':'cardiff','cardiff rugby':'cardiff','bordeaux begles':'union bordeaux begles','bordeaux':'union bordeaux begles','dhl stormers':'stormers','vodacom bulls':'bulls','blue bulls':'bulls','emirates lions':'lions','10bet lions':'lions','hollywoodbets sharks':'sharks','cell c sharks':'sharks','dragons rfc':'dragons','newport gwent dragons':'dragons','benetton rugby':'benetton','benetton treviso':'benetton','edinburgh rugby':'edinburgh','glasgow':'glasgow warriors','zebre rc':'zebre parma','vodacom bulls rugby':'bulls','zebre':'zebre parma','zebre rugby':'zebre parma','connacht rugby':'connacht','leinster rugby':'leinster','ulster rugby':'ulster','gloucester':'gloucester rugby'};
 const clubKey=s=>{const n=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return clubAliases[n]||n};
 export function fixturePair(f){const [home,away]=f.home&&f.away?[f.home,f.away]:String(f.title||'').split(/\s+v(?:s)?\.?\s+/i);return home&&away?clubKey(home)+'|'+clubKey(away):''}
 export function createESPNScheduleLoader({fetchImpl=fetch,now=Date.now,enabled=process.env.ESPN_FEED_AUTHORIZED==='true',fixtures=[]}={}){

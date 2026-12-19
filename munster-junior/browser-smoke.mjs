@@ -16,7 +16,7 @@ try{
  const now='2026-12-18T10:40:00.000Z';
  await home.clock.setFixedTime(new Date(now));
  const game={...snapshot.schedule[0],id:604081,date:'2026-12-18T19:45:00.000Z',isMunster:true,status:'NS',live:false,final:false,homeScore:null,awayScore:null};
- const scores={source:'ESPN',status:'source',checkedAt:now,games:[game],standings:{}};
+ const scores={source:'ESPN',status:'source',day:'2026-12-18',checkedAt:now,games:[game],standings:{}};
  await home.route('https://**',r=>r.abort());
  await home.route('**/api/senior',r=>r.fulfill({json:{urc:{items:snapshot.schedule,status:'source',checkedAt:now}}}));
  await home.route('**/api/live-rugby',r=>r.fulfill({json:scores}));
@@ -37,6 +37,23 @@ try{
  await update();
  await home.locator('#fixture-label.on-air').waitFor();
  assert.equal(await home.locator('#next-match .match-when b').innerText(),'7–0');
+ // The score must remain readable through a disconnect and an automatic retry.
+ await home.locator('.all-scores').click();
+ await home.locator('#live-board .score-on').waitFor();
+ assert.deepEqual(await home.locator('#live-board .live-team b').allTextContents(),['7','0']);
+ await home.evaluate(()=>window.dispatchEvent(new Event('offline')));
+ await home.locator('#live-board .score-state strong').filter({hasText:'Last score'}).waitFor();
+ assert.equal(await home.locator('.score-on').count(),0);
+ assert.deepEqual(await home.locator('#live-board .live-team b').allTextContents(),['7','0']);
+ Object.assign(game,{status:'HT',minute:40});
+ await home.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await home.locator('#live-board .score-on').waitFor();
+ assert.match(await home.locator('#live-board').innerText(),/Half time/);
+ Object.assign(game,{status:'2H',minute:55,homeScore:10});
+ await home.getByRole('button',{name:'Refresh scores'}).click();
+ await home.locator('#live-board .live-team b').filter({hasText:'10'}).waitFor();
+ await home.locator('nav [data-nav=home]').click();
+ assert.equal(await home.locator('#next-match .match-when b').innerText(),'10–0');
  scores.status='saved';
  await update();
  await home.locator('#fixture-label').filter({hasText:'Last score'}).waitFor();

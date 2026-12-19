@@ -4,7 +4,7 @@ function timestamp(value){return typeof value==='string'?Date.parse(value):NaN}
 function qualify(feed,now=Date.now()){
  if(!feed)return feed;
  const poll=Number(feed.pollAfter);
- const maxAge=Math.max(180000,Math.min(900000,(Number.isFinite(poll)&&poll>0?poll:300)*2000+60000));
+ const maxAge=feed.games?.some(g=>g.live)?180000:Math.max(180000,Math.min(900000,(Number.isFinite(poll)&&poll>0?poll:300)*2000+60000));
  const recent=value=>{const age=now-timestamp(value);return Number.isFinite(age)&&age>=-60000&&age<=maxAge};
  const expired=['source','partial'].includes(feed.status)&&!recent(feed.checkedAt);
  const status=expired?'saved':feed.status;

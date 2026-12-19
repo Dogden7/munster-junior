@@ -86,7 +86,15 @@ function renderMatch(){if(!location.hash.startsWith('#match?'))return;const root
  const hero=el('div',null,'match-hero'),side=team=>{const n=el('div',null,'match-side');n.append(window.MunsterCrests.badge(team,true),el('strong',team.name));return n},when=el('div',null,'match-when');when.append(el('b',hasScore?f.homeScore+' – '+f.awayScore:f.timeKnown?dt({hour:'2-digit',minute:'2-digit',hour12:false}):'VS','match-score-large'),el('small',dt({weekday:'short',day:'numeric',month:'short',year:'numeric'})));hero.append(side(sides[0]),when,side(sides[1]));root.append(hero,el('p',f.venue||'Venue to be confirmed','match-venue'));root.append(el('p',f.provider?(f.source||'API-Sports')+' · '+(f.feedStatus==='source'?'last checked ':'saved at ')+(f.asOf?new Date(f.asOf).toLocaleString('en-IE',{timeZone:'Europe/Dublin'}):'unknown'):final?'Recorded final score · saved snapshot '+(f.asOf||''):(f.feedStatus==='source'?'Official calendar · check for changes':'Published or saved schedule · check for changes')+(f.timeKnown?' · Ireland time':' · Kick-off time not confirmed'),'feedstatus'));
  if(f.provider&&f.timeKnown===false)root.append(el('p','Kick-off time not confirmed','feedstatus'));
  const actions=el('div',null,'match-detail-actions');actions.append(external('Official match centre',(f.url?.startsWith('https://www.munsterrugby.ie/news/')||/^https:\/\/www\.munsterrugby\.ie\/fixture\/view\/\d+$/.test(f.url))?f.url:f.competition==='europe'?'https://epcrugby.com/champions-cup/clubs/munster-rugby/fixtures-results':'https://stats.unitedrugby.com/match-centre/2026-27/'),external('Tickets','https://www.munsterrugby.ie/tickets/'));root.dataset.ground=window.MatchNotes.ground(f);const board=el('div',null,'scoreboard');
+ const awaiting=!final&&!f.live&&!window.HubMatchRecords.changed(f)&&f.timeKnown&&Date.parse(f.date)<=Date.now();
+ if(awaiting)root.querySelector('.section-label').textContent='AWAITING SCORE';
+ if(f.live&&f.feedStatus==='source'){
+  board.dataset.playing='true';
+  const phase=({'1H':'First half',HT:'Half time','2H':'Second half',ET:'Extra time'})[f.status];
+  if(phase)root.querySelector('.section-label').textContent='LIVE · '+phase+(f.minute!=null&&f.status!=='HT'?' · '+f.minute+'′':'');
+ }
  board.append(...root.children);
+ if(window.HubScoreButton&&(f.live||awaiting&&Date.now()-Date.parse(f.date)<4*3600000))board.append(window.HubScoreButton());
  root.append(board);
  renderUtilities(root,f,id);
  const announced=!final&&window.HubTeamData.lookup(f,sides.map(t=>t.name));

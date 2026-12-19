@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node --use-env-proxy server.mjs",
     "build": "node build-preview.mjs",
-    "test": "node --test notifications.test.mjs data.test.mjs leagues.test.mjs hub.test.mjs domestic-assets.test.mjs domestic-controller.test.mjs team-data.test.mjs senior.test.mjs live-rugby.test.mjs espn-rugby.test.mjs munster-scores.test.mjs media.test.mjs standings.test.mjs form.test.mjs && node pwa.test.mjs"
+    "test": "node --test notifications.test.mjs data.test.mjs leagues.test.mjs hub.test.mjs domestic-assets.test.mjs domestic-controller.test.mjs team-data.test.mjs senior.test.mjs live-rugby.test.mjs espn-rugby.test.mjs munster-scores.test.mjs scoreboard.test.mjs media.test.mjs standings.test.mjs form.test.mjs && node pwa.test.mjs"
   },
   "engines": {
     "node": ">=24"

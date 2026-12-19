@@ -152,8 +152,9 @@ export function createNotifications({db,privateKey,origin,loadLive,loadSummary,l
     const stateKey='hub:push:game:'+game.competition+':'+game.date.slice(0,10);
     const old=JSON.parse(await db.get(stateKey)||'null');
     let events;
-    if(game.live&&game.source!=='Munster Rugby'&&wanted('cards')){
-     const detail=await loadSummary(game.competition,String(game.id)).catch(()=>null);
+    const statsId=game.source==='ESPN'||!game.source?game.id:game.espnId;
+    if(game.live&&statsId&&wanted('cards')){
+     const detail=await loadSummary(game.competition,String(statsId)).catch(()=>null);
      if(detail?.eventsStatus==='source'&&recent(detail.eventsCheckedAt,now(),180000))events=detail.events;
     }
     const change=matchChanges(old,game,events);
@@ -171,10 +172,11 @@ export function createNotifications({db,privateKey,origin,loadLive,loadSummary,l
  return {handle,tick};
 }
 
-export function startNotifications(server,loaders){
+export function startNotifications(server,loaders,onStore){
  const {HUB_PUSH_STORE:url,HUB_PUSH_PRIVATE:privateKey,HUB_PUSH_ORIGIN:origin}=process.env;
  if(!url||!privateKey||!origin)return null;
  const db=createClient({url,disableOfflineQueue:true,socket:{connectTimeout:4500}});
+ onStore?.(db);
  db.on('error',()=>console.warn('Notification storage unavailable'));
  const service=createNotifications({db,privateKey,origin,...loaders});
  let running=false;

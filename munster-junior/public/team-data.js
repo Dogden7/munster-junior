@@ -239,11 +239,18 @@ function remember(value){
  selections=selections.slice(-40);
  try{localStorage.setItem(selectionKey,JSON.stringify(selections))}catch{}
 }
+function statsFixture(fixture){
+ if(['URC','Munster Rugby'].includes(fixture?.source)&&/^\d{1,12}$/.test(fixture.espnId))
+  return {...fixture,source:'ESPN',id:fixture.espnId};
+ return fixture;
+}
 function summary(fixture,teams){
+ fixture=statsFixture(fixture);
  const key=summaryKey(fixture),value=key&&summaries.get(key)?.value;
  return matchesFixture(value,fixture,teams)?qualifySummary(value,fixture):null;
 }
 function requestSummary(fixture,teams,onUpdate){
+ fixture=statsFixture(fixture);
  const key=summaryKey(fixture);
  if(!key)return false;
  const cached=summaries.get(key);

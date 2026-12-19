@@ -10,7 +10,7 @@ const compare=(a,b)=>{const x=time(a),y=time(b);return x>y?1:x<y?-1:Number(fresh
 function merge(old,next){
  if(!next)return old;if(!old)return {...next,final:final(next)};
  const of=final(old),nf=final(next),oc=changed(old),nc=changed(next),cmp=compare(next,old);
- if(old.live&&next.scheduleObservation&&next.status==='NS')return old;
+ if(old.live&&next.status==='NS')return old;
  // A fixture calendar or missing score must not undo a recorded result.
  // A newer explicit provider status may correct a previously reported result.
  if(of&&!nf&&!(nc&&cmp>=0&&(fresh(next)||Number.isFinite(time(next))&&time(next)>time(old))))return old;
@@ -18,7 +18,8 @@ function merge(old,next){
  if((of&&nf||oc&&nc||oc&&nf)&&cmp<0)return old;
  if(nc&&cmp<0&&(of||oc))return old;
  if(!of&&!nf&&!oc&&!nc&&old.provider&&!next.provider)return old;
- if(!of&&!nf&&old.provider&&next.provider&&cmp<0)return old;
+ // A calendar checked later can still lag an in-play observation.
+ if(!of&&!nf&&old.provider&&next.provider&&cmp<0&&!(old.status==='NS'&&next.live))return old;
  return {...old,...next,venue:next.venue||old.venue||'',provider:!!next.provider,scheduleObservation:next.scheduleObservation===true,final:nf,
  ...(nc&&!hasScore(next)?{homeScore:null,awayScore:null}:{})};
 }

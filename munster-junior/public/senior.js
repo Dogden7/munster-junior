@@ -113,7 +113,12 @@ function renderNext(){
  const timestamp=f.asOf?dt(f.asOf,{dateStyle:'medium',timeStyle:'short'}):'time unavailable';
  const details=f.provider?source+' · '+checked+' '+timestamp:status(senior[f.competition]);
  info.append(node('summary',hint),node('p',details));
- target.append(competition,hero,node('p',f.venue||'Venue to be confirmed','match-venue'),actions,info);
+ target.append(competition,hero,node('p',f.venue||'Venue to be confirmed','match-venue'),actions);
+ if((playing||waiting)&&window.HubScoreButton){
+  const sync=node('div',null,'match-sync');
+  sync.append(node('span',playing?hint:'Waiting for match coverage'),window.HubScoreButton());
+  target.append(sync);
+ }else target.append(info);
 }
 function miniFixtures(games){
  const box=q('#schedule-mini');

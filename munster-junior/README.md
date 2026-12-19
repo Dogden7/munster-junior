@@ -50,3 +50,11 @@ Reads the 2026–2027 competitions from SportLoMo. Results, fixtures and league 
 Favourite club and detected changes are stored in the browser. The server keeps the last successful data in snapshot.json (Division 1) or snapshot-south-junior-2.json (South Junior 2) and labels it stale if the source cannot be reached. This file is a fallback, not live data. A season rollover requires updating the competition URL in divisions.mjs and season label in data.mjs.
 
 This version does not send background push notifications or run unattended checks. Hosting and a notification service are needed for that functionality. Sites publishing was blocked because its required source and packaging helpers are absent in the workspace.
+
+## Score recovery
+
+The hosted ESPN configuration also checks the public URC match centre for the 2026/27 season and Munster Rugby’s senior men's fixtures and results. The URC rounds query and season ID in `urc-scores.mjs` must be checked at season rollover. Each provider has a separate cache. The score endpoint groups fixtures by competition, Dublin day and home/away pairing. It keeps ESPN summary identifiers separate from the score provider.
+
+A visible app checks roughly every minute during play. The refresh button requests the latest server observation, respecting upstream cache intervals. The client also checks after reconnecting, restoring a page or returning to the app. A saved observation retains its original timestamp and cannot trigger score alerts. The public scoreboard uses a separate `hub:scores:v1:<day>` key with a 24-hour expiry on the existing Redis connection when configured. Without Redis the service keeps the current day's rows in memory. An idle free web service can sleep, so continuous background notifications depend on host availability.
+
+Inspect `/api/live-rugby` to see the ESPN check status, league observation time and current club score check in `checks`. A competition can be unavailable even while another is healthy. The current score source and check time are attached to each row. Check the in-play feed against the official centre on matchday, including a score change and full time.
