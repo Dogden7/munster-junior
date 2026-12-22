@@ -44,7 +44,7 @@ export function reconcileScores(board,urc,club){
   }
  }
  const out=withClubScores(data,club);
- out.checks={espn:board.status,urc:urc?.day===board.day?urc.asOf:null,
+ out.checks={espn:board.status,espnAt:board.checkedAt||null,urc:urc?.day===board.day?urc.asOf:null,
   munster:club?.current?.feedStatus==='source'?club.current.asOf:null};
  // Keep ESPN summary IDs distinct from the providers' own match IDs.
  const urcIds=new Map(urc?.day===board.day?[...urc.games,...urc.history].map(g=>[key(g),g.id]):[]);
@@ -139,7 +139,7 @@ export function createScoreMemory({now=Date.now,store}={}){
 // for cards, lineups and statistics, which use different ID namespaces.
 export function withApiSports(board,api){
  if(!api||api.day!==board.day)return board;
- const out={...board,checks:{...board.checks,apiSports:api.status}};
+ const out={...board,checks:{...board.checks,apiSports:api.status,apiSportsAt:api.checkedAt||null}};
  if(api.status!=='source')return out;
  const rows=new Map(board.games.map(g=>[key(g),g]));
  for(const g of api.games){

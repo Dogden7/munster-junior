@@ -89,3 +89,47 @@ test('subscription opt-in, encrypted storage, test, filtering, fresh updates and
  assert.equal(sent.length,3);
  assert.equal(fields.size,0);
 });
+
+test('15-minute reminder requires opt-in and fresh scheduled play, once across providers',async t=>{
+ const store=new Map(),fields=new Map(),sent=[];
+ const db={isReady:true,
+  get:k=>store.get(k),set:(k,v,o)=>{if(o?.NX&&store.has(k))return null;store.set(k,v);return 'OK'},
+  incr:()=>1,expire:()=>true,hLen:()=>fields.size,hSet:(_,k,v)=>fields.set(k,v),
+  hExists:(_,k)=>fields.has(k),hDel:(_,k)=>fields.delete(k),hGetAll:()=>Object.fromEntries(fields)};
+ let game;
+ const origin='https://example.org',keys=webpush.generateVAPIDKeys();
+ const service=createNotifications({origin,db,privateKey:keys.privateKey,now:()=>now,
+  loadLive:async()=>({status:'partial',games:[game]}),
+  send:async(subscription,payload,options)=>sent.push({endpoint:subscription.endpoint,...JSON.parse(payload),ttl:options.TTL})});
+ const server=createServer(service.handle);
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(()=>server.close());
+ const url='http://127.0.0.1:'+server.address().port+'/api/notifications';
+ const register=async(subscription,types)=>{
+  const response=await fetch(url,{method:'POST',headers:{origin,'content-type':'application/json'},
+   body:JSON.stringify({action:'save',types,subscription})});
+  assert.equal(response.status,200);
+ };
+ const tick=async(overrides={},minutes=15)=>{
+  game={...fixture,source:'API-Sports',timeKnown:true,date:new Date(now+minutes*60000).toISOString(),...overrides};
+  store.delete('hub:push:poll');
+  await service.tick();
+ };
+ await register(sub(),['scores']);
+ await tick();
+ const opted=sub();
+ await register(opted,['prematch']);
+ for(const overrides of [{timeKnown:false},{status:'POST'},{status:'CANC'},{feedStatus:'saved'},
+  {asOf:new Date(now-181000).toISOString()},{isMunster:false}])await tick(overrides);
+ await tick({},16);
+ await tick({},9);
+ assert.equal(sent.length,0);
+ await tick();
+ await tick({source:'ESPN',id:'604099',home:'Munster Rugby'});
+ assert.equal(sent.length,1);
+ assert.equal(sent[0].endpoint,opted.endpoint);
+ assert.equal(sent[0].kind,'prematch');
+ assert.equal(sent[0].body,'Munster v Scarlets · 20:00 Irish time');
+ assert.match(sent[0].link,/^#match\?id=.*Scarlets$/);
+ assert.equal(sent[0].ttl,120);
+});

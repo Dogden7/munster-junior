@@ -47,3 +47,10 @@
 @media(max-width:420px){
  #match-detail .match-detail-actions a{padding:10px 6px;display:grid;place-items:center;font-size:12px}
 }
+#reminder-fixture{display:flex;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35;color:var(--ink)}
+#reminder-badges{display:flex;flex:none;align-items:center}
+#reminder-badges .team-crest{width:34px;height:34px;border:2px solid var(--surface);background:#fff;border-radius:50%;padding:3px;box-shadow:0 0 0 1px var(--line)}
+#reminder-badges .team-crest + .team-crest{margin-left:-7px}
+#reminder-badges .team-crest img{padding:0;width:100%;height:100%;object-fit:contain}
+#reminder-add{display:flex;align-items:center;justify-content:center;min-height:44px;background:#b51232;color:white;font-size:14px;font-weight:700;border-radius:9px;padding:10px 12px;text-align:center}
+#reminder-add:hover{background:#97102b}

@@ -14,6 +14,16 @@
 .service-card dl div{display:flex;gap:8px;justify-content:space-between;padding:11px 0;border-top:1px solid #ffffff30}
 .service-card dt{color:#d8dfe9}
 .service-card dd{max-width:60%;text-align:right;font-weight:650;margin:0}
+#score-sources{border-block:1px solid #ffffff30;margin:0 0 16px}
+#score-sources summary{display:flex;justify-content:space-between;align-items:center;min-height:46px;font-size:14px;font-weight:700;cursor:pointer}
+#score-sources summary::-webkit-details-marker{display:none}
+#score-sources summary:after{content:'+';font-size:20px}
+#score-sources[open] summary:after{content:'−'}
+#score-sources dl{margin:0;font-variant-numeric:tabular-nums}
+#score-sources dl div{align-items:center;line-height:1.45;padding:9px 0}
+#score-sources dd{white-space:pre-line;font-size:12px;color:#d8dfe9;font-weight:450}
+#score-sources dd::first-line{font-size:13px;font-weight:700;color:white}
+#score-sources p{margin:4px 0 14px;font-size:12px}
 .service-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .service-actions a,.service-actions button{background:white;color:var(--night);font:700 13px Inter,sans-serif;border:1px solid #ffffff75;border-radius:8px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 11px;flex:auto}
 .service-actions button{color:white;background:transparent;cursor:pointer}

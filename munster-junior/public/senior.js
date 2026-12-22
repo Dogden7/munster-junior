@@ -57,8 +57,48 @@ function moveFixture(step){
 }
 q('#earlier').onclick=()=>moveFixture(-1);
 q('#later').onclick=()=>moveFixture(1);
+function countdown(f){
+ if(!f.timeKnown||!window.HubMatchRecords.upcoming(f))return '';
+ const minutes=Math.ceil((Date.parse(f.date)-Date.now())/60000);
+ if(minutes<=0||minutes>1440)return '';
+ const hours=Math.floor(minutes/60),rest=minutes%60;
+ return 'In '+[hours?hours+'h':'',rest?rest+'m':''].filter(Boolean).join(' ');
+}
+function renderReminder(list){
+ const game=list.find(f=>window.HubMatchRecords.upcoming(f));
+ const match=q('#reminder-match'),add=q('#reminder-add'),info=q('#reminder-info');
+ match.hidden=!game;
+ add.hidden=true;
+ add.removeAttribute('href');
+ info.textContent='Calendar reminders work independently of phone alerts. Check for fixture changes after saving.';
+ if(!game)return;
+ const link=q('#reminder-fixture');
+ link.href=window.HubMatch.href(game);
+ q('#reminder-title').textContent=game.title;
+ const kick=game.timeKnown?dt(game.date,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})+' Irish time':fixtureTime(game);
+ q('#reminder-time').textContent=[kick,countdown(game)].filter(Boolean).join(' · ');
+ const badges=q('#reminder-badges');
+ if(badges.dataset.id!==matchId(game)){
+  badges.dataset.id=matchId(game);
+  badges.replaceChildren(...teamSides(game).map(team=>window.MunsterCrests.badge(team)));
+ }
+ if(!game.timeKnown){info.textContent='Kick-off time is still to be confirmed. Open the match to save the date without an alarm.';return}
+ if(!navigator.onLine){info.textContent='Reconnect to add this match to your calendar.';return}
+ const lead=Number(q('#reminder-choice').value)||0;
+ if(Date.parse(game.date)-Date.now()<=lead*60000){
+  info.textContent='That reminder time has passed. Choose a shorter lead time or no reminder.';return;
+ }
+ add.href=window.HubMatch.calendarHref(game);
+ add.hidden=false;
+}
+const refreshReminder=()=>renderReminder(homeMatches());
+q('#reminder-choice').addEventListener('change',refreshReminder);
+for(const event of ['online','offline','hashchange'])window.addEventListener(event,()=>{
+ if(location.hash==='#notifications')refreshReminder();
+});
 function renderNext(){
  const target=q('#next-match'),list=homeMatches();
+ renderReminder(list);
  q('#form-strip').replaceChildren(formDots('Munster'));
  const index=selectedIndex(list),f=list[index];
  if(!index)selectedFixture=null;
@@ -76,7 +116,7 @@ function renderNext(){
  const waiting=!changed&&!playing&&f.timeKnown&&Date.parse(f.date)<=Date.now();
  if(changed)label.textContent=window.HubMatchRecords.label(f);
  else if(playing)label.textContent=active?'Live':'Last score';
- else if(today)label.textContent='Match today';
+ else if(today)label.textContent=countdown(f)||'Match today';
  if(active)label.classList.add('on-air');
  target.dataset.ground=window.MatchNotes.ground(f);
  const title=(compName[f.competition]||'Senior rugby')+(f.round?' · Round '+f.round:'');

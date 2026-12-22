@@ -10,8 +10,10 @@ const score=v=>Number.isInteger(v)&&v>=0?v:null;
 export function normalizeGame(g){
  const comp=competition(g?.league?.name),home=g?.teams?.home?.name,away=g?.teams?.away?.name,status=g?.status?.short,date=g?.date;
  if(!comp||typeof home!=='string'||typeof away!=='string'||!Number.isFinite(Date.parse(date))||!known.has(status)||!Number.isInteger(g.id))return null;
+ // Date-only and placeholder midnight fixtures have no usable kick-off time.
+ const timeKnown=g.timeKnown!==false&&/T(?!00:00)\d{2}:\d{2}/.test(date);
  const played=active.has(status)||finished.has(status)||status==='INTR'||status==='ABD';
- return {id:g.id,competition:comp,home,away,title:home+' v '+away,date:new Date(date).toISOString(),status,live:active.has(status),final:finished.has(status),homeScore:played?score(g.scores?.home):null,awayScore:played?score(g.scores?.away):null,minute:score(g.status?.elapsed??g.status?.timer),venue:typeof g.venue==='string'?g.venue:'',isMunster:munster(home)||munster(away),leagueId:Number.isInteger(g.league.id)?g.league.id:null,season:Number.isInteger(g.league.season)?g.league.season:null};
+ return {id:g.id,competition:comp,home,away,title:home+' v '+away,date:new Date(date).toISOString(),timeKnown,status,live:active.has(status),final:finished.has(status),homeScore:played?score(g.scores?.home):null,awayScore:played?score(g.scores?.away):null,minute:score(g.status?.elapsed??g.status?.timer),venue:typeof g.venue==='string'?g.venue:'',isMunster:munster(home)||munster(away),leagueId:Number.isInteger(g.league.id)?g.league.id:null,season:Number.isInteger(g.league.season)?g.league.season:null};
 }
 export function normalizeStandings(payload,comp){
  const rows=payload.flat(2).filter(r=>r&&typeof r.team?.name==='string'&&Number.isInteger(r.position));
@@ -68,14 +70,17 @@ export function createLiveLoader({fetchImpl=fetch,key=process.env.RUGBY_API_KEY,
     const match=games.find(g=>g.isMunster);
     if(match){
      watchDay=day;
-     kickoff=match.live||['NS','INTR'].includes(match.status)?Date.parse(match.date):0;
+     kickoff=match.live||(match.timeKnown&&['NS','INTR'].includes(match.status))?Date.parse(match.date):0;
     }
     // A temporary omission must not cancel a known match window. Refresh
-    // shortly before kick-off so push subscribers get a fresh NS baseline.
+    // for the 15-minute reminder and again for the kick-off baseline.
     if(watchDay===day&&kickoff){
      const until=kickoff-now();
      if(match?.live||until<=0&&until>-8100000)ttl=Math.max(90000,interval);
-     else if(until>0)ttl=Math.min(ttl,Math.max(15000,until>120000?until-120000:until));
+     else if(until>0){
+      const lead=[15*60000,2*60000,0].find(ms=>until>ms);
+      ttl=Math.min(ttl,Math.max(15000,until-lead));
+     }
     }
    }
    const checkedAt=new Date(now()).toISOString();

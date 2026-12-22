@@ -2,7 +2,7 @@ import {createCipheriv,createDecipheriv,createECDH,createHash,hkdfSync,randomByt
 import {createClient} from 'redis';
 import webpush from 'web-push';
 
-const preferences=['teams','kickoff','scores','cards','half','full'];
+const preferences=['teams','prematch','kickoff','scores','cards','half','full'];
 const devices='hub:push:v1:devices';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const recent=(at,now,age)=>Number.isFinite(Date.parse(at))&&now-Date.parse(at)>=-60000&&now-Date.parse(at)<=age;
@@ -80,8 +80,10 @@ export function createNotifications({db,privateKey,origin,loadLive,loadSummary,l
   return JSON.parse(Buffer.concat([cipher.update(data.subarray(12,-16)),cipher.final()]));
  }
  async function deliver(id,subscription,alert){
+  // Never send a queued reminder after its short pre-match window.
+  if(alert.kind==='prematch'&&Date.parse(alert.kickoff)-now()<10*60000)return;
   try{
-   await send(subscription,JSON.stringify(alert),{vapidDetails,TTL:alert.kind==='teams'?3600:180,urgency:'high',timeout:8500});
+   await send(subscription,JSON.stringify(alert),{vapidDetails,TTL:alert.kind==='teams'?3600:alert.kind==='prematch'?120:180,urgency:'high',timeout:8500});
    return 200;
   }catch(e){
    if([404,410].includes(e.statusCode)){await db.hDel(devices,id);return 410}
@@ -151,6 +153,16 @@ export function createNotifications({db,privateKey,origin,loadLive,loadSummary,l
     // One senior Munster match per competition per day, across both providers.
     const stateKey='hub:push:game:'+game.competition+':'+game.date.slice(0,10);
     const old=JSON.parse(await db.get(stateKey)||'null');
+    // The same fixture can change provider IDs between checks. Use the
+    // existing shared match key to avoid repeating the alert after a restart.
+    const remaining=Date.parse(game.date)-now();
+    if(wanted('prematch')&&game.status==='NS'&&!game.live&&!game.final&&game.timeKnown===true&&
+       !old?.started&&!old?.final&&remaining>=10*60000&&remaining<=15*60000&&
+       await db.set(stateKey+':prematch','1',{NX:true,EX:86400})){
+     const time=new Date(game.date).toLocaleTimeString('en-IE',{timeZone:'Europe/Dublin',hour:'2-digit',minute:'2-digit',hour12:false});
+     alerts.push({kind:'prematch',title:'Munster kick off soon',kickoff:game.date,
+      body:game.home+' v '+game.away+' · '+time+' Irish time',link:matchLink(game)});
+    }
     let events;
     const statsId=game.source==='ESPN'||!game.source?game.id:game.espnId;
     if(game.live&&statsId&&wanted('cards')){

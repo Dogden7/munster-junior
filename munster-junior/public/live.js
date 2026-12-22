@@ -92,7 +92,8 @@ function fillBoard(items){
 }
 function render(){
  feed=window.HubScoreFreshness.qualify(feed);
- window.HubScoreState=feed?{status:feed.status,source:feed.source,checkedAt:feed.checkedAt}:null;
+ window.HubScoreState=feed?{status:feed.status,source:feed.source,checkedAt:feed.checkedAt,
+  checks:feed.checks,urcPartial:feed.competitionStatus?.urc==='partial'}:null;
  window.dispatchEvent(new Event('hub-score-state'));
  const games=feed?.games||[];
  fillBoard(games.filter(g=>filter==='all'||g.competition===filter));

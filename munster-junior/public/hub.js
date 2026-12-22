@@ -109,6 +109,13 @@ const reminderChoice=$('#reminder-choice');
 const reminderOptions=['none','15','30','60','1440'];
 const storedReminder=read('hub-reminder-v1','none');
 let selectedReminder=reminderOptions.includes(storedReminder)?storedReminder:'none';
+function calendarHref(f){
+ return '/match.ics?'+new URLSearchParams({
+   title:f.title,
+   start:f.timeKnown?new Date(f.date).toISOString():f.date.slice(0,10),
+   venue:f.venue||'',reminder:reminderValue()
+  });
+}
 function reminderValue(){return selectedReminder}
 function updateReminder(persisted=true){
  reminderChoice.value=selectedReminder;
@@ -195,11 +202,7 @@ function renderUtilities(root,f,id){
  bar.append(share);
  if(window.HubMatchRecords.upcoming(f)){
   const calendar=el('a',f.timeKnown?'Add to calendar':'Add date to calendar (TBC)');
-  calendar.href='/match.ics?'+new URLSearchParams({
-   title:f.title,
-   start:f.timeKnown?new Date(f.date).toISOString():f.date.slice(0,10),
-   venue:f.venue||'',reminder:reminderValue()
-  });
+  calendar.href=calendarHref(f);
   bar.append(calendar);
  }
  if(!window.HubMatchRecords.final(f)&&!window.HubMatchRecords.changed(f)){
@@ -210,7 +213,7 @@ function renderUtilities(root,f,id){
  root.append(bar);
 }
 const persisted=read(recordKey,{})||{};for(const pair of (Array.isArray(persisted.aliases)?persisted.aliases:[]).slice(-200))if(Array.isArray(pair)&&pair.length===2&&pair.every(x=>typeof x==='string')&&pair[0]!==pair[1])aliases.set(pair[0],pair[1]);
-function registerProvider(rows){for(const [id,f] of entries)if(f.provider&&f.feedStatus==='source'&&!(f.scheduleObservation&&f.status==='NS'))entries.set(id,{...f,feedStatus:'saved'});register(rows)}window.HubMatch={href,register,registerProvider,identity,get:f=>entries.get(resolveId(providerIds.get(window.HubMatchRecords.stableId(f))||identity(f)))||f,records:()=>[...entries.values()]};register(window.HubMatchRecords.restore(persisted.records));window.addEventListener('hashchange',renderMatch);window.addEventListener('hub-form-ready',renderMatch);window.addEventListener('hub-insights-ready',renderMatch);
+function registerProvider(rows){for(const [id,f] of entries)if(f.provider&&f.feedStatus==='source'&&!(f.scheduleObservation&&f.status==='NS'))entries.set(id,{...f,feedStatus:'saved'});register(rows)}window.HubMatch={href,calendarHref,register,registerProvider,identity,get:f=>entries.get(resolveId(providerIds.get(window.HubMatchRecords.stableId(f))||identity(f)))||f,records:()=>[...entries.values()]};register(window.HubMatchRecords.restore(persisted.records));window.addEventListener('hashchange',renderMatch);window.addEventListener('hub-form-ready',renderMatch);window.addEventListener('hub-insights-ready',renderMatch);
 })();
 // Search the same local records used by the hub, including while offline.
 (()=>{

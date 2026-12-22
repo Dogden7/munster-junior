@@ -5,10 +5,51 @@
  const check=q('#check-scores');
  let install;
  const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const providers={apiSports:'API-Sports',espn:'ESPN',urc:'URC',munster:'Munster Rugby'};
+ const sources=document.createElement('details');
+ sources.id='score-sources';
+ const summary=document.createElement('summary'),list=document.createElement('dl'),note=document.createElement('p');
+ summary.textContent='Score sources';
+ for(const [id,title] of Object.entries(providers)){
+  const row=document.createElement('div'),name=document.createElement('dt'),value=document.createElement('dd');
+  name.textContent=title;
+  value.id='source-'+id;
+  row.append(name,value);
+  list.append(row);
+ }
+ sources.append(summary,list,note);
+ q('.service-actions').before(sources);
+ const irishTime=new Intl.DateTimeFormat('en-IE',{timeZone:'Europe/Dublin',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ function updateSources(feed,online){
+  const checks=feed?.checks||{};
+  for(const id of Object.keys(providers)){
+   // URC and the club supply an observation time directly. Never use another
+   // provider's check time or assume a missing club match means an outage.
+   const timed=id==='urc'||id==='munster';
+   const at=timed?checks[id]:checks[id+'At'];
+   const time=typeof at==='string'?Date.parse(at):NaN;
+   const valid=Number.isFinite(time)&&time<=Date.now()+60000;
+   const status=timed?(valid?(id==='urc'&&feed.urcPartial?'partial':'source'):null):checks[id];
+   let label='Unverified';
+   if(!online)label='Offline';
+   else if(!feed)label='Checking…';
+   else if(feed.status==='saved')label=valid?'Saved':'Unverified';
+   else if(status==='unavailable')label='Unavailable';
+   else if(status==='saved')label='Saved';
+   else if(status==='partial')label='Partial';
+   else if(status==='source'&&['source','partial'].includes(feed.status)){
+    if(valid)label='Checked';
+    else if(!at)label='Response received';
+   }
+   set('#source-'+id,label+(valid?'\n'+irishTime.format(time):''));
+  }
+  note.textContent=online?'Checks use Irish time and may be hours apart between games. A check doesn’t guarantee live coverage. The club may have no match to report.':'Checks resume when you reconnect. Previous check times are shown in Irish time.';
+ }
  function update(){
   const network=navigator.onLine;
   q('#connection-banner').hidden=network;
   const x=window.HubScoreState;
+  updateSources(x,network);
   const stale=!network||['saved','unavailable','not-configured','permission-required'].includes(x?.status);
   const limited=x?.status==='partial';
   const details=!network?'Saved results are available. Checks resume when you reconnect.':

@@ -6,6 +6,12 @@ const date='2026-12-12T20:00:00Z',game=(status='2H',scores={home:0,away:19})=>({
 const standings=(count=16)=>[Array.from({length:count},(_,i)=>({position:i+1,team:{name:i===2?'Munster':'Club '+i},group:'Overall',games:{played:6,win:3,draw:0,lose:3},points:{for:120,against:100},bonus:2,points_total:14, ...{points:{for:120,against:100,total:14}}}))];
 test('provider game states preserve zero, distinguish scheduled and final from live',()=>{const live=normalizeGame(game());assert.equal(live.homeScore,0);assert.equal(live.live,true);assert.equal(live.final,false);assert.equal(live.minute,64);assert.equal(live.isMunster,true);assert.equal(normalizeGame(game('FT')).final,true);assert.equal(normalizeGame(game('NS',{home:0,away:0})).homeScore,null);assert.equal(normalizeGame(game('POST')).live,false);assert.equal(normalizeGame(game('XXX')),null);assert.equal(normalizeGame({...game(),league:{name:'Other'}}),null)});
 test('standings rejects incomplete URC and only selects Munster group',()=>{assert.equal(normalizeStandings(standings(),'urc').rows.length,16);assert.equal(normalizeStandings(standings(8),'urc'),null);assert.equal(normalizeStandings(standings(6),'europe').rows[2].points,14)});
+test('only timed API-Sports fixtures qualify for phone reminders',()=>{
+ const fixture=game('NS');
+ assert.equal(normalizeGame(fixture).timeKnown,true);
+ assert.equal(normalizeGame({...fixture,timeKnown:false}).timeKnown,false);
+ for(const date of ['2026-12-12','2026-12-12T00:00:00Z'])assert.equal(normalizeGame({...fixture,date}).timeKnown,false);
+});
 test('disabled feed is safe and makes no upstream request',async()=>{const load=createLiveLoader({key:'',fetchImpl:()=>{throw Error('must not fetch')}});assert.equal((await load()).status,'not-configured')});
 test('concurrent fans share cache; provider error becomes saved not live, quota stays bounded',async()=>{let t=Date.parse(date),calls=0,fail=false;
  const load=createLiveLoader({key:'test-secret',now:()=>t,dailyLimit:12,liveInterval:120,fetchImpl:async(url,opts)=>{calls++;assert.equal(opts.headers['x-apisports-key'],'test-secret');if(fail)throw Error('test-secret');if(url.includes('/games?'))return Response.json({response:[game()],errors:[]});if(url.includes('/standings?'))return Response.json({response:standings(6),errors:[]});return Response.json({response:[],errors:[]})}});
@@ -13,7 +19,7 @@ test('concurrent fans share cache; provider error becomes saved not live, quota 
  t+=121000;fail=true;const stale=await load();assert.equal(stale.status,'saved');assert.equal(stale.checkedAt,values[0].checkedAt);assert.equal(calls,4);await load();assert.equal(calls,4);
  t+=86400000;assert.equal((await load()).status,'unavailable');assert.equal((await load()).games.length,0);
 });
-test('HTTP live endpoint and script served without credentials',async t=>{const s=createAppServer({liveOptions:{key:''}});await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const base='http://127.0.0.1:'+s.address().port;const r=await fetch(base+'/api/live-rugby');assert.equal(r.headers.get('cache-control'),'no-store');assert.equal((await r.json()).status,'not-configured');assert.equal((await fetch(base+'/api/live-rugby',{method:'POST'})).status,405);assert.match(await(await fetch(base+'/')).text(),/live\.js\?v=66/);assert.match(await(await fetch(base+'/live.js?v=66')).text(),/api\/live-rugby/)});
+test('HTTP live endpoint and script served without credentials',async t=>{const s=createAppServer({liveOptions:{key:''}});await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const base='http://127.0.0.1:'+s.address().port;const r=await fetch(base+'/api/live-rugby');assert.equal(r.headers.get('cache-control'),'no-store');assert.equal((await r.json()).status,'not-configured');assert.equal((await fetch(base+'/api/live-rugby',{method:'POST'})).status,405);assert.match(await(await fetch(base+'/')).text(),/live\.js\?v=69/);assert.match(await(await fetch(base+'/live.js?v=69')).text(),/api\/live-rugby/)});
 
 import {withApiSports} from './scoreboard.mjs';
 test('match-only polling shares 90s checks and reserves the free budget for Munster',async()=>{
@@ -25,9 +31,9 @@ test('match-only polling shares 90s checks and reserves the free budget for Muns
   return Response.json({response:[other,game(t<Date.parse(date)?'NS':'2H')]});
  }});
  for(;t<Date.parse(date);t+=60000)await load();
- assert.equal(calls,7); // Includes the pre-kickoff refresh.
+ assert.equal(calls,8); // Refresh 15 and 2 minutes before kick-off.
  for(let i=0;i<240;i++,t+=30000)await Promise.all([load(),load()]);
- assert.equal(calls,87);
+ assert.equal(calls,88);
  for(let i=0;i<30;i++,t+=90000)await load();
  assert.equal(calls,95);
  assert.equal((await load()).games[1].feedStatus,'saved');
@@ -58,6 +64,8 @@ test('Hub serves an API-Sports match through an ESPN outage without exposing the
  t.after(()=>s.close());
  const feed=await (await fetch('http://127.0.0.1:'+s.address().port+'/api/live-rugby')).json();
  assert.equal(feed.checks.apiSports,'source');
+ assert.equal(Date.parse(feed.checks.apiSportsAt),Date.parse(date));
+ assert.equal(feed.checks.espnAt,null);
  assert.equal(feed.games.find(g=>g.source==='API-Sports').awayScore,19);
  assert.ok(!JSON.stringify(feed).includes('mock-private'));
 });
@@ -79,7 +87,9 @@ test('API-Sports alone primes kickoff and recovers after missing rows without du
   prior=change.next;
   return change.alerts.map(a=>a.kind);
  }
- assert.equal((await load()).pollAfter,3480);
+ assert.equal((await load()).pollAfter,2700);
+ assert.deepEqual(await step(-900,game('NS')),[]);
+ assert.equal((await load()).pollAfter,780);
  assert.deepEqual(await step(-120,game('NS')),[]);
  assert.deepEqual(await step(0,game('1H',{home:0,away:0})),['kickoff']);
  assert.deepEqual(await step(90,null),[]);
