@@ -143,9 +143,12 @@ export function withApiSports(board,api){
  if(api.status!=='source')return out;
  const rows=new Map(board.games.map(g=>[key(g),g]));
  for(const g of api.games){
-  if(!g.isMunster||(!g.live&&!g.final)||!scored(g))continue;
+  if(!g.isMunster)continue;
+  const scheduled=g.status==='NS';
+  if(!scheduled&&(!(g.live||g.final)||!scored(g)))continue;
   const old=rows.get(key(g));
   if(old){
+   if(scheduled&&(old.status!=='NS'||old.feedStatus==='source'&&old.asOf>=g.asOf))continue;
    if(stopped(old)||old.final&&!g.final||old.final&&Date.parse(old.asOf)>Date.parse(g.asOf)&&old.feedStatus==='source')continue;
    if(old.live&&g.live&&old.feedStatus==='source'&&
       (rank(old)>rank(g)||old.homeScore>g.homeScore||old.awayScore>g.awayScore))continue;

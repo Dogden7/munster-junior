@@ -23,6 +23,7 @@ export function normalizeStandings(payload,comp){
 const dayOf=(n,zone='UTC')=>new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(n));
 export function createLiveLoader({fetchImpl=fetch,key=process.env.RUGBY_API_KEY,now=Date.now,matchOnly=false,dailyLimit=Number(process.env.RUGBY_API_DAILY_LIMIT)||100,liveInterval=Number(process.env.RUGBY_API_LIVE_INTERVAL_SECONDS)||90}={}){
  const limit=Math.max(1,Math.min(7500,Math.floor(dailyLimit)-5)),interval=Math.max(15,Math.min(600,liveInterval))*1000;
+ let watchDay='',kickoff=0;
  let budgetDay='',used=0,cache=null,pending=null,retryAt=0,metaDay='',leagues={},tables={},tableAttempt={};
  async function request(path,params){
   const day=dayOf(now());if(day!==budgetDay){budgetDay=day;used=0}
@@ -64,10 +65,17 @@ export function createLiveLoader({fetchImpl=fetch,key=process.env.RUGBY_API_KEY,
     // Discover today's fixture sparingly, then wake at kick-off. Other teams
     // must not consume the match budget even on a busy European weekend.
     ttl=3*3600000;
-    for(const g of games.filter(g=>g.isMunster)){
-     const until=Date.parse(g.date)-now();
-     if(g.live||g.status==='NS'&&until<=0&&until>-7200000)ttl=Math.min(ttl,Math.max(90000,interval));
-     else if(g.status==='NS'&&until>0)ttl=Math.min(ttl,Math.max(15000,until));
+    const match=games.find(g=>g.isMunster);
+    if(match){
+     watchDay=day;
+     kickoff=match.live||['NS','INTR'].includes(match.status)?Date.parse(match.date):0;
+    }
+    // A temporary omission must not cancel a known match window. Refresh
+    // shortly before kick-off so push subscribers get a fresh NS baseline.
+    if(watchDay===day&&kickoff){
+     const until=kickoff-now();
+     if(match?.live||until<=0&&until>-8100000)ttl=Math.max(90000,interval);
+     else if(until>0)ttl=Math.min(ttl,Math.max(15000,until>120000?until-120000:until));
     }
    }
    const checkedAt=new Date(now()).toISOString();

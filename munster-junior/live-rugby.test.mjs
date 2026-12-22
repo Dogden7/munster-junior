@@ -25,9 +25,9 @@ test('match-only polling shares 90s checks and reserves the free budget for Muns
   return Response.json({response:[other,game(t<Date.parse(date)?'NS':'2H')]});
  }});
  for(;t<Date.parse(date);t+=60000)await load();
- assert.equal(calls,6);
+ assert.equal(calls,7); // Includes the pre-kickoff refresh.
  for(let i=0;i<240;i++,t+=30000)await Promise.all([load(),load()]);
- assert.equal(calls,86);
+ assert.equal(calls,87);
  for(let i=0;i<30;i++,t+=90000)await load();
  assert.equal(calls,95);
  assert.equal((await load()).games[1].feedStatus,'saved');
@@ -60,4 +60,34 @@ test('Hub serves an API-Sports match through an ESPN outage without exposing the
  assert.equal(feed.checks.apiSports,'source');
  assert.equal(feed.games.find(g=>g.source==='API-Sports').awayScore,19);
  assert.ok(!JSON.stringify(feed).includes('mock-private'));
+});
+
+import {matchChanges} from './notifications.mjs';
+test('API-Sports alone primes kickoff and recovers after missing rows without duplicate pushes',async()=>{
+ const start=Date.parse(date);
+ let t=start-3600000,raw=game('NS'),prior;
+ const load=createLiveLoader({key:'mock',matchOnly:true,now:()=>t,
+  fetchImpl:async()=>Response.json({response:raw?[raw]:[]})});
+ async function step(seconds,row){
+  t=start+seconds*1000;raw=row;
+  const api=await load();
+  const board=withApiSports({day:api.day,status:'unavailable',games:[]},api);
+  const g=board.games[0];
+  if(!g)return [];
+  assert.ok(t-Date.parse(g.asOf)<=180000);
+  const change=matchChanges(prior,g);
+  prior=change.next;
+  return change.alerts.map(a=>a.kind);
+ }
+ assert.equal((await load()).pollAfter,3480);
+ assert.deepEqual(await step(-120,game('NS')),[]);
+ assert.deepEqual(await step(0,game('1H',{home:0,away:0})),['kickoff']);
+ assert.deepEqual(await step(90,null),[]);
+ assert.deepEqual(await step(180,null),[]);
+ assert.deepEqual(await step(270,game('1H',{home:0,away:5})),['scores']);
+ assert.deepEqual(await step(360,game('1H',{home:0,away:5})),[]);
+ assert.deepEqual(await step(2400,game('HT')),['half']);
+ assert.deepEqual(await step(3000,game('2H')),[]);
+ assert.deepEqual(await step(6000,game('FT')),['full']);
+ assert.deepEqual(await step(6090,game('FT')),[]);
 });
