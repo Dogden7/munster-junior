@@ -10,7 +10,8 @@ function savedData(id){
  return value?.source===divisions[id].source?value:window.MJ_SNAPSHOTS?.[id]||null;
 }
 function savedClub(){return saved(storageKey('club'),division==='1'?saved('mj-club',''):'');}
-let data=savedData(division),tab='results',club=savedClub(),busy=false,refreshVersion=0;
+const initialTab=location.hash.slice(1);
+let data=savedData(division),tab=['results','fixtures','table'].includes(initialTab)?initialTab:'results',club=savedClub(),busy=false,refreshVersion=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short=s=>s.replace(/ RFC 1st XV$/,'');
 function clubName(name){
@@ -72,7 +73,8 @@ async function fetchSheet(id){
 function render(){
  if(!data){$('#content').innerHTML='<p class="empty">Loading '+esc(divisions[division].label)+'…</p>';return;}
  if(tab==='table'){
-  $('#content').innerHTML='<h2>The standings</h2><div class="table-wrap"><table><thead><tr>'+['#','Club','P','W','D','L','BP','Pts'].map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+data.table.map(r=>'<tr class="'+(r.team===club?'favorite':'')+'"><td>'+esc(r.position)+'</td><td>'+clubName(r.team)+'</td>'+[r.played,r.won,r.drawn,r.lost,r.bonus,r.points].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';return;
+  const groups=[...new Set(data.table.map(r=>r.group||''))];
+  $('#content').innerHTML=groups.map(group=>'<h2>'+esc(group||'The standings')+'</h2><div class="table-wrap"><table><thead><tr>'+['#','Club','P','W','D','L','BP','Pts'].map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+data.table.filter(r=>(r.group||'')===group).map(r=>'<tr class="'+(r.team===club?'favorite':'')+'"><td>'+esc(r.position)+'</td><td>'+clubName(r.team)+'</td>'+[r.played,r.won,r.drawn,r.lost,r.bonus,r.points].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>').join('');return;
  }
  const items=data.matches.filter(m=>m.type===tab&&(!club||m.home===club||m.away===club)).sort((a,b)=>(Date.parse(a.date)-Date.parse(b.date))*(tab==='results'?-1:1));
  let date='';
@@ -124,7 +126,7 @@ $('#division').onchange=e=>{
  data=savedData(division);club=savedClub();sheetData=saved(storageKey('teamsheets'),{});openSheets.clear();
  busy=false;showDivision();refresh();
 };
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();});
+document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.tab===tab));b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();};});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 setInterval(()=>{if(!document.hidden)refresh();},300000);
 showDivision();

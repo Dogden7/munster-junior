@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {randomBytes} from 'node:crypto';
+import webpush from 'web-push';
+import {createNotifications,matchChanges,validSubscription} from './notifications.mjs';
+
+const now=Date.parse('2026-12-18T19:45:00Z');
+const at=new Date(now).toISOString();
+const fixture={id:'604081',competition:'urc',isMunster:true,home:'Munster',away:'Scarlets',date:at,asOf:at,feedStatus:'source',status:'NS',homeScore:null,awayScore:null};
+const live={...fixture,live:true,status:'1H',homeScore:0,awayScore:0};
+const sub=()=>({endpoint:'https://web.push.apple.com/'+randomBytes(24).toString('base64url'),keys:{auth:randomBytes(16).toString('base64url'),p256dh:webpush.generateVAPIDKeys().publicKey}});
+
+test('push endpoints and keys must belong to a supported browser push service',()=>{
+ const s=sub();
+ assert.ok(validSubscription(s));
+ for(const endpoint of ['https://example.org','https://web.push.apple.com.example.org/test','https://fcm.googleapis.com/other','https://web.push.apple.com:444/abc','http://web.push.apple.com/abc','https://other@web.push.apple.com/test']){
+  assert.equal(validSubscription({...s,endpoint}),false);
+ }
+ assert.equal(validSubscription({...s,keys:{...s.keys,p256dh:'abc'}}),false);
+});
+
+test('match transitions skip replays, preserve zeroes and handle the break, cards and full time',()=>{
+ const scored={...live,homeScore:5,minute:12};
+ const card={type:'Yellow card',id:'evt',team:'Scarlets',minute:12};
+ const initial=matchChanges(null,scored,[card]);
+ assert.deepEqual(initial.alerts,[]);
+ assert.deepEqual(matchChanges(initial.next,scored,[card]).alerts,[]);
+ let prior;
+ const step=(g,events=[])=>{
+  const {next,alerts}=matchChanges(prior,g,events);prior=next;return alerts.map(x=>x.kind);
+ };
+ assert.deepEqual(step(fixture),[]);
+ assert.deepEqual(step(live),['kickoff']);
+ assert.deepEqual(step(scored,[card]),['scores','cards']);
+ assert.deepEqual(step(scored,[card]),[]);
+ assert.deepEqual(step({...scored,status:'HT'}),['half']);
+ assert.deepEqual(step({...scored,status:'HT'}),[]);
+ const end={...scored,status:'FT',live:false,final:true};
+ assert.deepEqual(step(end),['full']);
+ assert.deepEqual(step(end),[]);
+});
+
+test('subscription opt-in, encrypted storage, test, filtering, fresh updates and unsubscribe',async t=>{
+ const store=new Map(),fields=new Map(),sent=[];
+ const db={isReady:true,
+  get:k=>store.get(k),set:(k,v,o)=>{if(o?.NX&&store.has(k))return null;store.set(k,v);return 'OK'},
+  incr:()=>1,expire:()=>true,hLen:()=>fields.size,hSet:(_,k,v)=>fields.set(k,v),
+  hExists:(_,k)=>fields.has(k),hDel:(_,k)=>fields.delete(k),hGetAll:()=>Object.fromEntries(fields)};
+ let game=fixture;
+ const origin='https://munster-rugby-hub.onrender.com',keys=webpush.generateVAPIDKeys();
+ const service=createNotifications({origin,db,privateKey:keys.privateKey,now:()=>now,
+  loadLive:async()=>({status:'source',games:[game]}),
+  loadSenior:async()=>({news:{status:'source',items:[{date:at,url:'article'}],teamSheets:[{...fixture,date:at.slice(0,10),source:'article'}]}}),
+  send:async(subscription,payload,options)=>{
+   const request=webpush.generateRequestDetails(subscription,payload,options);
+   assert.ok(request.headers.Authorization);
+   assert.ok(!request.body.includes('Munster'));
+   sent.push(JSON.parse(payload));
+  }
+ });
+ const server=createServer(service.handle);
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(()=>server.close());
+ const url='http://127.0.0.1:'+server.address().port+'/api/notifications';
+ const subscription=sub();
+ const post=(action,types=['scores','teams'],from=origin)=>fetch(url,{method:'POST',headers:{origin:from,'content-type':'application/json'},body:JSON.stringify({action,types,subscription})}).then(r=>r.status);
+ assert.deepEqual(await (await fetch(url)).json(),{publicKey:keys.publicKey});
+ assert.equal(await post('save',[],'https://example.org'),403);
+ assert.equal(await post('save',['fake']),400);
+ assert.equal(await post('test'),404);
+ assert.equal(await post('save'),200);
+ assert.equal(fields.size,1);
+ assert.ok(![...fields.values()][0].includes(subscription.endpoint));
+ assert.equal(await post('test'),200);
+ assert.equal(await post('test'),429);
+ const tick=async g=>{game=g;store.delete('hub:push:poll');store.delete('hub:push:news-poll');await service.tick()};
+ await tick(fixture);await tick(live);
+ await tick({...live,homeScore:5,feedStatus:'saved'});
+ await tick({...live,homeScore:5,asOf:'2025-01-01'});
+ await tick({...live,homeScore:5,isMunster:false});
+ assert.deepEqual(sent.map(s=>s.kind),['test','teams']);
+ assert.match(sent[1].link,/Scarlets&lineup=teams$/);
+ await tick({...live,id:'428',source:'Munster Rugby',homeScore:5});
+ await tick({...live,home:'Munster Rugby',source:'ESPN',homeScore:5});
+ assert.equal(sent[2].body,'Munster 5–0 Scarlets');
+ assert.equal(await post('remove'),200);
+ await tick({...live,homeScore:10});
+ assert.equal(sent.length,3);
+ assert.equal(fields.size,0);
+});

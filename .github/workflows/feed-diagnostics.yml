@@ -1,0 +1,26 @@
+name: Read-only provider diagnostics
+on:
+  push:
+    branches: [hub-hybrid-redesign]
+    paths: ['.github/workflows/feed-diagnostics.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          node --input-type=module <<'JS'
+          import {createFormLoader} from './munster-junior/form.mjs';
+          import {snapshot} from './munster-junior/senior-snapshot.mjs';
+          const realFetch=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(10000)});console.log(JSON.stringify({url,http:r.status}));return r};
+          const v=await createFormLoader({enabled:true,fetchImpl:realFetch})();
+          const teams=[...new Set(['Munster',...snapshot.schedule.flatMap(f=>[f.home,f.away]),'Union Bordeaux Bègles','Gloucester Rugby','Bristol Bears'])];
+          const form=Object.fromEntries(teams.map(team=>[team,v.matches.filter(r=>r.home===team||r.away===team).slice(-3).map(r=>{const h=r.home===team,a=h?r.homeScore:r.awayScore,b=h?r.awayScore:r.homeScore;return {date:r.date,result:a>b?'W':a<b?'L':'D',competition:r.competition,title:r.title,score:r.homeScore+'-'+r.awayScore}})]));
+          console.log(JSON.stringify({status:v.status,count:v.matches.length,teams:[...new Set(v.matches.flatMap(r=>[r.home,r.away]))].sort(),form}));
+          JS
