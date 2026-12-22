@@ -33,7 +33,13 @@ export function createLiveLoader({fetchImpl=fetch,key=process.env.RUGBY_API_KEY,
   const r=await fetchImpl(BASE+path+'?'+new URLSearchParams(params),{headers:{'x-apisports-key':key,Accept:'application/json'},signal:AbortSignal.timeout(8000)});
   const remaining=r.headers?.get?.('x-ratelimit-requests-remaining');
   if(remaining!=null&&/^\d+$/.test(remaining))used=Math.max(used,dailyLimit-Number(remaining));
-  if(!r.ok)throw Error('provider');const body=await r.json();
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const body=await r.json();
+  // Only fixed categories go to the server log. Never print provider messages,
+  // URLs, headers or keys, even when the response is malformed.
+  for(const category of ['requests','rateLimit','token','plan','access','date','timezone','key']){
+   if(body?.errors?.[category])throw Error('Rejected '+category);
+  }
   if(!Array.isArray(body.response)||(body.errors&&Object.keys(body.errors).length))throw Error('provider');
   return body.response;
  }
@@ -86,6 +92,11 @@ export function createLiveLoader({fetchImpl=fetch,key=process.env.RUGBY_API_KEY,
    const checkedAt=new Date(now()).toISOString();
    const standingsData=matchOnly?{}:await standings(games,day);
    cache={day,status:'source',source:'API-Sports',games:games.map(g=>({...g,source:'API-Sports',asOf:checkedAt,feedStatus:'source'})),checkedAt,standings:standingsData,ttl,pollAfter:ttl/1000};return cache;
-  }catch{retryAt=now()+300000;return fallback(day,'Provider temporarily unavailable or daily request budget reached')}finally{pending=null}})();return pending;
+  }catch(error){
+   const safe=/^(budget|HTTP [0-9]{3}|Rejected (requests|rateLimit|token|plan|access|date|timezone|key)|provider)$/.test(error?.message);
+   console.warn('API-Sports games unavailable',safe?error.message:error?.name==='TimeoutError'?'Timeout':'Connection or format error');
+   retryAt=now()+300000;
+   return fallback(day,'Provider temporarily unavailable or daily request budget reached');
+  }finally{pending=null}})();return pending;
  };
 }

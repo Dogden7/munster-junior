@@ -44,7 +44,7 @@ export function reconcileScores(board,urc,club){
   }
  }
  const out=withClubScores(data,club);
- out.checks={espn:board.status,espnAt:board.checkedAt||null,urc:urc?.day===board.day?urc.asOf:null,
+ out.checks={espn:board.status,espnAt:board.checkedAt||null,urcPartial:urc?.day===board.day&&!!urc?.partial,urc:urc?.day===board.day?urc.asOf:null,
   munster:club?.current?.feedStatus==='source'?club.current.asOf:null};
  // Keep ESPN summary IDs distinct from the providers' own match IDs.
  const urcIds=new Map(urc?.day===board.day?[...urc.games,...urc.history].map(g=>[key(g),g.id]):[]);

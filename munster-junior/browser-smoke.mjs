@@ -51,6 +51,13 @@ try{
  assert.match(await home.locator('#source-espn').textContent(),/Partial/);
  assert.match(await home.locator('#source-urc').textContent(),/Checked/);
  assert.equal(await home.locator('#source-munster').textContent(),'Unverified');
+ // Empty scoreboards can coexist with a successful official source check.
+ await home.evaluate(()=>{
+  window.HubScoreState={...window.HubScoreState,status:'unavailable'};
+  window.dispatchEvent(new Event('hub-score-state'));
+ });
+ assert.match(await home.locator('#source-urc').textContent(),/Checked/);
+ assert.match(await home.locator('#source-apiSports').textContent(),/Checked/);
  await home.context().setOffline(true);
  await home.locator('#source-apiSports').filter({hasText:'Offline'}).waitFor();
  await home.context().setOffline(false);

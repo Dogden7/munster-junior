@@ -29,7 +29,7 @@
    const at=timed?checks[id]:checks[id+'At'];
    const time=typeof at==='string'?Date.parse(at):NaN;
    const valid=Number.isFinite(time)&&time<=Date.now()+60000;
-   const status=timed?(valid?(id==='urc'&&feed.urcPartial?'partial':'source'):null):checks[id];
+   const status=timed?(valid?(id==='urc'&&checks.urcPartial?'partial':'source'):null):checks[id];
    let label='Unverified';
    if(!online)label='Offline';
    else if(!feed)label='Checking…';
@@ -37,7 +37,7 @@
    else if(status==='unavailable')label='Unavailable';
    else if(status==='saved')label='Saved';
    else if(status==='partial')label='Partial';
-   else if(status==='source'&&['source','partial'].includes(feed.status)){
+   else if(status==='source'){
     if(valid)label='Checked';
     else if(!at)label='Response received';
    }

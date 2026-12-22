@@ -19,7 +19,7 @@ test('concurrent fans share cache; provider error becomes saved not live, quota 
  t+=121000;fail=true;const stale=await load();assert.equal(stale.status,'saved');assert.equal(stale.checkedAt,values[0].checkedAt);assert.equal(calls,4);await load();assert.equal(calls,4);
  t+=86400000;assert.equal((await load()).status,'unavailable');assert.equal((await load()).games.length,0);
 });
-test('HTTP live endpoint and script served without credentials',async t=>{const s=createAppServer({liveOptions:{key:''}});await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const base='http://127.0.0.1:'+s.address().port;const r=await fetch(base+'/api/live-rugby');assert.equal(r.headers.get('cache-control'),'no-store');assert.equal((await r.json()).status,'not-configured');assert.equal((await fetch(base+'/api/live-rugby',{method:'POST'})).status,405);assert.match(await(await fetch(base+'/')).text(),/live\.js\?v=69/);assert.match(await(await fetch(base+'/live.js?v=69')).text(),/api\/live-rugby/)});
+test('HTTP live endpoint and script served without credentials',async t=>{const s=createAppServer({liveOptions:{key:''}});await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r))});const base='http://127.0.0.1:'+s.address().port;const r=await fetch(base+'/api/live-rugby');assert.equal(r.headers.get('cache-control'),'no-store');assert.equal((await r.json()).status,'not-configured');assert.equal((await fetch(base+'/api/live-rugby',{method:'POST'})).status,405);assert.match(await(await fetch(base+'/')).text(),/live\.js\?v=70/);assert.match(await(await fetch(base+'/live.js?v=70')).text(),/api\/live-rugby/)});
 
 import {withApiSports} from './scoreboard.mjs';
 test('match-only polling shares 90s checks and reserves the free budget for Munster',async()=>{
@@ -100,4 +100,14 @@ test('API-Sports alone primes kickoff and recovers after missing rows without du
  assert.deepEqual(await step(3000,game('2H')),[]);
  assert.deepEqual(await step(6000,game('FT')),['full']);
  assert.deepEqual(await step(6090,game('FT')),[]);
+});
+
+test('API-Sports diagnostics report a category without logging provider messages or keys',async t=>{
+ const warn=t.mock.method(console,'warn',()=>{});
+ const load=createLiveLoader({key:'sensitive-token',matchOnly:true,
+  fetchImpl:async()=>Response.json({response:[],errors:{requests:'denied sensitive-token'}})});
+ const result=await load();
+ assert.equal(result.status,'unavailable');
+ assert.deepEqual(warn.mock.calls[0].arguments,['API-Sports games unavailable','Rejected requests']);
+ assert.equal(JSON.stringify(result).includes('sensitive-token'),false);
 });

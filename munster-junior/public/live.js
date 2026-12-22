@@ -93,7 +93,7 @@ function fillBoard(items){
 function render(){
  feed=window.HubScoreFreshness.qualify(feed);
  window.HubScoreState=feed?{status:feed.status,source:feed.source,checkedAt:feed.checkedAt,
-  checks:feed.checks,urcPartial:feed.competitionStatus?.urc==='partial'}:null;
+  checks:feed.checks}:null;
  window.dispatchEvent(new Event('hub-score-state'));
  const games=feed?.games||[];
  fillBoard(games.filter(g=>filter==='all'||g.competition===filter));
@@ -148,6 +148,7 @@ async function refresh(){
   if(v.status==='unavailable'&&!v.games.length&&feed?.games.length){
    feed=offline(feed);
    feed.history=v.history||[];
+   feed.checks=v.checks;
   }else feed=window.HubScoreFreshness.qualify(v);
   save();
  }catch{
