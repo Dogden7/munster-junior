@@ -3,6 +3,13 @@ import {parseOfficialNews,teamNewsLoader} from './official-site.mjs';
 const newsPage='https://www.munsterrugby.ie/news';
 export const datedNews=[
   {
+    "title": "Squad Update | Munster v Leinster",
+    "url": "https://www.munsterrugby.ie/news/squad-update-munster-v-leinster",
+    "date": "2026-12-22T13:47:59.000Z",
+    "category": "News",
+    "image": "https://cdn.munsterrugby.ie/sites/default/files/styles/cc_960x540/public/2026-12/96489_3099774.jpg?h=8a036add&itok=7eSzQJAJ"
+  },
+  {
     "title": "Ticket & Matchday Info | Clovers v Wolfhounds",
     "url": "https://www.munsterrugby.ie/news/ticket-matchday-info-clovers-v-wolfhounds",
     "date": "2026-12-16T15:11:39.000Z",
@@ -97,7 +104,7 @@ export function createSeniorLoader(fetchImpl=fetch,{scheduleLoader=async()=>null
    if(kind==='urc'&&items.filter(x=>Date.parse(x.date)>Date.parse(snapshot.asOf)).length<snapshot.schedule.length)throw Error('Incomplete URC calendar');
    const v={items,checkedAt:new Date().toISOString(),status:'source',source:feeds[kind]};cache.set(kind,v);return v;
   }catch{
-   const value=old?{...old,status:'saved'}:kind==='urc'?{items:snapshot.schedule,checkedAt:snapshot.asOf,status:'published-schedule',source:snapshot.fixtureSource}:kind==='europe'?{items:savedEurope.map(x=>({...x,timeKnown:true})),checkedAt:'2026-07-10',status:'published-schedule',source:published}:{items:datedNews,checkedAt:'2026-12-16',status:'published-news',source:newsPage};retry.set(kind,{until:Date.now()+300000,value});return value;
+   const value=old?{...old,status:'saved'}:kind==='urc'?{items:snapshot.schedule,checkedAt:snapshot.asOf,status:'published-schedule',source:snapshot.fixtureSource}:kind==='europe'?{items:savedEurope.map(x=>({...x,timeKnown:true})),checkedAt:'2026-07-10',status:'published-schedule',source:published}:{items:datedNews,checkedAt:datedNews[0].date.slice(0,10),status:'published-news',source:newsPage};retry.set(kind,{until:Date.now()+300000,value});return value;
   }finally{pending.delete(kind)}})();pending.set(kind,p);return p;
  }
  const loadTeamNews=teamNewsLoader(fetchImpl);

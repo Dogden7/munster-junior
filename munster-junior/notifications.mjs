@@ -1,8 +1,9 @@
 import {createCipheriv,createDecipheriv,createECDH,createHash,hkdfSync,randomBytes} from 'node:crypto';
 import {createClient} from 'redis';
 import webpush from 'web-push';
+import {fixturePair} from './espn-rugby.mjs';
 
-const preferences=['teams','prematch','kickoff','scores','cards','half','full'];
+const preferences=['teams','prematch','kickoff','scores','cards','half','full','fixtures'];
 const devices='hub:push:v1:devices';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const recent=(at,now,age)=>Number.isFinite(Date.parse(at))&&now-Date.parse(at)>=-60000&&now-Date.parse(at)<=age;
@@ -61,7 +62,44 @@ export function matchChanges(old,game,events){
  return {next,alerts};
 }
 
-export function createNotifications({db,privateKey,origin,loadLive,loadSummary,loadSenior,send=webpush.sendNotification.bind(webpush),now=Date.now}){
+const demo=[
+ ['Kick-off soon','Munster v Demo XV · Kick-off in 15 minutes'],
+ ['Kick-off','Munster v Demo XV'],
+ ['Score update · 12′','Munster 5–0 Demo XV'],
+ ['Yellow card · 26′','Demo XV'],
+ ['Half-time','Munster 5–3 Demo XV'],
+ ['Score update · 63′','Munster 12–3 Demo XV'],
+ ['Full time','Munster 12–3 Demo XV']
+];
+const later=fn=>setTimeout(fn,5000).unref();
+const kickoff=new Intl.DateTimeFormat('en-IE',{timeZone:'Europe/Dublin',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const clean=s=>String(s||'').trim().replace(/\s+/g,' ');
+const venueKey=s=>clean(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+const withdrawn={POST:'Match postponed',CANC:'Match cancelled'};
+// Only compare positive observations of the same fixture from the same
+// provider. Missing fixtures and incomplete or stale rows never imply a change.
+export function fixtureChange(old,game){
+ const changed=[];
+ let title='Fixture updated';
+ if(withdrawn[game.status]){
+  if(old.status===game.status)return;
+  title=withdrawn[game.status];
+ }else{
+  if(withdrawn[old.status]||old.date!==game.date){
+   title=withdrawn[old.status]?'Match rescheduled':'Kick-off changed';
+   changed.push(kickoff.format(game.date)+' Irish time');
+  }
+  if(old.venue&&game.venue&&venueKey(old.venue)!==venueKey(game.venue)){
+   title=changed.length?'Fixture updated':'Venue changed';
+   changed.push(game.venue);
+  }
+  if(!changed.length)return;
+ }
+ return {kind:'fixtures',title,body:[game.home+' v '+game.away,...changed].join(' · '),
+  link:matchLink({...game,date:new Date(game.date).toISOString()})};
+}
+
+export function createNotifications({db,privateKey,origin,loadLive,loadSummary,loadSenior,send=webpush.sendNotification.bind(webpush),now=Date.now,schedule=later}){
  const curve=createECDH('prime256v1');
  curve.setPrivateKey(Buffer.from(privateKey,'base64url'));
  const publicKey=curve.getPublicKey().toString('base64url');
@@ -83,12 +121,24 @@ export function createNotifications({db,privateKey,origin,loadLive,loadSummary,l
   // Never send a queued reminder after its short pre-match window.
   if(alert.kind==='prematch'&&Date.parse(alert.kickoff)-now()<10*60000)return;
   try{
-   await send(subscription,JSON.stringify(alert),{vapidDetails,TTL:alert.kind==='teams'?3600:alert.kind==='prematch'?120:180,urgency:'high',timeout:8500});
+   await send(subscription,JSON.stringify(alert),{vapidDetails,TTL:['teams','fixtures'].includes(alert.kind)?3600:alert.kind==='prematch'?120:alert.kind==='demo'?45:180,urgency:'high',timeout:8500});
    return 200;
   }catch(e){
    if([404,410].includes(e.statusCode)){await db.hDel(devices,id);return 410}
    return 502;
   }
+ }
+ // The test uses server-defined messages, no shared match state, and rechecks
+ // this one subscription before every send, including after cancellation.
+ async function simulate(id,token,index=0){
+  const encoded=await db.hGet(devices,id);
+  if(!encoded)return 404;
+  const user=open(id,encoded);
+  if(user.until<=now()||await db.get('hub:push:demo:'+id)!==token)return 410;
+  const [title,body]=demo[index];
+  const result=await deliver(id,user.subscription,{kind:'demo',title:'Test '+(index+1)+'/7 · '+title,body,link:'#notifications'});
+  if(result===200&&index+1<demo.length)schedule(()=>simulate(id,token,index+1).catch(()=>console.warn('Alert test paused')));
+  return result;
  }
  async function handle(req,res){
   res.setHeader('Cache-Control','no-store');
@@ -106,11 +156,22 @@ export function createNotifications({db,privateKey,origin,loadLive,loadSummary,l
   const {endpoint,keys:{auth,p256dh}}=data.subscription;
   const subscription={endpoint,keys:{auth,p256dh}},id=hash(JSON.stringify(subscription));
   if(data.action==='remove'){await db.hDel(devices,id);return reply(200)}
-  if(!['save','test'].includes(data.action))return reply(400);
+  if(!['save','test','simulate','stop-demo'].includes(data.action))return reply(400);
   const bucket='hub:push:limit:'+hash(req.headers['x-forwarded-for']?.split(',').at(-1)||req.socket.remoteAddress||'unknown');
   const requests=await db.incr(bucket);
   if(requests===1)await db.expire(bucket,60);
   if(requests>60)return reply(429);
+  if(data.action==='simulate'||data.action==='stop-demo'){
+   if(!await db.hExists(devices,id))return reply(404);
+   const demoKey='hub:push:demo:'+id;
+   if(data.action==='stop-demo'){
+    await db.set(demoKey,'stopped',{EX:20});
+    return reply(200);
+   }
+   const token=randomBytes(16).toString('hex');
+   if(!await db.set(demoKey,token,{NX:true,EX:60}))return reply(429);
+   return reply(await simulate(id,token));
+  }
   if(data.action==='test'){
    if(!await db.hExists(devices,id))return reply(404);
    if(!await db.set('hub:push:test:'+id,'1',{NX:true,EX:20}))return reply(429);
@@ -118,9 +179,31 @@ export function createNotifications({db,privateKey,origin,loadLive,loadSummary,l
   }
   if(!Array.isArray(data.types)||!data.types.length||data.types.some(t=>!preferences.includes(t)))return reply(400);
   if(await db.hLen(devices)>=2500&&!await db.hExists(devices,id))return reply(503);
-  const record={subscription,types:[...new Set(data.types)],until:now()+90*86400000};
+  const record={subscription,types:[...new Set(data.types)],hideScores:data.hideScores===true,until:now()+90*86400000};
   await db.hSet(devices,id,seal(id,record));
   reply(200);
+ }
+ async function checkFixture(row,alerts){
+  const {competition,source,status='NS'}=row;
+  const date=Date.parse(row.date),ahead=date-now();
+  if(!['urc','europe'].includes(competition)||!source||!Number.isFinite(date)||ahead>45*86400000||
+     row.live||row.final||!['NS','POST','CANC'].includes(status)||ahead< -3*3600000||
+     status==='NS'&&(row.timeKnown!==true||ahead<=0))return;
+  const [home,away]=row.home&&row.away?[row.home,row.away]:String(row.title||'').split(/\s+v(?:s)?\.?\s+/i);
+  if(!home||!away||![home,away].some(s=>/^munster( rugby)?$/i.test(s.trim())))return;
+  const pair=fixturePair({home,away});
+  const key='hub:push:fixture:'+hash([competition,pair,source,row.id||'calendar'].join('|'));
+  const old=JSON.parse(await db.get(key)||'null');
+  const venue=clean(row.venue).slice(0,100);
+  const current={date,status,asOf:Date.parse(row.asOf),
+   venue:venue&&!/^(to be (confirmed|announced)|tbc|tba|tbd|unknown)$/i.test(venue)?venue:old?.venue||''};
+  if(old&&old.asOf>=current.asOf)return;
+  await db.set(key,JSON.stringify(current),{EX:46*86400});
+  if(!old||Math.abs(old.date-date)>45*86400000)return;
+  const alert=fixtureChange(old,{...current,home,away,competition});
+  if(!alert)return;
+  const signature=[competition,pair,status,withdrawn[status]?'':date,alert.title.includes('Venue')?venueKey(venue):''];
+  if(await db.set('hub:push:changed:'+hash(signature.join('|')),'1',{NX:true,EX:3600}))alerts.push(alert);
  }
  async function tick(){
   if(!db.isReady||!await db.hLen(devices)||!await db.set('hub:push:poll','1',{NX:true,EX:process.env.RUGBY_API_KEY?25:50}))return;
@@ -134,9 +217,20 @@ export function createNotifications({db,privateKey,origin,loadLive,loadSummary,l
   if(!users.length)return;
   const wanted=type=>users.some(u=>u.types.includes(type));
   const alerts=[];
-  if(wanted('teams')&&await db.set('hub:push:news-poll','1',{NX:true,EX:280})){
+  if((wanted('teams')||wanted('fixtures'))&&loadSenior&&await db.set('hub:push:news-poll','1',{NX:true,EX:280})){
    const feed=await loadSenior().catch(()=>null);
-   if(feed?.news.status==='source'){
+   if(wanted('fixtures'))for(const comp of ['urc','europe']){
+    const calendar=feed?.[comp];
+    if(!['partial','source'].includes(calendar?.status))continue;
+    const rows=calendar.items||[];
+    for(const row of rows){
+     const asOf=row.asOf||calendar.checkedAt;
+     if((row.feedStatus||calendar.status)!=='source'||!recent(asOf,now(),35*60000))continue;
+     if(!row.id&&rows.some(r=>r!==row&&fixturePair(row)===fixturePair(r)))continue;
+     await checkFixture({...row,competition:comp,source:row.source||calendar.source,asOf},alerts);
+    }
+   }
+   if(wanted('teams')&&feed?.news?.status==='source'){
     for(const sheet of feed.news.teamSheets||[]){
      const article=feed.news.items.find(a=>a.url===sheet.source);
      if(!article||!recent(article.date,now(),3600000)||Date.parse(sheet.date+'T23:59:59Z')<now())continue;
@@ -150,6 +244,7 @@ export function createNotifications({db,privateKey,origin,loadLive,loadSummary,l
   if(['source','partial'].includes(feed?.status)){
    for(const game of feed.games){
     if(!game.isMunster||game.feedStatus!=='source'||!recent(game.asOf||feed.checkedAt,now(),180000))continue;
+    if(wanted('fixtures'))await checkFixture({...game,asOf:game.asOf||feed.checkedAt},alerts);
     // One senior Munster match per competition per day, across both providers.
     const stateKey='hub:push:game:'+game.competition+':'+game.date.slice(0,10);
     const old=JSON.parse(await db.get(stateKey)||'null');
@@ -177,7 +272,8 @@ export function createNotifications({db,privateKey,origin,loadLive,loadSummary,l
   for(const alert of alerts){
    const recipients=users.filter(u=>u.types.includes(alert.kind));
    for(let i=0;i<recipients.length;i+=12){
-    await Promise.all(recipients.slice(i,i+12).map(u=>deliver(u.id,u.subscription,alert)));
+    await Promise.all(recipients.slice(i,i+12).map(u=>deliver(u.id,u.subscription,
+     u.hideScores&&['scores','half','full'].includes(alert.kind)?{...alert,body:'Open the Hub when you’re ready.'}:alert)));
    }
   }
  }

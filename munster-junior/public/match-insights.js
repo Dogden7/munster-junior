@@ -23,7 +23,7 @@ function summarize(rows,fixture,teams,now=Date.now()){
 }
 const elem=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
 const fmt=d=>new Date(d).toLocaleDateString('en-IE',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Dublin'});
-const tabs=[['overview','Overview'],['stats','Stats'],['lineups','Lineups'],['events','Events'],['form','Form'],['h2h','H2H']];
+const tabs=[['overview','Overview'],['stats','Stats'],['lineups','Lineups'],['events','Timeline'],['form','Form'],['h2h','H2H']];
 let activeId='',active='overview',lastRoute='',pendingPlace='';
 function restorePlace(body){
  if(!pendingPlace)return;
@@ -46,7 +46,7 @@ function render(root,f,id,teams,overview){
   lastRoute=location.hash;
   pendingPlace=new URLSearchParams(location.hash.split('?')[1]).get('lineup')||'';
   const tab=new URLSearchParams(location.hash.split('?')[1]).get('tab');
-  active=pendingPlace?'lineups':tab==='stats'||(!tab&&(f.live||f.final)&&(f.urcId||f.source==='URC'))?'stats':'overview';
+  active=pendingPlace?'lineups':tab==='events'?'events':tab==='stats'||(!tab&&(f.live||f.final)&&(f.urcId||f.source==='URC'))?'stats':'overview';
  }
  const data=window.HubInsightData?.(f.competition)||{};
  const panel=elem('section',null,'detail-section match-insights'),bar=elem('div',null,'insight-tabs'),body=elem('div',null,'insight-body');
@@ -98,7 +98,7 @@ function render(root,f,id,teams,overview){
    const lineup=active==='lineups';
    const loaded=lineup?window.HubTeamData?.renderLineups(body,f,teams):window.HubTeamData?.renderEvents(body,f,teams);
    if(loaded){if(lineup)restorePlace(body);return}
-   body.append(elem('h3',lineup?'Starting XV & replacements':'Match events'),elem('p',lineup?'Confirmed team sheets are not supplied for this fixture yet.':'Scoring events and cards are not supplied for this fixture yet.','muted'));
+   body.append(elem('h3',lineup?'Starting XV & replacements':'Match timeline'),elem('p',lineup?'Confirmed team sheets are not supplied for this fixture yet.':'Scoring events and cards are not supplied for this fixture yet.','muted'));
    const a=elem('a',lineup?'Official team announcements ↗':'Official competition match centre ↗','link');
    a.href=lineup?'https://www.munsterrugby.ie/news':f.competition==='europe'?'https://www.epcrugby.com/champions-cup/matches':'https://stats.unitedrugby.com/match-centre/2026-27/';
    a.target='_blank';a.rel='noopener noreferrer';body.append(a);
@@ -108,8 +108,8 @@ function render(root,f,id,teams,overview){
  }
  for(const [value,label] of tabs){const b=elem('button',label);b.type='button';b.dataset.insight=value;b.onclick=()=>{
   pendingPlace='';
-  if(lastRoute.includes('&lineup=')||lastRoute.includes('&tab=')||value==='stats'){
-   lastRoute='#match?'+new URLSearchParams(value==='stats'?{id,tab:'stats'}:{id});
+  if(lastRoute.includes('&lineup=')||lastRoute.includes('&tab=')||value==='stats'||value==='events'){
+   lastRoute='#match?'+new URLSearchParams(['stats','events'].includes(value)?{id,tab:value}:{id});
    history.replaceState({...history.state,lineupOffset:null},'',lastRoute);
   }
   active=value;draw();

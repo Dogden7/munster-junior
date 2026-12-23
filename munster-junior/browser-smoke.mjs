@@ -11,6 +11,47 @@ const launchOptions={headless:true};
 if(engine===chromium&&process.env.SMOKE_CHANNEL)launchOptions.channel=process.env.SMOKE_CHANNEL;
 const browser=await engine.launch(launchOptions);
 try{
+ // Exercise device-only supporter features without subscribing or sending a push.
+ const fan=await browser.newPage({...devices['iPhone 13'],serviceWorkers:'block'});
+ await fan.clock.setFixedTime(new Date('2026-12-23T12:00:00Z'));
+ await fan.route('https://**',r=>r.abort());
+ await fan.route('**/api/follow',r=>r.fulfill({json:{status:'source',items:[{
+  published:'2026-12-22T13:47:59Z',url:'https://www.munsterrugby.ie/news/squad-update-munster-v-leinster',
+  fixture:snapshot.schedule[1],channels:['TG4','Premier Sports'],updates:[{names:['Tom Farrell'],status:'Returned to play'}]
+ }]}}));
+ await fan.goto(url);
+ await fan.locator('#next-match .watch-box a').click();
+ await fan.locator('#match-detail .watch-box').filter({hasText:'TG4'}).waitFor();
+ await fan.goto(url+'/#teams');
+ await fan.locator('[data-page=teams] .squad-updates summary').click();
+ await fan.locator('[data-page=teams] .follow-status a').first().click();
+ await fan.locator('#follow-player').click();
+ await fan.goto(url+'/#teams');
+ await fan.locator('#my-players .follow-row').filter({hasText:'Tom Farrell'}).waitFor();
+ await fan.goto(url+'/#matches?view=fixtures&comp=all');
+ await fan.locator('#open-subscription').click();
+ await fan.locator('#subscribe-link').waitFor();
+ assert.equal(await fan.locator('#season-url').inputValue(),url+'/season.ics');
+ await fan.evaluate(()=>window.HubAlertLog.record({kind:'scores',title:'Score update',body:'Munster 10–0 Scarlets',link:'#match?id=example'}));
+ await fan.goto(url+'/#more');
+ await fan.locator('#hide-scores').check();
+ await fan.goto(url+'/#notifications');
+ await fan.locator('#alert-history li span').filter({hasText:'Score hidden'}).waitFor();
+ fan.once('dialog',dialog=>dialog.accept());
+ await fan.locator('#clear-alerts').click();
+ await fan.locator('#clear-alerts').waitFor({state:'hidden'});
+ assert.equal(await fan.locator('#alert-history li').count(),0);
+ await fan.goto(url+'/#matches?view=results&comp=all');
+ await fan.locator('.result-line').first().click();
+ await fan.reload();
+ await fan.locator('#spoiler-banner').waitFor();
+ await fan.locator('.match-score-large').first().waitFor({state:'attached'});
+ assert.equal(await fan.locator('.match-score-large').first().isVisible(),false);
+ await fan.locator('#reveal-scores').click();
+ await fan.locator('.match-score-large').first().waitFor();
+ await fan.goto(url+'/#teams');
+ await fan.locator('#my-players .follow-row').filter({hasText:'Tom Farrell'}).waitFor();
+ await fan.close();
  // Both the calendar and ESPN can supply the same game on matchday.
  const home=await browser.newPage({...devices['iPhone 13'],serviceWorkers:'block'});
  const now='2026-12-18T10:40:00.000Z';

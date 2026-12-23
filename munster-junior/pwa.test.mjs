@@ -60,7 +60,14 @@ console.log('Navigation recovery checks passed: canonical app shell, retry page 
  assert.equal(opened,'https://example.test/#match?id=urc%7C2026-12-18%7CScarlets');
  await push('https://elsewhere.test/');
  assert.equal(opened,'https://example.test/#home');
- console.log('Notification display and same-origin links passed.');
+ let recorded,received;
+ context.self.HubAlertLog={hideScores:async()=>true,record:async alert=>{recorded=alert}};
+ handlers.push({data:{json:()=>({title:'Score update',body:'Munster 7–0 Scarlets',kind:'scores',link:'#match?id=one'})},waitUntil:v=>received=v});
+ await received;
+ assert.equal(recorded.body,'Open the Hub when you’re ready.');
+ assert.equal(recorded.body,shown.body);
+ assert.equal(recorded.link,'#match?id=one');
+ console.log('Notification display, spoiler protection, history and same-origin links passed.');
 }
 
 // Simulate a host taking longer than the navigation deadline to wake up.

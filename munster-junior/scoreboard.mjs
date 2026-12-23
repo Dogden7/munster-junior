@@ -145,9 +145,11 @@ export function withApiSports(board,api){
  for(const g of api.games){
   if(!g.isMunster)continue;
   const scheduled=g.status==='NS';
-  if(!scheduled&&(!(g.live||g.final)||!scored(g)))continue;
+  const withdrawn=['CANC','POST'].includes(g.status);
+  if(!scheduled&&!withdrawn&&(!(g.live||g.final)||!scored(g)))continue;
   const old=rows.get(key(g));
   if(old){
+   if(withdrawn&&(old.live||old.final||old.feedStatus==='source'&&old.asOf>g.asOf))continue;
    if(scheduled&&(old.status!=='NS'||old.feedStatus==='source'&&old.asOf>=g.asOf))continue;
    if(stopped(old)||old.final&&!g.final||old.final&&Date.parse(old.asOf)>Date.parse(g.asOf)&&old.feedStatus==='source')continue;
    if(old.live&&g.live&&old.feedStatus==='source'&&

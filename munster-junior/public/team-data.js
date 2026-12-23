@@ -364,22 +364,45 @@ function renderStats(root,f,teams){
  return true;
 }
 function renderEvents(root,fixture,teams){
- const value=summary(fixture,teams);
- if(!value?.events?.length)return false;
- const checkedAt=value.eventsCheckedAt||value.checkedAt;
+ const value=summary(fixture,teams),checkedAt=value?.eventsCheckedAt||value?.checkedAt;
  const age=Date.now()-Date.parse(checkedAt);
- const source=value.status==='source'&&(value.eventsStatus||value.status)==='source'&&Number.isFinite(age)&&age>=-60000&&age<=(value.live||fixture.live?180000:summaryInterval(value,fixture));
- const label=source?'Events source checked ':'Saved events · source last checked ';
- const checkedLabel=checkedAt?new Date(checkedAt).toLocaleString('en-IE',{timeZone:'Europe/Dublin'}):'time unavailable';
- root.append(el('h3','Match events'),el('p',label+checkedLabel+' · ESPN · '+(value.eventsReconciled?'Scoring events match the supplied final score.':'Available events only; the scoring record may be incomplete.'),'feedstatus'));
- for(const event of value.events){
-  const row=el('div',null,'insight-result'),info=el('div');
-  info.append(el('strong',event.type),el('small',event.team+(event.player?' · '+event.player:'')));
-  row.append(info,el('b',event.minute+'′'));
-  root.append(row);
+ const source=value?.status==='source'&&(value.eventsStatus||value.status)==='source'&&age>=-60000&&age<=(value.live||fixture.live?180000:summaryInterval(value,fixture));
+ const game={...fixture,home:teams[0],away:teams[1]};
+ const observations=window.HubPlay?.observe(game)||[];
+ const events=value?.events||[];
+ const {rows,matches}=window.HubPlay?.timeline(game,events)||{rows:events,matches:false};
+ if(!rows.length&&!observations.length)return false;
+ const title=el('h3',fixture.live&&fixture.feedStatus==='source'?'Live timeline':'Match timeline');
+ root.append(title);
+ if(rows.length){
+  const checkedLabel=new Date(checkedAt).toLocaleString('en-IE',{timeZone:'Europe/Dublin',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const label=source?'ESPN · Checked ':'Saved events · ESPN · ';
+  root.append(el('p',label+checkedLabel+' Irish time · '+(matches?'Running scores in home–away order.':'Partial play record. Running scores unavailable.'),'feedstatus'));
+  const list=el('ol',null,'play-timeline');
+  for(const event of fixture.live?[...rows].reverse():rows){
+   const colour=event.type==='Yellow card'?' caution':event.type==='Red card'?' dismissal':'';
+   const row=el('li',null,'play-entry'+colour),info=el('div');
+   info.append(el('strong',event.type),el('small',event.team+(event.player?' · '+event.player:'')));
+   const badge=event.score&&event.points?event.score:event.points?'+'+event.points:'';
+   row.append(el('time',event.minute+'′'),info,el('b',badge));
+   list.append(row);
+  }
+  root.append(list);
+ }
+ if(observations.length&&(!rows.length||!matches)){
+  const section=el('section',null,'play-checks');
+  section.append(el('h3','Score checks'),el('p','Recorded while this tab was open. Irish times show when the score was checked.','feedstatus'));
+  const list=el('ol',null,'play-timeline');
+  for(const item of [...observations].reverse()){
+   const at=new Date(item.at).toLocaleTimeString('en-IE',{timeZone:'Europe/Dublin',hour:'2-digit',minute:'2-digit',hour12:false});
+   const row=el('li',null,'play-entry'),info=el('div');
+   info.append(el('strong',item.type),el('small',item.source));
+   row.append(el('time',at),info,el('b',item.score));
+   list.append(row);
+  }
+  section.append(list);root.append(section);
  }
  return true;
 }
-
 window.HubTeamData={applyAnnouncements,lookup,profile,selected,selectedPlayers,avatar,renderLineups,matchInfo,playerInfo,summary,requestSummary,requestStats,renderStats,renderEvents};
 })();

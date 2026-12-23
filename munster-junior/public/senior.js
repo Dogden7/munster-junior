@@ -127,6 +127,7 @@ function renderNext(){
  if(playing||changed){
   const phase={HT:'Half time',ET:'Extra time',BT:'Break',PT:'Penalties','1H':'First half','2H':'Second half'}[f.status];
   const clock=changed?day:!active?'Last recorded':phase||'In play';
+  if(Number.isInteger(f.homeScore))when.dataset.score='true';
   const score=Number.isInteger(f.homeScore)&&Number.isInteger(f.awayScore)?f.homeScore+'–'+f.awayScore:'VS';
   const minute=active&&f.minute!=null&&f.status!=='HT'?f.minute+'′':'';
   when.append(node('small',clock),node('b',score),node('small',minute));

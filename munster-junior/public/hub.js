@@ -159,6 +159,7 @@ function renderMatch(){if(!location.hash.startsWith('#match?'))return;const root
   const phase=({'1H':'First half',HT:'Half time','2H':'Second half',ET:'Extra time'})[f.status];
   if(phase)root.querySelector('.section-label').textContent='LIVE · '+phase+(f.minute!=null&&f.status!=='HT'?' · '+f.minute+'′':'');
  }
+ if(hasScore)board.dataset.score='true';
  board.append(...root.children);
  if(window.HubScoreButton&&(f.live||awaiting&&Date.now()-Date.parse(f.date)<4*3600000))board.append(window.HubScoreButton());
  root.append(board);
@@ -235,14 +236,14 @@ function registerProvider(rows){for(const [id,f] of entries)if(f.provider&&f.fee
    for(const game of games){
     const date=new Date(game.date);
     const stamp=opts=>date.toLocaleString('en-IE',{timeZone:'Europe/Dublin',...opts});
-    const score=Number.isFinite(game.homeScore)&&Number.isFinite(game.awayScore)?' '+game.homeScore+'–'+game.awayScore:'';
+    const score=!window.HubSpoilers.active()&&Number.isFinite(game.homeScore)&&Number.isFinite(game.awayScore)?' '+game.homeScore+'–'+game.awayScore:'';
     const state=window.HubMatchRecords.final(game)?'FT'+score:window.HubMatchRecords.changed(game)?window.HubMatchRecords.label(game):
      game.live?(rank(game)===0?'Live':'Last score')+score:game.timeKnown?stamp({hour:'2-digit',minute:'2-digit',hour12:false}):'Time TBC';
     items.push({name:game.title,url:window.HubMatch.href(game),section:'Matches',info:stamp({day:'numeric',month:'short',year:'numeric'})+' · '+state});
    }
    for(const p of window.HubPlayers||[])items.push({name:p.name,info:p.position,section:'Players',url:'#player?'+new URLSearchParams({name:p.name,team:p.group})});
    for(const c of window.HubDomesticState?.data?.table||[])items.push({name:c.team,info:$('#division').selectedOptions[0]?.textContent,section:'Follow a club in this competition',url:'#clubs?view=club',club:c.team});
-   for(const story of window.HubHeadlines||[])items.push({name:story.title,url:story.url,info:story.category,section:'News'});
+   if(!window.HubSpoilers.active())for(const story of window.HubHeadlines||[])items.push({name:story.title,url:story.url,info:story.category,section:'News'});
   }
   found.replaceChildren();
   let section='';

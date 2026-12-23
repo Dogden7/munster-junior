@@ -1,0 +1,29 @@
+.spoiler-control{justify-content:space-between;font-size:15px;cursor:pointer}
+.spoiler-control input{appearance:none;-webkit-appearance:none;display:block;position:relative;width:46px;height:27px;min-height:0;flex:none;border:0;border-radius:20px;background:#788498;padding:0;margin:0;cursor:pointer}
+.spoiler-control input:before{content:'';position:absolute;inset:3px auto auto 3px;width:21px;height:21px;background:white;border-radius:50%;box-shadow:0 1px 3px #0003}
+.spoiler-control input:checked{background:#bb1435}
+.spoiler-control input:checked:before{transform:translateX(19px)}
+.spoiler-control input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#spoiler-banner:not([hidden]),#coverage-warning:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px auto 16px;padding:8px 14px;background:var(--surface);color:var(--ink);font-weight:700;font-size:14px;border:1px solid var(--line);border-radius:12px}
+#coverage-warning:not([hidden]){border-left:4px solid #d38c24;padding-block:14px}
+#reveal-scores{border:none;background:none;color:var(--accent);font-weight:750;font-size:14px;min-height:38px;padding:6px}
+#alert-calendar .season-subscribe{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+#alert-calendar .season-subscribe summary{font-size:15px;line-height:1.55}
+#season-url{width:100%;margin-top:6px;font-size:14px;padding:10px;border:1px solid var(--line);color:var(--ink);background:var(--surface);border-radius:8px}
+#alert-page #copy-season,#subscribe-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:#ad1230;color:#fff;border-radius:9px;padding:10px 16px;font-weight:700;font-size:14px}
+#open-subscription{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:var(--accent)}
+/* Remove scores from the visual and accessibility trees even while feeds redraw. */
+.spoiler-free :is(#last-result,.compact-result,.home-stories,.home-video,.table-block,.local-block,
+ .form-dots,#form-status,.projection-game,.live-projection,.play-timeline,
+ .live-team b,.result-team b,.result-line .game-side,#fixtures small.tag,
+ .women-sides b,.women-block>a[href*="view=results"],#news-feed,#saved-articles,.news-controls,
+ #media-videos,#video-heading,#video-status,.media-hero,.video-list,
+ #match-detail .scoreboard[data-score] .match-score-large,
+ #next-match .match-when[data-score] b){display:none!important}
+.spoiler-free #match-detail .scoreboard[data-score] .match-when:before,
+.spoiler-free #next-match .match-when[data-score]:before{content:'Hidden';font-size:15px;color:white;font-weight:700}
+.spoiler-free .match-insights:not(:has([data-insight="lineups"][aria-pressed=true])) .insight-body,
+.spoiler-free .match-insights [data-insight]:not([data-insight="lineups"]),
+.spoiler-free :is(#urc-table-panel,#europe-table-panel)>*{display:none!important}
+.spoiler-free :is(#urc-table-panel,#europe-table-panel):not([hidden]):before{content:'Standings are hidden in spoiler-free mode.';display:block;font-size:14px;line-height:1.5}
+.spoiler-free :is([data-page="news"],[data-page="saved"],[data-page="media"]) .pagehead:after{content:'Stories and videos are hidden in spoiler-free mode.';display:block;font-size:14px;color:var(--muted);margin:10px 0}

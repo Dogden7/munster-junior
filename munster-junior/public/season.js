@@ -6,7 +6,7 @@ let data=null,selected='all',busy=false,standingsBusy=false,standings={};
 window.HubSeasonTable=()=>currentTable('urc')||{rows:data?.table,checkedAt:data?.asOf};
 function currentTable(c){return standings[c]||window.HubLiveTables?.[c]}
 function tableStatus(v){return (v.status==='source'?'':'Saved · ')+(v.source||'Score provider')+' standings · '+(v.status==='source'?'checked ':'as of ')+new Date(v.checkedAt).toLocaleString('en-IE',{timeZone:'Europe/Dublin'});}
-async function refreshStandings(){if(standingsBusy)return;standingsBusy=true;try{const r=await fetch('/api/standings',{cache:'no-store',signal:AbortSignal.timeout(16000)});if(!r.ok)throw Error();const v=await r.json();for(const c of ['urc','europe']){const t=v.standings?.[c];if(t?.rows?.length===(c==='urc'?16:6)&&t.rows.some(x=>x.team==='Munster'))standings[c]=t;else if(standings[c])standings[c]={...standings[c],status:'saved'}}}catch{for(const c of Object.keys(standings))standings[c]={...standings[c],status:'saved'}}finally{standingsBusy=false;renderTable();renderEurope();window.dispatchEvent(new Event('hub-insights-ready'))}}
+async function refreshStandings(){if(standingsBusy)return;standingsBusy=true;try{const r=await fetch('/api/standings',{cache:'no-store',signal:AbortSignal.timeout(16000)});if(!r.ok)throw Error();const v=await r.json();for(const c of ['urc','europe']){const t=v.standings?.[c];if(t?.rows?.length===(c==='urc'?16:6)&&t.rows.some(x=>x.team==='Munster'))standings[c]=t;else if(standings[c])standings[c]={...standings[c],status:'saved'}}}catch{for(const c of Object.keys(standings))standings[c]={...standings[c],status:'saved'}}finally{standingsBusy=false;renderTable();renderEurope();updateProjections();window.dispatchEvent(new Event('hub-insights-ready'))}}
 try{const d=JSON.parse(localStorage.getItem(cacheKey));if(d&&Array.isArray(d.table)&&Array.isArray(d.results)&&Array.isArray(d.squad))data=d}catch{}
 function sourceDate(){return data?new Date(data.asOf).toLocaleDateString('en-IE',{dateStyle:'medium',timeZone:'Europe/Dublin'}):'unavailable'}
 function outcome(r){const home=clubKey(r.home)===clubKey('Munster'),forPts=home?r.homeScore:r.awayScore,against=home?r.awayScore:r.homeScore;return forPts>against?'W':forPts<against?'L':'D'}
@@ -14,8 +14,51 @@ function stat(value,label){const n=el('div',null,'season-stat');n.append(el('b',
 function renderTable(){const box=q('#urc-table'),home=q('#urc-home');box.replaceChildren();home.replaceChildren();q('#table-status').textContent='Saved standings · checked '+sourceDate()+' · not a live table';const current=currentTable('urc');if(current?.rows?.length===16){q('#table-status').textContent=tableStatus(current);const row=current.rows.find(x=>window.MunsterCrests.resolve(x.team)?.name==='Munster');if(row){const stats=el('div',null,'season-stats');stats.append(stat('#'+row.position,'League position'),stat(row.points,'League points'),stat([row.won,row.drawn,row.lost].map(x=>x??'—').join('–'),'W–D–L'));home.append(stats,el('p',q('#table-status').textContent,'feedstatus'))}previewTable(home,current.rows);renderLiveTable(box,current.rows);return}if(!data){box.append(el('p','Standings unavailable. Refresh to try again.','muted'));home.append(el('p','Season data unavailable.','muted'));return}
 const row=data.table.find(x=>x.team==='Munster');if(row){const stats=el('div',null,'season-stats');stats.append(stat('#'+row.position,'League position'),stat(row.points,'League points'),stat(row.won+'–'+row.drawn+'–'+row.lost,'W–D–L'));home.append(stats);const f=el('div',null,'formstrip');for(const r of data.results.filter(x=>x.competition==='urc').slice(-5)){const v=outcome(r),n=el('span',v,'form-'+v);n.title=r.title+' '+r.homeScore+'–'+r.awayScore;f.append(n)}home.append(f,el('p','Saved standings · '+sourceDate(),'feedstatus'));previewTable(home,data.table)}
 const table=el('table',null,'season-table'),head=el('thead'),tr=el('tr');for(const name of ['#','Club','P','W','D','L','BP','PD','Pts']){const c=el('th',name);c.scope='col';tr.append(c)}head.append(tr);table.append(head);const body=el('tbody');for(const t of data.table){const r=el('tr');if(t.team==='Munster')r.classList.add('munster-row');if(t.position===8)r.classList.add('playoff-end');r.append(el('td',t.position));const club=el('td'),label=el('span',null,'table-team');label.append(window.MunsterCrests.badge(t.team),el('span',t.team));club.append(label);r.append(club);for(const v of [t.played,t.won,t.drawn,t.lost,t.bp,t.pd>0?'+'+t.pd:t.pd,t.points])r.append(el('td',v));body.append(r)}table.append(body);box.append(table)}
-function renderLiveTable(box,rows){const table=el('table',null,'season-table'),head=el('thead'),tr=el('tr');for(const name of ['#','Club','P','W','D','L','BP','PD','Pts']){const c=el('th',name);c.scope='col';tr.append(c)}head.append(tr);table.append(head);const body=el('tbody');for(const t of rows.slice().sort((a,b)=>a.position-b.position)){const r=el('tr');if(window.MunsterCrests.resolve(t.team)?.name==='Munster')r.classList.add('munster-row');r.append(el('td',t.position));const club=el('td'),label=el('span',null,'table-team');label.append(window.MunsterCrests.badge(t.team),el('span',t.team));club.append(label);r.append(club);for(const v of [t.played,t.won,t.drawn,t.lost,t.bp,t.pd,t.points])r.append(el('td',v??'—'));body.append(r)}table.append(body);box.replaceChildren(table)}
+function renderLiveTable(box,rows){const table=el('table',null,'season-table'),head=el('thead'),tr=el('tr');for(const name of ['#','Club','P','W','D','L','BP','PD','Pts']){const c=el('th',name);c.scope='col';tr.append(c)}head.append(tr);table.append(head);const body=el('tbody');for(const t of rows.slice().sort((a,b)=>a.position-b.position)){const r=el('tr');if(t.gain!=null)r.classList.add('projected-club');if(window.MunsterCrests.resolve(t.team)?.name==='Munster')r.classList.add('munster-row');r.append(el('td',t.tied?'='+t.position:t.position));const club=el('td'),label=el('span',null,'table-team');label.append(window.MunsterCrests.badge(t.team),el('span',t.team));club.append(label);r.append(club);for(const v of [t.played,t.won,t.drawn,t.lost,t.bp,t.pd,t.points])r.append(el('td',v??'—'));body.append(r)}table.append(body);box.replaceChildren(table)}
 const euroPanel=q('#europe-table-panel'),euroDefault=euroPanel.innerHTML;function renderEurope(){const current=currentTable('europe');if(!current){if(euroPanel.dataset.dynamic){euroPanel.innerHTML=euroDefault;delete euroPanel.dataset.dynamic}return}euroPanel.dataset.dynamic='true';const title=euroPanel.querySelector('h2'),status=euroPanel.querySelector('.feedstatus'),box=euroPanel.querySelector('.season-table-scroll');title.textContent='Champions Cup · '+current.name;status.textContent=tableStatus(current);renderLiveTable(box,current.rows)}
+const officialView=new Set();
+function updateProjections(){
+ const games=window.HubMatch.records();
+ for(const game of games)if(game.live||game.final)window.HubPlay.observe(game);
+ for(const comp of ['urc','europe']){
+  const panel=q('#'+comp+'-table-panel'),box=panel.querySelector('.season-table-scroll');
+  const current=currentTable(comp),projection=window.HubPlay.project(comp,current,games);
+  const old=panel.querySelector('.live-projection');
+  if(old){old.remove();if(current)renderLiveTable(box,current.rows)}
+  if(!projection)continue;
+  const wrap=el('section',null,'live-projection'),heading=el('div',null,'projection-head');
+  const show=!!projection.rows&&!officialView.has(comp);
+  heading.append(el('strong',show?'As it stands':'Live match points'));
+  if(projection.rows){
+   const toggle=el('button',show?'Show published table':'Show projection');
+   toggle.type='button';
+   toggle.onclick=()=>{
+    if(show)officialView.add(comp);else officialView.delete(comp);
+    updateProjections();
+    panel.querySelector('.live-projection button')?.focus({preventScroll:true});
+   };
+   heading.append(toggle);
+  }
+  wrap.append(heading);
+  for(const {game,home,away} of projection.fixtures){
+   const link=el('a',null,'projection-game');
+   link.href=window.HubMatch.href(game)+'&tab=events';
+   const side=team=>{
+    const col=el('span',team.team);
+    col.append(el('b','+'+team.gain));
+    return col;
+   };
+   link.append(side(home),el('strong',game.homeScore+'–'+game.awayScore),side(away));
+   wrap.append(link);
+  }
+  const note=show?'Provisional. Ties use '+(comp==='urc'?'wins then ':'')+'points difference.':
+   projection.rows?'Published standings below.':'Awaiting a verified pre-match table. Showing match points only.';
+  wrap.append(el('p',note+' Includes losing bonuses within seven. Try bonuses excluded for games in play.'));
+  box.before(wrap);
+  if(show)renderLiveTable(box,projection.rows);
+ }
+}
+window.addEventListener('hub-form-ready',updateProjections);
 window.addEventListener('hub-live-tables',()=>{renderTable();renderEurope();renderResults()});
 function renderResults(){
  const root=q('#result-list');

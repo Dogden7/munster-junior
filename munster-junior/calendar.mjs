@@ -24,3 +24,5 @@ export function calendarEvent(params,now=new Date()){
  'END:VEVENT','END:VCALENDAR'];
  return lines.map(fold).join('\r\n')+'\r\n';
 }
+
+export {stamp,daystamp,fold,escapeText};

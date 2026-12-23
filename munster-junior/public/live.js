@@ -93,7 +93,7 @@ function fillBoard(items){
 function render(){
  feed=window.HubScoreFreshness.qualify(feed);
  window.HubScoreState=feed?{status:feed.status,source:feed.source,checkedAt:feed.checkedAt,
-  checks:feed.checks}:null;
+  checks:feed.checks,monitor:feed.status==='saved'&&feed.monitor?.state==='tracking'?{state:'delayed'}:feed.monitor}:null;
  window.dispatchEvent(new Event('hub-score-state'));
  const games=feed?.games||[];
  fillBoard(games.filter(g=>filter==='all'||g.competition===filter));
@@ -149,6 +149,7 @@ async function refresh(){
    feed=offline(feed);
    feed.history=v.history||[];
    feed.checks=v.checks;
+   feed.monitor=v.monitor;
   }else feed=window.HubScoreFreshness.qualify(v);
   save();
  }catch{

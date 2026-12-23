@@ -1,6 +1,7 @@
-const CACHE='munster-junior-v70-hub';
+if(typeof importScripts==='function')importScripts('./alert-log.js?v=71');
+const CACHE='munster-junior-v71-hub';
 const BASE=new URL('./',self.location.href);
-const SHELL=['./support.js?v=70','./support.css?v=69','./notifications.css?v=69','./notifications.js?v=69','./women.js?v=59','./match-notes.js?v=67','./matchday.css?v=66','./display.woff2','./inter.woff2','./domestic-lite.js?v=66','./domestic-controller.js?v=55','./domestic.css?v=57','./','./domestic','./published-team-data.js?v=62','./team-data.js?v=68','./match-insights.js?v=66','./match-records.js?v=64','./hub.js?v=69','./crests.js?v=64','./senior.js?v=69','./season.js?v=66','./score-freshness.js?v=64','./live.js?v=70','./media.js?v=62','./domestic-hub.js?v=56','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'].map(p=>new URL(p,BASE).href);
+const SHELL=['./play.js?v=71','./play.css?v=71','./follow.js?v=71','./follow.css?v=71','./alert-log.js?v=71','./supporter.js?v=71','./supporter.css?v=71','./support.js?v=71','./support.css?v=71','./notifications.css?v=71','./notifications.js?v=71','./women.js?v=59','./match-notes.js?v=67','./matchday.css?v=66','./display.woff2','./inter.woff2','./domestic-lite.js?v=66','./domestic-controller.js?v=55','./domestic.css?v=57','./','./domestic','./published-team-data.js?v=62','./team-data.js?v=71','./match-insights.js?v=71','./match-records.js?v=64','./hub.js?v=71','./crests.js?v=64','./senior.js?v=71','./season.js?v=71','./score-freshness.js?v=64','./live.js?v=71','./media.js?v=62','./domestic-hub.js?v=56','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'].map(p=>new URL(p,BASE).href);
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('munster-junior-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();})());});
 self.addEventListener('fetch',event=>{
@@ -62,10 +63,19 @@ self.addEventListener('push',event=>{
  let payload={};
  try{payload=event.data.json()||{}}catch{}
  const link=typeof payload.link==='string'&&/^#(?:match\?id=|notifications$)/.test(payload.link)?payload.link:'#home';
- event.waitUntil(self.registration.showNotification(payload.title||'Munster Supporter Hub',{
-  body:payload.body||'Open the app for match updates.',
-  icon:'/icons/icon-192.png',data:{link}
- }));
+ event.waitUntil((async()=>{
+  const log=self.HubAlertLog;
+  if(log&&['scores','half','full'].includes(payload.kind)&&await log.hideScores().catch(()=>false)){
+   payload.body='Open the Hub when you’re ready.';
+  }
+  await Promise.all([
+   log?.record({...payload,link}).catch(()=>{}),
+   self.registration.showNotification(payload.title||'Munster Supporter Hub',{
+    body:payload.body||'Open the app for match updates.',
+    icon:'/icons/icon-192.png',data:{link}
+   })
+  ]);
+ })());
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();

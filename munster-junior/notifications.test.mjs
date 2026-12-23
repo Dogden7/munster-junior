@@ -133,3 +133,84 @@ test('15-minute reminder requires opt-in and fresh scheduled play, once across p
  assert.match(sent[0].link,/^#match\?id=.*Scarlets$/);
  assert.equal(sent[0].ttl,120);
 });
+
+async function alertHarness(t){
+ const store=new Map(),fields=new Map(),sent=[],queue=[];
+ let time=now,games=[],senior=null;
+ const db={isReady:true,
+  get:k=>store.get(k),set:(k,v,o)=>{if(o?.NX&&store.has(k))return null;store.set(k,v);return 'OK'},
+  incr:()=>1,expire:()=>true,hLen:()=>fields.size,hSet:(_,k,v)=>fields.set(k,v),
+  hExists:(_,k)=>fields.has(k),hGet:(_,k)=>fields.get(k),hDel:(_,k)=>fields.delete(k),hGetAll:()=>Object.fromEntries(fields)};
+ const origin='https://example.org';
+ const service=createNotifications({origin,db,privateKey:webpush.generateVAPIDKeys().privateKey,now:()=>time,
+  loadLive:async()=>({status:'source',games}),loadSenior:async()=>senior,
+  schedule:fn=>queue.push(fn),send:async(s,body)=>sent.push({endpoint:s.endpoint,...JSON.parse(body)})});
+ const server=createServer(service.handle);
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(()=>server.close());
+ const url='http://127.0.0.1:'+server.address().port+'/api/notifications';
+ const post=(subscription,action,types=['fixtures'],hideScores=false)=>fetch(url,{method:'POST',
+  headers:{origin,'content-type':'application/json'},body:JSON.stringify({subscription,action,types,hideScores})}).then(r=>r.status);
+ async function tick(game,schedule){
+  time+=60000;
+  games=game?[{...game,asOf:new Date(time).toISOString()}]:[];
+  senior=schedule?{urc:{status:'source',checkedAt:new Date(time).toISOString(),items:schedule}}:null;
+  store.delete('hub:push:poll');store.delete('hub:push:news-poll');
+  await service.tick();
+ }
+ return {post,tick,sent,queue};
+}
+
+test('rehearsal is explicit, limited to a registered device, stoppable and independent of game alerts',async t=>{
+ const {post,sent,queue}=await alertHarness(t);
+ const first=sub(),second=sub();
+ assert.equal(await post(first,'simulate'),404);
+ await post(first,'save');await post(second,'save');
+ assert.equal(sent.length,0);
+ assert.equal(await post(first,'simulate'),200);
+ assert.equal(await post(first,'simulate'),429);
+ while(queue.length)await queue.shift()();
+ assert.equal(sent.length,7);
+ assert.ok(sent.every(e=>e.kind==='demo'&&e.link==='#notifications'&&e.endpoint===first.endpoint&&e.title.startsWith('Test ')));
+ assert.match(sent.at(-1).title,/Full time/);
+ await post(second,'simulate');
+ assert.equal(sent.length,8);
+ assert.equal(await post(second,'stop-demo'),200);
+ await queue.shift()();
+ assert.equal(sent.length,8);
+ assert.equal(queue.length,0);
+});
+
+test('fixture changes require fresh same-source evidence, notify once and ignore missing, TBC and old rows',async t=>{
+ const {post,tick,sent}=await alertHarness(t);
+ const following=sub();
+ await post(following,'save');await post(sub(),'save',['teams']);
+ const planned={...fixture,asOf:undefined,date:'2026-12-20T14:00:00Z',venue:'Thomond Park',timeKnown:true,source:'ESPN'};
+ await tick(null,[planned]);
+ await tick(null,[]);
+ await tick(null,[{...planned,date:'2026-12-20T14:30:00Z',feedStatus:'saved'}]);
+ await tick(null,[{...planned,venue:'TBC',timeKnown:false}]);
+ await tick(null,[{...planned,date:'2026-12-20T14:30:00Z',asOf:'2025-01-01'}]);
+ await tick(null,[{...planned,venue:'THOMOND PARK'}]);
+ assert.equal(sent.length,0);
+ const moved={...planned,date:'2026-12-20T15:15:00Z'};
+ await tick(null,[moved]);
+ await tick(null,[moved]);
+ await tick({...moved,venue:'Virgin Media Park'});
+ await tick({...moved,status:'POST',timeKnown:false});
+ await tick({...moved,status:'POST',timeKnown:false});
+ assert.ok(sent.every(x=>x.endpoint===following.endpoint&&x.kind==='fixtures'));
+ assert.deepEqual(sent.map(x=>x.title),['Kick-off changed','Venue changed','Match postponed']);
+ assert.match(sent[0].body,/15:15 Irish time/);
+ assert.match(sent[1].body,/Virgin Media Park/);
+});
+test('spoiler-free preferences redact actual match scores per subscription',async t=>{
+ const {post,tick,sent}=await alertHarness(t);
+ const hidden=sub(),normal=sub();
+ await post(hidden,'save',['scores','half','full'],true);await post(normal,'save',['scores','half','full']);
+ await tick(fixture);await tick({...live,homeScore:5});await tick({...live,homeScore:5,status:'HT'});
+ await tick({...live,homeScore:5,status:'FT',live:false,final:true});
+ assert.equal(sent.length,6);
+ assert.ok(sent.filter(x=>x.endpoint===hidden.endpoint).every(x=>!x.body.includes('5–0')));
+ assert.ok(sent.filter(x=>x.endpoint===normal.endpoint).every(x=>x.body.includes('5–0')));
+});

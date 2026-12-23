@@ -90,10 +90,10 @@
   install=null;update();
  };
  q('#reset-preferences').onclick=()=>{
-  if(!confirm('Remove your saved stories, followed clubs, theme, checklist and reminder preference from this browser?'))return;
+  if(!confirm('Remove your saved stories, favourites, followed clubs, spoiler setting, theme, checklist and reminder preference from this browser?'))return;
   try{
    for(const name of Object.keys(localStorage)){
-    if(['hub-saved-stories','hub-theme-v2','hub-reminder-v1','hub-checklist','mj-club','mj-division'].includes(name)||name.startsWith('mj-club-division-'))localStorage.removeItem(name);
+    if(['hub-saved-stories','hub-favourites-v1','hub-spoiler-free','hub-theme-v2','hub-reminder-v1','hub-checklist','mj-club','mj-division'].includes(name)||name.startsWith('mj-club-division-'))localStorage.removeItem(name);
    }
    location.reload();
   }catch{set('#reset-message','Couldn’t remove preferences. Check browser storage permissions.')}

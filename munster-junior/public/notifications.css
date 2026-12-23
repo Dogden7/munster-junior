@@ -54,3 +54,15 @@
 #reminder-badges .team-crest img{padding:0;width:100%;height:100%;object-fit:contain}
 #reminder-add{display:flex;align-items:center;justify-content:center;min-height:44px;background:#b51232;color:white;font-size:14px;font-weight:700;border-radius:9px;padding:10px 12px;text-align:center}
 #reminder-add:hover{background:#97102b}
+#alert-page #match-demo button{width:100%;margin:0 0 6px;background:var(--accent);color:white;padding:9px}
+#alert-page #push-demo:disabled{background:var(--line);color:var(--muted);opacity:1}
+#alert-history{margin-top:16px}
+#alert-history .history-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#alert-page #alert-history button{margin:0;background:transparent;color:var(--accent);font-size:13px;padding:0}
+#alert-history ol{margin:0;padding:0;list-style:none}
+#alert-history li{border-top:1px solid var(--line);padding:0}
+#alert-history li>*{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 12px;padding:14px 0;color:var(--ink);font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+#alert-history li a strong{color:var(--accent)}
+#alert-history time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#alert-history li span{grid-column:1/-1;color:var(--muted);font-size:13px}
+@media(max-width:759px){#match-demo{order:2}}
